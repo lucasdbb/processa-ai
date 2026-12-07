@@ -54,8 +54,27 @@ function at(day: YMD, h: number, min: number): Date {
   return new Date(day.y, day.m - 1, day.d, h, min);
 }
 
+/**
+ * Ordem da conversa. Pela tela, a posição lida (order). Pelos dados internos, a data
+ * exata manda: uma mensagem que chegou numa página "mais antiga" mas é mais nova que
+ * outras já lidas fica no lugar certo. Empate na data (mesmo segundo) segue a posição;
+ * item sem data fica junto do anterior.
+ */
+export function sortItems(items: RawItem[]): RawItem[] {
+  const byOrder = [...items].sort((a, b) => a.order - b.order);
+  if (!byOrder.some((i) => typeof i.ts === 'number' && i.ts > 0)) return byOrder;
+  let last = -Infinity;
+  return byOrder
+    .map((item, idx) => {
+      if (typeof item.ts === 'number' && item.ts > 0) last = item.ts;
+      return { item, key: last, idx };
+    })
+    .sort((a, b) => a.key - b.key || a.idx - b.idx)
+    .map((x) => x.item);
+}
+
 export function buildTimeline(items: RawItem[], opts: TimelineOptions): Timeline {
-  const sorted = [...items].sort((a, b) => a.order - b.order);
+  const sorted = sortItems(items);
   const samples: string[] = [];
   for (const item of sorted) {
     if (item.kind === 'divider') samples.push(item.text);
@@ -138,11 +157,13 @@ export function reachedBefore(items: RawItem[], from: string | null, opts: Omit<
 }
 
 /**
- * Autor das mensagens recebidas sem nome na tela. Em conversa individual é a
- * própria conversa. Em grupo, o WhatsApp só mostra o nome na primeira mensagem de
- * uma sequência da mesma pessoa: as seguintes herdam o autor da anterior.
+ * Autor das mensagens recebidas sem nome. Em conversa individual é a própria conversa.
+ * Em grupo, pela tela, o WhatsApp só mostra o nome na primeira mensagem de uma
+ * sequência da mesma pessoa: as seguintes herdam o autor da anterior (`inherit`).
+ * Pelos dados internos cada mensagem traz o próprio autor: sem nome lá, o autor é
+ * desconhecido, e herdar o da anterior atribuiria a mensagem à pessoa errada.
  */
-export function fillAuthors(messages: Message[], kind: 'individual' | 'group' | 'unknown', chatTitle: string): Message[] {
+export function fillAuthors(messages: Message[], kind: 'individual' | 'group' | 'unknown', chatTitle: string, inherit = true): Message[] {
   let previous = '';
   for (const m of messages) {
     if (m.kind !== 'msg') {
@@ -153,7 +174,7 @@ export function fillAuthors(messages: Message[], kind: 'individual' | 'group' | 
       previous = '';
       continue;
     }
-    if (!m.author) m.author = kind === 'group' ? previous : chatTitle;
+    if (!m.author) m.author = kind === 'group' ? (inherit ? previous : '') : chatTitle;
     previous = m.author;
   }
   return messages;

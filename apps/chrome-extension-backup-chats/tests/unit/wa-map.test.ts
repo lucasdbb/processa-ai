@@ -34,6 +34,7 @@ function sm(partial: Partial<StoreMsg>): StoreMsg {
     pollOptions: [],
     videoCall: false,
     recipients: [],
+    selfAction: false,
     forwarded: false,
     edited: false,
     ...partial,
@@ -82,21 +83,40 @@ describe('mensagens dos dados internos → itens da exportação', () => {
 
   it('avisos de grupo viram texto, em português e em inglês', () => {
     const g = (p: Partial<StoreMsg>, locale: 'pt-BR' | 'en' = 'pt-BR') => mapStoreMsg(sm({ type: 'gp2', author: 'Ana Souza', ...p }), 1, locale)!;
+    const r = (...names: string[]) => names.map((name) => ({ name, me: false }));
     expect(g({ subtype: 'create', body: 'Família' })).toMatchObject({ kind: 'system', type: 'system', text: 'Ana Souza criou o grupo "Família"', author: '' });
-    expect(g({ subtype: 'add', recipients: ['Bruno', 'Carla'] }).text).toBe('Ana Souza adicionou Bruno e Carla');
-    expect(g({ subtype: 'add', recipients: ['Ana Souza'] }).text).toBe('Ana Souza entrou no grupo');
-    expect(g({ subtype: 'invite', author: 'Bruno Lima', recipients: ['Bruno Lima'] }).text).toBe('Bruno Lima entrou usando o link de convite deste grupo');
-    expect(g({ subtype: 'remove', recipients: ['Bruno'] }).text).toBe('Ana Souza removeu Bruno');
-    expect(g({ subtype: 'remove', author: 'Bruno', recipients: ['Bruno'] }).text).toBe('Bruno saiu');
-    expect(g({ subtype: 'leave', recipients: ['Carla'] }).text).toBe('Carla saiu');
-    expect(g({ subtype: 'promote', recipients: ['Bruno'] }).text).toBe('Ana Souza tornou Bruno admin do grupo');
-    expect(g({ subtype: 'demote', recipients: ['Bruno'] }).text).toBe('Ana Souza tirou Bruno da função de admin');
+    expect(g({ subtype: 'add', recipients: r('Bruno', 'Carla') }).text).toBe('Ana Souza adicionou Bruno e Carla');
+    expect(g({ subtype: 'add', recipients: r('Ana Souza'), selfAction: true }).text).toBe('Ana Souza entrou no grupo');
+    expect(g({ subtype: 'invite', author: 'Bruno Lima', recipients: r('Bruno Lima'), selfAction: true }).text).toBe('Bruno Lima entrou usando o link de convite deste grupo');
+    expect(g({ subtype: 'remove', recipients: r('Bruno') }).text).toBe('Ana Souza removeu Bruno');
+    expect(g({ subtype: 'remove', author: 'Bruno', recipients: r('Bruno'), selfAction: true }).text).toBe('Bruno saiu');
+    expect(g({ subtype: 'leave', recipients: r('Carla') }).text).toBe('Carla saiu');
+    expect(g({ subtype: 'promote', recipients: r('Bruno') }).text).toBe('Ana Souza tornou Bruno admin do grupo');
+    expect(g({ subtype: 'demote', recipients: r('Bruno') }).text).toBe('Ana Souza tirou Bruno da função de admin');
+    expect(g({ subtype: 'add', recipients: [{ name: '', me: true }] }).text).toBe('Ana Souza adicionou você');
     expect(g({ subtype: 'subject', body: 'Novo nome' }).text).toBe('Ana Souza mudou o nome do grupo para "Novo nome"');
     expect(g({ subtype: 'picture' }).text).toBe('Ana Souza mudou a imagem do grupo');
     expect(g({ subtype: 'announce', fromMe: true }).text).toBe('Você mudou as configurações do grupo');
     expect(g({ subtype: 'algo-novo' }).text).toBe('Aviso do grupo');
-    expect(g({ subtype: 'add', recipients: ['Bob'] }, 'en').text).toBe('Ana Souza added Bob');
+    expect(g({ subtype: 'add', recipients: r('Bob') }, 'en').text).toBe('Ana Souza added Bob');
     expect(g({ subtype: 'create', author: '' }, 'en').text).toBe('Someone created this group');
+  });
+
+  it('pessoa citada sem nome nem número continua contada (não vira "entrou" nem some)', () => {
+    const g = (p: Partial<StoreMsg>, locale: 'pt-BR' | 'en' = 'pt-BR') => mapStoreMsg(sm({ type: 'gp2', author: 'Ana Souza', ...p }), 1, locale)!;
+    const anon = { name: '', me: false };
+    // antes: lista vazia depois do filtro = "Ana Souza entrou no grupo"
+    expect(g({ subtype: 'add', recipients: [anon] }).text).toBe('Ana Souza adicionou alguém');
+    expect(g({ subtype: 'remove', recipients: [anon] }).text).toBe('Ana Souza removeu alguém');
+    expect(g({ subtype: 'add', recipients: [anon, anon, anon] }).text).toBe('Ana Souza adicionou 3 pessoas');
+    expect(g({ subtype: 'add', recipients: [{ name: 'Bruno', me: false }, anon, anon] }).text).toBe('Ana Souza adicionou Bruno e mais 2 pessoas');
+    expect(g({ subtype: 'add', recipients: [{ name: 'Bruno', me: false }, anon] }, 'en').text).toBe('Ana Souza added Bruno and 1 other');
+    expect(g({ subtype: 'leave', recipients: [anon] }).text).toBe('Alguém saiu');
+    // sem ninguém citado: não dá para dizer que o autor entrou ou saiu
+    expect(g({ subtype: 'add', recipients: [] }).text).toBe('Ana Souza adicionou alguém');
+    expect(g({ subtype: 'remove', recipients: [] }).text).toBe('Ana Souza removeu alguém');
+    // nome igual ao do autor, mas a ponte diz que é outra pessoa (selfAction falso)
+    expect(g({ subtype: 'add', recipients: [{ name: 'Ana Souza', me: false }] }).text).toBe('Ana Souza adicionou Ana Souza');
   });
 
   it('criptografia, chamada e mensagem ainda não recebida', () => {

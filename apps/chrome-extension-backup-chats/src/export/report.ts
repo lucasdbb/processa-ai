@@ -86,10 +86,12 @@ const T = {
       'tab-closed': 'a aba foi fechada no meio da leitura',
       hidden: 'a aba ficou escondida por tempo demais',
       stuck: 'o WhatsApp Web não terminou de carregar mensagens antigas; a parte lida foi salva',
-      limit: 'a leitura parou no limite de segurança de rolagens; a parte lida foi salva',
+      limit: 'a leitura parou no limite de segurança; a parte lida foi salva',
       error: 'erro inesperado',
       'became-unread': 'recebeu mensagem nova durante a exportação; abri-la agora a marcaria como lida',
-      'store-failed': 'os dados do WhatsApp Web não puderam ser lidos e há outra conversa com o mesmo nome na tela',
+      'store-failed': 'os dados do WhatsApp Web não puderam ser lidos, e a leitura pela tela não serve para esta conversa (arquivada ou com nome repetido)',
+      unconfirmed: 'o WhatsApp Web parou de trazer mensagens antigas sem confirmar que chegou ao início da conversa; a parte lida foi salva',
+      'read-failed': 'parte das mensagens não pôde ser lida dos dados do WhatsApp Web; a parte lida foi salva',
     } as Record<string, string>,
     source: 'Leitura',
     sources: {
@@ -107,7 +109,8 @@ const T = {
     undated: 'mensagens sem data (a tela não mostrou o dia)',
     outOfRange: 'mensagens fora do período (não exportadas)',
     unrendered: 'mensagens que a tela nunca desenhou (não exportadas)',
-    stop: { top: 'a leitura chegou ao início da conversa', period: 'a leitura chegou ao início do período', limit: 'a leitura parou no limite de segurança de rolagens', stuck: 'o carregamento de mensagens antigas não terminou', cancelled: 'a leitura foi interrompida', '': '' } as Record<string, string>,
+    stop: { top: 'a leitura chegou ao início da conversa neste computador', period: 'a leitura chegou ao início do período', limit: 'a leitura parou no limite de segurança', stuck: 'o carregamento de mensagens antigas não terminou', unconfirmed: 'o WhatsApp Web não confirmou que não há mensagens mais antigas (podem estar só no celular: abra a conversa no WhatsApp Web, role até o início e exporte de novo)', cancelled: 'a leitura foi interrompida', '': '' } as Record<string, string>,
+    unreadable: 'mensagens que os dados do WhatsApp Web não deixaram ler (não exportadas)',
     mediaKept: 'mídias salvas antes da interrupção, sem a conversa, em',
     zipLimit: 'O .zip chegou perto do limite do formato (4 GB ou 65 mil arquivos): as mídias seguintes ficaram de fora. Exporte menos conversas por vez.',
     olderLoads: 'carregamentos de mensagens antigas',
@@ -152,10 +155,12 @@ const T = {
       'tab-closed': 'the tab was closed midway',
       hidden: 'the tab stayed hidden for too long',
       stuck: 'WhatsApp Web did not finish loading older messages; the part read was saved',
-      limit: 'reading stopped at the scroll safety limit; the part read was saved',
+      limit: 'reading stopped at the safety limit; the part read was saved',
       error: 'unexpected error',
       'became-unread': 'got a new message during the export; opening it now would mark it as read',
-      'store-failed': 'WhatsApp Web data could not be read and another chat on screen has the same name',
+      'store-failed': 'WhatsApp Web data could not be read, and reading from the screen does not work for this chat (archived or with a repeated name)',
+      unconfirmed: 'WhatsApp Web stopped returning older messages without confirming it reached the start of the chat; the part read was saved',
+      'read-failed': 'some messages could not be read from WhatsApp Web data; the part read was saved',
     } as Record<string, string>,
     source: 'Reading',
     sources: {
@@ -173,7 +178,8 @@ const T = {
     undated: 'messages without a date (the screen did not show the day)',
     outOfRange: 'messages outside the period (not exported)',
     unrendered: 'messages the screen never drew (not exported)',
-    stop: { top: 'reading reached the start of the chat', period: 'reading reached the start of the period', limit: 'reading stopped at the scroll safety limit', stuck: 'loading older messages did not finish', cancelled: 'reading was interrupted', '': '' } as Record<string, string>,
+    stop: { top: 'reading reached the start of the chat on this computer', period: 'reading reached the start of the period', limit: 'reading stopped at the safety limit', stuck: 'loading older messages did not finish', unconfirmed: 'WhatsApp Web did not confirm there are no older messages (they may be only on the phone: open the chat in WhatsApp Web, scroll to the start and export again)', cancelled: 'reading was interrupted', '': '' } as Record<string, string>,
+    unreadable: 'messages WhatsApp Web data did not allow reading (not exported)',
     mediaKept: 'media saved before the interruption, without the chat, in',
     zipLimit: 'The .zip got close to the format limit (4 GB or 65 thousand files): later media were left out. Export fewer chats at a time.',
     olderLoads: 'loads of older messages',
@@ -245,6 +251,7 @@ export function renderReportText(r: ReportData): string {
       }
       if (c.notes) {
         if (c.notes.unrendered) lines.push(`   ${c.notes.unrendered} ${t.unrendered}`);
+        if (c.notes.unreadable) lines.push(`   ${c.notes.unreadable} ${t.unreadable}`);
         const stop = t.stop[c.notes.stop];
         if (stop) lines.push(`   ${stop} · ${c.notes.olderLoads} ${t.olderLoads}`);
       }
@@ -284,7 +291,7 @@ export function renderReportJson(r: ReportData): string {
       undated: c.undated,
       out_of_range: c.outOfRange,
       media_saved: c.mediaSaved,
-      media_missing: c.missing.map((m) => ({ when: m.when ? localIso(m.when) : null, time_text: m.timeText || null, type: m.type, status: m.status, name: m.name || null })),
+      media_missing: c.missing.map((m) => ({ when: m.when ? localIso(m.when) : null, time_text: m.timeText || null, type: m.type, status: m.status, reason: m.reason || null, name: m.name || null })),
       contacts: c.contacts,
       notes: c.notes,
       source: c.source || null,

@@ -17,7 +17,7 @@ Sexta extensão da família, com o design system da A Nova Advocacia:
 
 A referência de funcionalidade foi a ficha do SaveMyChat na Chrome Web Store. Nenhum código, nome, ícone ou texto dele (nem de outra extensão de terceiros) foi copiado: código, nome, textos e visual são próprios.
 
-## O que a extensão faz (v1.1.0)
+## O que a extensão faz (v1.1.1)
 
 1. **Backup de conversas em lote**
    - lista as conversas individuais e os grupos, inclusive as arquivadas, com busca e "selecionar todas";
@@ -35,6 +35,26 @@ A referência de funcionalidade foi a ficha do SaveMyChat na Chrome Web Store. N
    - no fim, "Copiar diagnóstico" gera um texto só com versões e contagens para mandar a quem mantém a extensão.
 
 Fase 2 (nuvem, sincronização e link) não está implementada. A seção [Fase 2](#fase-2-o-que-exigiria) diz o que ela exigiria.
+
+### Correções da 1.1.1
+
+Uma revisão independente do caminho novo da 1.1.0 achou defeitos reais. O mais sério: se o carregador de mensagens antigas do WhatsApp desse erro ou demorasse, a conversa podia sair marcada como **completa** sem estar. Na 1.1.1:
+
+- **"Completa" só quando o WhatsApp confirma.** A conversa sai completa quando o WhatsApp Web diz que não há mensagens mais antigas neste computador (`noEarlierMsgs`). Lista vazia não basta: o carregador devolve lista vazia também quando falha (issue 3915 do whatsapp-web.js). Nos outros casos, a conversa sai **incompleta**, e o painel e o relatório dizem o motivo:
+  - o carregador deu erro ou continuou lento depois de quatro tentativas: "o WhatsApp Web não terminou de carregar mensagens antigas";
+  - três cargas seguidas sem nada novo, sem o WhatsApp dizer que acabou: "não confirmou o início da conversa", com a sugestão de rolar até o início no WhatsApp Web e exportar de novo;
+  - parte das mensagens não pôde ser lida dos dados.
+- **Um pedido por vez de verdade.** Uma carga que passa do prazo continua no WhatsApp; a ponte não pede outra por cima, e o pedido seguinte espera por ela. Downloads de mídia: no máximo dois ao mesmo tempo. Busca de membros: uma por vez.
+- **A forma de chamar o carregador** é decidida por erro, não por tempo: a primeira que termina sem erro fica. Uma carga lenta não faz tentar outra forma (as mensagens dela chegariam depois e seriam creditadas à forma errada). A ponte não chama mais funções do WhatsApp só por terem "earlier" no nome.
+- **Nenhuma mensagem antiga se perde.** A leitura vai de trás para frente a partir da mensagem mais antiga já lida, quantas vierem por carga (antes, só as primeiras ~1.000 de uma carga grande). No fim, uma conferência lê o que está na memória e inclui o que faltou, como mensagens que chegaram durante a leitura.
+- **O fim da conversa vem primeiro.** A memória é lida das mais recentes para as antigas: cancelar no meio guarda o fim da conversa.
+- **Ordem pela data exata.** Uma mensagem nunca fica fora de lugar por ter chegado numa leitura posterior.
+- **Autores em grupos.** Pelos dados internos, cada mensagem traz o próprio autor; quem não tem nome nem número aparece como "Contato sem nome", em vez de herdar o nome de quem escreveu antes.
+- **Avisos de grupo.** Pessoa citada sem nome nem número continua no aviso ("Ana adicionou alguém", "e mais 2 pessoas"). "Entrou" e "saiu" só quando a ponte confirma que a pessoa citada é o próprio autor.
+- **Conversas arquivadas** que precisam de reserva saem com o motivo, sem procurar na tela (onde elas não aparecem); contato arquivado sem número sai só com o nome.
+- **Aba escondida também pausa e avisa** pelos dados internos, sem zerar a contagem do painel.
+- **Diagnóstico com o painel reaberto** acha a aba do WhatsApp e diz de onde veio a última lista.
+- Menores: conversa sem nome aparece como "Conversa sem nome" (antes sumia da lista); o painel não diz "abrindo a conversa" quando nada é aberto; o `relatorio.json` traz o motivo de cada mídia que faltou.
 
 ### Novidades da 1.1.0
 
@@ -223,7 +243,7 @@ apps/chrome-extension-backup-chats/
 
 ## Permissões
 
-Nenhuma permissão nova na 1.1.0.
+Nenhuma permissão nova na 1.1.0 nem na 1.1.1.
 
 | Permissão | Para quê | Aviso na instalação |
 |---|---|---|
@@ -274,6 +294,7 @@ Os nomes foram conferidos no código atual (dez/2026) de dois projetos abertos e
 | Lista de conversas | `Chat.getModelsArray()`; `formattedTitle`, `unreadCount`, `archive`, `pin`, `t`, `groupMetadata.participants` (`id`, `isAdmin`, `isSuperAdmin`) | whatsapp-web.js `Utils.js`, `Chat.js`, `GroupChat.js` |
 | Mensagens da conversa | `chat.msgs.getModelsArray()` | whatsapp-web.js `Chat.js` (`fetchMessages`) |
 | Mensagens mais antigas | `window.require('WAWebChatLoadMessages').loadEarlierMsgs({ chat })` (e a forma antiga, `(chat)`) | whatsapp-web.js `Chat.js` (`fetchMessages`) |
+| Fim do histórico no computador | `chat.msgs.msgLoadState.noEarlierMsgs` e `isLoadingEarlierMsgs` | wa-js `src/whatsapp/misc/MsgLoad.ts` (`MsgLoadState`); lista vazia do carregador não basta (whatsapp-web.js, issue 3915) |
 | Identificador da mensagem | `id._serialized` ou, desde jul/2026, `id.$1` | whatsapp-web.js `Utils.js` (`getMessageModel`, comentário "2026-07 update") |
 | Campos da mensagem | `t`, `type`, `subtype`, `body`, `caption`, `author`, `recipients`, `quotedMsg`, `quotedParticipant`, `mimetype`, `filename`, `size`, `duration`, `isViewOnce`, `isGif`, `loc`, `lat`, `lng`, `vcardList`, `pollName`, `pollOptions`, `isVideoCall`, `isForwarded`, `directPath`, `mediaData` | whatsapp-web.js `Message.js` (`_patch`) e `Constants.js` |
 | Mensagem respondida | `window.require('WAWebQuotedMsgModelUtils').getQuotedMsgObj(msg)` | whatsapp-web.js `Message.js` (`getQuotedMessage`) |
@@ -285,9 +306,10 @@ Os nomes foram conferidos no código atual (dez/2026) de dois projetos abertos e
 
 O acesso é defensivo:
 - cada atributo é procurado como `atributo`, `__x_atributo` e `attributes.atributo`;
-- cada chamada tem prazo;
-- o carregador de mensagens antigas é tentado nas três formas conhecidas, e a que funcionar é reaproveitada;
-- o que ele devolve conta mesmo que não entre na lista da conversa, que é como o whatsapp-web.js monta a lista.
+- cada chamada tem prazo, e uma chamada que passa do prazo nunca é repetida por cima: o pedido seguinte espera por ela;
+- o carregador de mensagens antigas é tentado nas três formas conhecidas; a primeira que termina sem erro passa a ser a única usada;
+- o que ele devolve conta mesmo que não entre na lista da conversa, que é como o whatsapp-web.js monta a lista;
+- a conversa só sai completa quando `noEarlierMsgs` confirma o fim.
 
 ### Tela (modo de reserva)
 
@@ -402,10 +424,10 @@ Execução de 07/12/2026, em Linux, com Node 22.23.5 e Chrome for Testing 153.0.
 
 | Verificação | Resultado | Saída |
 |---|---|---|
-| Unitários (Vitest 5.1.2): formatos, datas, contatos, VCF, ZIP, trabalho de exportação (com resultado vazio e fonte da leitura) e conversão das mensagens internas | **76/76** | [`unitarios.txt`](tests/resultados/unitarios.txt) |
+| Unitários (Vitest 5.1.2): formatos, datas, contatos, VCF, ZIP, trabalho de exportação (resultado vazio, fonte da leitura, "incompleta" sem confirmação do início, autor desconhecido em grupo), ordem pela data exata e conversão das mensagens internas | **83/83** | [`unitarios.txt`](tests/resultados/unitarios.txt) |
 | TypeScript (`tsc --noEmit`, 7.0.2) | **sem erros** | [`typecheck.txt`](tests/resultados/typecheck.txt) |
 | Contraste do painel e do HTML exportado (`scripts/contrast.py`) | **45/45 pares dentro do AA** | [`contraste.txt`](tests/resultados/contraste.txt) |
-| Ponta a ponta **pelos dados internos**: página falsa com os dados internos ligados | **86/86** | [`ponta-a-ponta-dados.txt`](tests/resultados/ponta-a-ponta-dados.txt) |
+| Ponta a ponta **pelos dados internos**: página falsa com os dados internos ligados, incluindo carregador lento, com erro e sem fim | **108/108** | [`ponta-a-ponta-dados.txt`](tests/resultados/ponta-a-ponta-dados.txt) |
 | Ponta a ponta **pela tela**: página falsa sem os dados internos (`?sem-dados-internos=1`) | **101/101** | [`ponta-a-ponta.txt`](tests/resultados/ponta-a-ponta.txt) |
 | Pacote: o `.zip` de `scripts/build-zip.sh` (31 arquivos) carregado num perfil limpo, com uma exportação pelos dados internos | **10/10** | [`pacote.txt`](tests/resultados/pacote.txt) |
 
@@ -416,22 +438,30 @@ Medidas pelos **dados internos** (página falsa, ritmo Rápido):
   - nenhuma função que marca, envia ou apaga foi chamada;
   - visualização única nunca foi baixada;
   - 5 mídias da Ana saíram byte a byte, e 4 ficaram de fora com o motivo certo.
-- **Conversa de 5.200 mensagens:** 72 s, com 52 cargas de mensagens antigas (uma por pausa). Saíram todas, em ordem e com a data exata.
+- **Conversa de 5.200 mensagens:** 73 s, com 52 cargas de mensagens antigas (uma por pausa). Saíram todas, em ordem e com a data exata.
+- **Cargas de 1.500 mensagens de uma vez:** 4 cargas, todas as 5.200 mensagens, mais uma que chegou durante a leitura (entrou no fim, pela conferência final).
 - **Período de 8 dias:** 208 mensagens com 2 cargas, sem carregar a conversa inteira.
-- **Cancelamento no meio:** 1.210 mensagens (o fim da conversa, em ordem e sem buracos), marcadas como incompletas. A conversa seguinte não começou.
+- **Cancelamento no meio:** 1.310 mensagens (o fim da conversa, em ordem e sem buracos), marcadas como incompletas. A conversa seguinte não começou.
 - **Aba fechada no meio:** 610 mensagens, marcadas como incompletas.
+- **Carregador com problema** (conversa da Ana, 5 mensagens por carga):
+  - lento (a 2.ª carga passa do prazo de 20 s e termina depois): a ponte esperou por ela em vez de pedir outra (nunca duas cargas ao mesmo tempo), e a conversa saiu completa;
+  - com erro depois da 1.ª carga: saiu **incompleta** ("não terminou de carregar"), com as 15 mensagens mais recentes;
+  - sem fim (lista vazia sem confirmar o início): três tentativas com pausa, e saiu **incompleta** ("não confirmou o início"), com a sugestão no relatório.
+- **Aba escondida** (simulada só para a extensão): pausou com 310 mensagens lidas, sem zerar a contagem no painel; nenhuma carga foi pedida enquanto escondida; ao voltar, terminou completa.
+- **Grupo:** pessoa sem nome nem número citada num aviso ("Ana Souza adicionou alguém") e escrevendo logo depois de outra ("Contato sem nome", sem herdar o nome de cima).
+- **Arquivada:** com histórico maior que a memória, saiu inteira (12 mensagens) sem abrir nada; sem o carregador, saiu com erro e o motivo, sem procurar na tela.
 - **Contatos:** 229 membros do grupo de 230 (você fica de fora), 228 com número; o único sem número tem LID sem correspondência. Foram 233 cartões VCF, e nenhuma conversa foi aberta.
 - **Reserva:**
   - sem o carregador interno, a conversa foi lida pela tela (e fechada no fim), e a não lida foi pulada;
   - com os dados quebrados, a lista veio pela tela;
   - sem nada para exportar, não houve download, e o painel explicou o motivo;
-  - o diagnóstico não trouxe nomes, números nem mensagens.
+  - o diagnóstico não trouxe nomes, números nem mensagens, e funcionou também com o painel fechado e aberto de novo.
 
 Medidas pela **tela** (página falsa, ritmo Rápido):
 
-- **Conversa de 5.200 mensagens:** 149 s, com 13 cargas de mensagens antigas e 401 rolagens. Saíram todas, em ordem e com data.
+- **Conversa de 5.200 mensagens:** 148 s, com 13 cargas de mensagens antigas e 401 rolagens. Saíram todas, em ordem e com data.
 - **Período de 8 dias:** 208 mensagens, com 1 carga.
-- **Cancelamento:** 342 mensagens da conversa do meio. **Aba fechada:** 209 mensagens.
+- **Cancelamento:** 369 mensagens da conversa do meio. **Aba fechada:** 196 mensagens.
 - **Seletor quebrado** (`itens-da-lista`, `mensagens` e `datas-das-mensagens`): o aviso mostrou a parte, e nenhuma conversa pela metade virou `.zip`.
 - **Contatos:** 229 membros pelo "Ver todos", 79 sem número visível (contatos salvos), 155 cartões VCF.
 - **Não lidas:** nenhuma conversa não lida foi aberta, e a conversa aberta pela extensão foi fechada no fim.
@@ -452,12 +482,13 @@ Faça numa conta de teste, no Chrome com interface, com a extensão carregada de
 | 6 | Seletor quebrado de propósito | Mude um seletor em `SEL` (ex.: `messageNode` para `'[data-x]'`), faça o build e exporte com os dados internos indisponíveis | Painel: "O WhatsApp Web mudou" com a parte; nenhuma conversa pela metade no `.zip` | Verificado na página falsa com `?quebrar=itens`, `mensagens` e `datas`. |
 | 7 | Fechar a aba durante a exportação | Comece a exportar uma conversa longa e feche a aba do WhatsApp Web | O `.zip` sai com o que já foi lido; painel: "a aba do WhatsApp Web foi fechada" | Verificado na página falsa, pelos dois caminhos. |
 | 8 | Conversa não lida | Deixe uma conversa com mensagem não lida, exporte e depois veja o celular | Pelos dados internos: exportada e continua não lida (sem visto azul para quem mandou). Pela tela: bloqueada, nunca aberta | Verificado na página falsa. **Não verificado numa conta real**, e é o caso mais importante de conferir: que carregar mensagens antigas e baixar mídias sem abrir a conversa não marca nada como lido. |
-| 9 | Aba escondida | Durante a exportação, troque de aba | A exportação pausa e avisa; volta ao reabrir a aba | **Não verificado:** o Chrome sem interface não esconde abas como o Chrome normal. |
+| 9 | Aba escondida | Durante a exportação, troque de aba | A exportação pausa e avisa; volta ao reabrir a aba | Verificado na página falsa pelos dados internos, com a aba escondida simulada só para a extensão (o Chrome sem interface não esconde abas). **Não verificado** trocando de aba no Chrome com interface. |
 | 10 | Atalho | `Alt+Shift+E` com o WhatsApp Web aberto | O painel lateral abre | **Não verificado:** só o registro do atalho foi conferido. |
 | 11 | Leitor de tela | Navegue pelo painel com NVDA/VoiceOver | Abas, caixas e progresso anunciados | **Não verificado.** Foram conferidos teclado, foco visível, nomes acessíveis e contraste. |
 | 12 | Visualização única | Exporte uma conversa com foto de visualização única | Não é baixada nem aberta; aparece como "visualização única" | Verificado na página falsa. **Não verificado** numa conta real. |
 | 13 | Diagnóstico | Depois de uma exportação, clique em "Copiar diagnóstico" | Texto só com versões, partes e contagens; nenhum nome, número ou mensagem | Verificado na página falsa (o teste procura nomes, números e textos no diagnóstico). |
 | 14 | Nada exportado | Exporte só conversas que não possam ser lidas | Nenhum download; painel: "Nenhuma conversa foi exportada" e o motivo de cada uma | Verificado na página falsa. |
+| 15 | Internet caindo no meio | Comece a exportar uma conversa longa e desligue a internet do computador | A conversa sai **incompleta** ("não terminou de carregar" ou "não confirmou o início"), nunca como completa; o que foi lido está no `.zip` | Verificado na página falsa, com o carregador falso dando erro, demorando além do prazo e parando sem dizer que acabou. **Não verificado** numa conta real. |
 
 ## Limites conhecidos
 
@@ -487,7 +518,8 @@ Faça numa conta de teste, no Chrome com interface, com a extensão carregada de
   - O `.zip` é montado em Blobs, que o Chrome guarda fora da memória do script, mas exportações muito grandes dependem do espaço em disco.
 - **Carregamento travado.**
   - Pela tela, se o WhatsApp Web mostrar "carregando" no topo da conversa por 20 esperas seguidas (ex.: celular sem internet), a leitura para e a conversa sai marcada como incompleta.
-  - Pelos dados internos, vale o mesmo para 20 esperas do carregador interno.
+  - Pelos dados internos, se o carregador der erro ou continuar lento depois de quatro tentativas, a conversa sai incompleta. Se ele parar de trazer mensagens sem dizer que a conversa acabou (três cargas seguidas), ela também sai incompleta, com "não confirmou o início".
+- **"Início da conversa" quer dizer neste computador.** Mesmo com a confirmação do WhatsApp Web, mensagens que só estão no celular não entram.
 
 ## Fase 2: o que exigiria
 
@@ -517,7 +549,7 @@ Não implementada. A arquitetura já separa a exportação (`src/export`, que s�
 
 O dono da conta publica. Nada foi publicado e nenhuma conta foi criada.
 
-1. `sh scripts/build-zip.sh` gera `pacote/backup-chats-1.1.0.zip`. O script recusa o pacote se houver:
+1. `sh scripts/build-zip.sh` gera `pacote/backup-chats-1.1.1.zip`. O script recusa o pacote se houver:
    - campo `key`;
    - `<all_urls>`;
    - host além de `web.whatsapp.com`;
@@ -536,13 +568,20 @@ O dono da conta publica. Nada foi publicado e nenhuma conta foi criada.
   - o que `downloadMedia` faz com mídia expirada no servidor: as opções são as mesmas das duas bibliotecas;
   - a leitura pela tela: lista, mensagens, mídias, painel de dados, membros, selo de não lida e o clique para abrir.
 - **Conversas muito grandes de verdade** (dezenas de milhares de mensagens) e mídias grandes (vídeos de centenas de MB).
-- **Chrome com interface.** Painel lateral aberto pelo ícone, atalho, aba escondida pausando a exportação, diálogo de salvar arquivo e cópia do diagnóstico para a área de transferência. Os testes abriram o painel como uma aba comum no Chromium sem interface.
+- **Chrome com interface.** Painel lateral aberto pelo ícone, atalho, troca de aba de verdade pausando a exportação, diálogo de salvar arquivo e cópia do diagnóstico para a área de transferência. Os testes abriram o painel como uma aba comum no Chromium sem interface.
+- **Como o WhatsApp real se comporta sem internet ou com histórico só no celular:** se ele marca `noEarlierMsgs` e o que o carregador devolve nesses casos. A 1.1.1 trata os dois sem dizer que a conversa está completa, mas isso foi conferido só com o carregador falso.
 - **Windows e macOS.** Só Linux. Nomes de arquivo foram tratados para Windows (caracteres e nomes reservados), mas não testados lá.
 - **Abrir os arquivos no Excel, Google Contatos e iOS/Android.** O XLSX foi relido com SheetJS e o VCF conferido pela estrutura, mas não importados nesses programas.
 - **Leitor de tela.**
 - **Painel da Web Store e revisão da Google.**
 
 ## Versões
+
+**1.1.1** (7 de dezembro de 2026): correções da revisão independente do caminho pelos dados internos:
+- conversa sai completa só quando o WhatsApp confirma o fim; erro, lentidão ou carga sem confirmação viram "incompleta" com o motivo;
+- um pedido por vez de verdade (cargas, downloads e membros), sem chamadas por semelhança de nome;
+- leitura de trás para frente sem perder mensagens em cargas grandes, conferência final e ordem pela data exata;
+- autores e avisos de grupo sem atribuição errada; arquivadas, aba escondida e diagnóstico com o painel reaberto.
 
 **1.1.0** (7 de dezembro de 2026):
 - leitura pelos dados internos do WhatsApp Web, sem abrir as conversas: datas exatas, não lidas e arquivadas, membros com número e mídias baixadas pelo próprio WhatsApp;

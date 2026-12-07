@@ -11,7 +11,7 @@
 export const BRIDGE_IN = 'backup-chats:cs';
 export const BRIDGE_OUT = 'backup-chats:page';
 /** Igual à versão do manifest (conferido nos testes). */
-export const BRIDGE_VERSION = '1.1.0';
+export const BRIDGE_VERSION = '1.1.1';
 
 export interface StoreHello {
   version: string;
@@ -47,8 +47,17 @@ export interface StoreChatInfo {
 
 export interface StoreLoad {
   ok: boolean;
-  /** Por que não carregou: sem-carregador, carregador-com-erro, carregador-sem-efeito, whatsapp-carregando. */
+  /**
+   * Por que não carregou:
+   * - sem-carregador: a função do WhatsApp não existe nesta versão;
+   * - carregador-incompativel: nenhuma forma de chamar a função funcionou;
+   * - carregador-com-erro: a forma que funcionava deu erro (ex.: sem internet);
+   * - carregador-lento: a carga passou do prazo (continua; o próximo pedido espera por ela);
+   * - whatsapp-carregando: o próprio WhatsApp está carregando esta conversa;
+   * - conversa-sumiu: a conversa não está mais nos dados.
+   */
   reason?: string;
+  /** Mensagens que entraram na conversa durante este pedido (só informativo). */
   added: number;
   total: number;
   /** O WhatsApp diz que não há mensagens mais antigas neste aparelho. */
@@ -90,15 +99,34 @@ export interface StoreMsg {
   pollName: string;
   pollOptions: string[];
   videoCall: boolean;
-  /** Nomes das pessoas citadas em avisos de grupo (adicionou, removeu...). */
-  recipients: string[];
+  /** Pessoas citadas em avisos de grupo (adicionou, removeu...), na ordem do WhatsApp. */
+  recipients: StoreRecipient[];
+  /** Aviso de grupo sobre quem o fez (entrou, saiu): a única pessoa citada é o autor. */
+  selfAction: boolean;
   forwarded: boolean;
   edited: boolean;
 }
 
+export interface StoreRecipient {
+  /** Nome como o WhatsApp mostra, ou +número; '' quando não há nenhum dos dois. */
+  name: string;
+  /** É a conta conectada ("você"). */
+  me: boolean;
+}
+
+/** Uma página de mensagens, em ordem cronológica. */
 export interface StoreMsgs {
+  /** Quantas mensagens a conversa tem na memória agora (incluindo as que não são exportadas). */
   total: number;
+  /** Posição da primeira mensagem desta página na conversa. */
+  start: number;
+  /** Identificador da primeira mensagem desta página ('' se a página está vazia): o próximo pedido "antes de" usa este. */
+  firstId: string;
   msgs: StoreMsg[];
+  /** Identificadores das mensagens desta página que não puderam ser lidas. */
+  failedIds: string[];
+  /** A mensagem de referência (before) não está mais na conversa. */
+  anchorMissing?: boolean;
 }
 
 export type StoreMedia =
@@ -123,7 +151,11 @@ export type BridgeRequest =
   | { type: 'chats' }
   | { type: 'chat'; id: string }
   | { type: 'load'; id: string }
-  | { type: 'msgs'; id: string; from: number; count: number }
+  /**
+   * Mensagens: `before` = as que vêm imediatamente antes desta (para trás);
+   * `latest` = as mais recentes; senão, a partir da posição `from`.
+   */
+  | { type: 'msgs'; id: string; count: number; from?: number; before?: string; latest?: boolean }
   | { type: 'media'; id: string; msg: string; maxBytes: number }
   | { type: 'members'; id: string }
   | { type: 'diag' };

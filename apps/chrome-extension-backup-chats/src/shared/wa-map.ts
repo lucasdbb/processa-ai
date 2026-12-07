@@ -8,7 +8,7 @@
 // invite, remove, leave, promote, demote, subject, description, picture, announce,
 // restrict), notification_template, e2e_notification.
 
-import type { StoreMsg } from './store-types';
+import type { StoreMsg, StoreRecipient } from './store-types';
 import type { Locale, MessageType, RawItem } from './types';
 
 const TYPES: Record<string, MessageType> = {
@@ -34,8 +34,12 @@ export const MEDIA_TYPES: ReadonlySet<MessageType> = new Set(['image', 'video', 
 const T = {
   'pt-BR': {
     you: 'Você',
+    youObj: 'você',
     someone: 'Alguém',
+    someoneObj: 'alguém',
     and: ' e ',
+    people: (n: number) => `${n} pessoas`,
+    others: (n: number) => (n === 1 ? 'mais 1 pessoa' : `mais ${n} pessoas`),
     e2e: 'As mensagens e as ligações são protegidas com a criptografia de ponta a ponta.',
     created: (a: string, s: string) => (s ? `${a} criou o grupo "${s}"` : `${a} criou o grupo`),
     added: (a: string, r: string) => `${a} adicionou ${r}`,
@@ -59,8 +63,12 @@ const T = {
   },
   en: {
     you: 'You',
+    youObj: 'you',
     someone: 'Someone',
+    someoneObj: 'someone',
     and: ' and ',
+    people: (n: number) => `${n} people`,
+    others: (n: number) => (n === 1 ? '1 other' : `${n} others`),
     e2e: 'Messages and calls are end-to-end encrypted.',
     created: (a: string, s: string) => (s ? `${a} created group "${s}"` : `${a} created this group`),
     added: (a: string, r: string) => `${a} added ${r}`,
@@ -84,36 +92,49 @@ const T = {
   },
 };
 
-function names(list: string[], locale: Locale): string {
+function joinNames(list: string[], locale: Locale): string {
+  if (list.length <= 1) return list[0] || '';
+  return `${list.slice(0, -1).join(', ')}${T[locale].and}${list[list.length - 1]}`;
+}
+
+/**
+ * Pessoas citadas num aviso de grupo. Quem não tem nome nem número continua contado
+ * ("Ana, Bruno e mais 2 pessoas"); nenhum conhecido = "alguém" ou "3 pessoas".
+ * `subject`: início da frase ("Alguém entrou") ou complemento ("adicionou alguém").
+ */
+function people(list: StoreRecipient[], locale: Locale, subject: boolean): string {
   const t = T[locale];
-  const clean = list.filter(Boolean);
-  if (!clean.length) return t.someone;
-  if (clean.length === 1) return clean[0];
-  return `${clean.slice(0, -1).join(', ')}${t.and}${clean[clean.length - 1]}`;
+  const named = list.map((r) => (r.me ? (subject ? t.you : t.youObj) : r.name)).filter(Boolean);
+  const unknown = list.length - named.length;
+  if (!named.length) return unknown > 1 ? t.people(unknown) : subject ? t.someone : t.someoneObj;
+  return joinNames(unknown ? [...named, t.others(unknown)] : named, locale);
 }
 
 /** Texto de um aviso de grupo (gp2). */
 function groupNotice(m: StoreMsg, locale: Locale): string {
   const t = T[locale];
   const author = m.fromMe ? t.you : m.author || t.someone;
-  const who = names(m.recipients, locale);
-  const self = !m.recipients.length || (m.recipients.length === 1 && m.recipients[0] === m.author);
+  const object = people(m.recipients, locale, false);
+  const subject = m.recipients.length ? people(m.recipients, locale, true) : author;
+  // "entrou"/"saiu" só quando a única pessoa citada é o próprio autor (a ponte compara
+  // os identificadores); sem ninguém citado, não dá para saber
+  const self = m.selfAction === true;
   switch (m.subtype) {
     case 'create':
       return t.created(author, m.body);
     case 'add':
-      return self ? t.joined(m.recipients[0] || author) : t.added(author, who);
+      return self ? t.joined(author) : t.added(author, object);
     case 'invite':
     case 'linked_group_join':
-      return t.invite(m.recipients.length ? who : author);
+      return t.invite(subject);
     case 'remove':
-      return self ? t.left(m.recipients[0] || author) : t.removed(author, who);
+      return self ? t.left(author) : t.removed(author, object);
     case 'leave':
-      return t.left(m.recipients.length ? who : author);
+      return t.left(subject);
     case 'promote':
-      return t.promoted(author, who);
+      return t.promoted(author, object);
     case 'demote':
-      return t.demoted(author, who);
+      return t.demoted(author, object);
     case 'subject':
       return t.subject(author, m.body);
     case 'description':

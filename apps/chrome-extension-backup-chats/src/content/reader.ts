@@ -36,6 +36,13 @@ const MAX_SCROLLS = 20000;
 const MAX_LOADS = 5000;
 /** Mensagens por pedido à ponte. */
 const MSG_PAGE = 500;
+/** Carga que vale esperar e pedir de novo: o WhatsApp está ocupado ou a carga anterior ainda corre. */
+const RETRY_LOAD = new Set(['whatsapp-carregando', 'carregador-lento', 'sem-resposta:load']);
+/**
+ * Falhas passageiras da carga: não mudam o caminho para a tela (que também dependeria
+ * do WhatsApp carregar); a parte na memória é lida e a conversa sai incompleta.
+ */
+const TRANSIENT_LOAD = new Set([...RETRY_LOAD, 'carregador-com-erro', 'cancelado']);
 const MEDIA_CHUNK = 768 * 1024;
 
 const MEDIA_SLUG: Record<'pt-BR' | 'en', Partial<Record<MessageType, string>>> = {
@@ -77,6 +84,8 @@ export class Reader {
   private hiddenSince = 0;
   /** A leitura mexeu na tela (abriu conversa ou rolou a lista): no fim, devolve como estava. */
   private touchedScreen = false;
+  /** Última contagem mostrada no painel (a pausa por aba escondida não a zera). */
+  private lastRead = 0;
 
   // ─── Lista de conversas ───
 
@@ -94,15 +103,17 @@ export class Reader {
     if (!Array.isArray(list) || !list.length) return null;
     // ordem como a do WhatsApp: fixadas, depois as mais recentes; arquivadas no fim
     const sorted = [...list].sort((a, b) => Number(a.archived) - Number(b.archived) || Number(b.pinned) - Number(a.pinned) || b.t - a.t);
+    // conversa sem nome nem número nos dados (ex.: identificador privado sem número)
+    const untitled = chrome.i18n.getMessage('untitledChat') || 'Conversa sem nome';
     const dup = new Map<string, number>();
     const totals = new Map<string, number>();
-    for (const c of sorted) totals.set(A.fold(c.title), (totals.get(A.fold(c.title)) || 0) + 1);
+    for (const c of sorted) totals.set(A.fold(c.title || untitled), (totals.get(A.fold(c.title || untitled)) || 0) + 1);
     return sorted.map((c, i) => {
-      const f = A.fold(c.title);
+      const f = A.fold(c.title || untitled);
       const n = dup.get(f) || 0;
       dup.set(f, n + 1);
       return {
-        key: `id:${c.id}`, id: c.id, source: 'store' as const, title: c.title, dupIndex: n, dupTotal: totals.get(f) || 1,
+        key: `id:${c.id}`, id: c.id, source: 'store' as const, title: c.title || untitled, dupIndex: n, dupTotal: totals.get(f) || 1,
         unread: c.unread !== 0, unreadCount: c.unread, kind: c.kind, lastActivity: '', lastTs: c.t, offset: i, archived: c.archived,
       };
     });
@@ -241,6 +252,7 @@ export class Reader {
   private total = 0;
 
   private progress(index: number, phase: string, read: number, paused = false): void {
+    if (!paused) this.lastRead = read;
     this.post({ t: 'progress', index, phase, read, paused });
     const text = paused
       ? chrome.i18n.getMessage('bannerPaused')
@@ -248,21 +260,25 @@ export class Reader {
     showBanner(text, paused);
   }
 
-  private async pause(ms: number): Promise<void> {
+  /** Pausa no ritmo escolhido; com a aba escondida, espera ela voltar (e avisa o painel, se `index` vier). */
+  private async pause(ms: number, index = -1): Promise<void> {
     await sleep(jitter(ms));
-    await this.waitVisible(-1);
+    await this.waitVisible(index);
   }
 
-  /** Aba escondida: o Chrome desacelera a página e o WhatsApp para de desenhar. Espera voltar. */
+  /**
+   * Aba escondida: o Chrome desacelera a página (os intervalos passam a ser de até um
+   * minuto) e o WhatsApp para de desenhar. Espera voltar, nos dois caminhos de leitura.
+   */
   private async waitVisible(index: number): Promise<void> {
     if (document.visibilityState !== 'hidden') return;
     if (!this.hiddenSince) this.hiddenSince = Date.now();
     while (document.visibilityState === 'hidden' && !this.cancelled) {
-      if (index >= 0) this.progress(index, 'paused', 0, true);
+      if (index >= 0) this.progress(index, 'paused', this.lastRead, true);
       await sleep(1000);
     }
     this.hiddenSince = 0;
-    if (index >= 0) this.progress(index, 'reading', 0, false);
+    if (index >= 0) this.progress(index, 'reading', this.lastRead, false);
   }
 
   async run(jobId: string, request: ExportRequest): Promise<void> {
@@ -292,10 +308,12 @@ export class Reader {
     try {
       for (let i = 0; i < request.chats.length; i++) {
         if (this.cancelled) break;
+        this.lastRead = 0;
         await this.waitVisible(i);
         this.post({ t: 'chat-begin', index: i });
-        this.progress(i, 'open', 0);
         const chat = request.chats[i];
+        // pelos dados internos nada é aberto: o painel não diz "abrindo a conversa"
+        this.progress(i, chat.source === 'store' && chat.id ? 'reading' : 'open', 0);
         try {
           const res = chat.source === 'store' && chat.id
             ? await this.fromStore(i, chat, request)
@@ -361,9 +379,10 @@ export class Reader {
     } catch (err) {
       if (!(err instanceof StoreFallback)) throw err;
       const why = `dados-internos:${err.code}`;
-      // pela tela, abrir uma não lida a marcaria como lida; nome repetido pode abrir a errada
+      // pela tela, abrir uma não lida a marcaria como lida; arquivadas não estão na lista
+      // da tela; nome repetido pode abrir a conversa errada
       if (chat.unread) return { status: 'skipped', reason: 'unread', notes: emptyNotes(), detail: why };
-      if (chat.dupTotal > 1) return { status: 'error', reason: 'store-failed', notes: emptyNotes(), detail: why };
+      if (chat.archived || chat.dupTotal > 1) return { status: 'error', reason: 'store-failed', notes: emptyNotes(), detail: why };
       // daqui em diante a conversa é lida pela tela (o relatório e o painel dizem isso)
       this.post({ t: 'chat-meta', index, kind: chat.kind, phone: '', source: 'dom' });
       try {
@@ -379,6 +398,26 @@ export class Reader {
     }
   }
 
+  /**
+   * Pede mensagens mais antigas à ponte. WhatsApp ocupado ou carga lenta: espera uma
+   * pausa e pede de novo (a ponte nunca faz duas cargas da mesma conversa ao mesmo
+   * tempo: o pedido novo espera a anterior terminar).
+   */
+  private async loadOlder(id: string, index: number): Promise<StoreLoad> {
+    let st: StoreLoad = { ok: false, reason: 'cancelado', added: 0, total: 0, noEarlier: false, oldest: null };
+    for (let attempt = 0; attempt < 4 && !this.cancelled; attempt++) {
+      if (attempt) {
+        await this.pause(this.pace.older, index);
+        if (this.cancelled) break;
+      }
+      st = await S.call<StoreLoad>({ type: 'load', id }, 45000).catch((err): StoreLoad => ({
+        ok: false, reason: errCode(err), added: 0, total: 0, noEarlier: false, oldest: null,
+      }));
+      if (st.ok || !RETRY_LOAD.has(st.reason || '')) break;
+    }
+    return st;
+  }
+
   private async exportChatStore(index: number, chat: ChatSummary, req: ChatsRequest): Promise<ChatResult> {
     const id = chat.id!;
     const notes: ChatNotes = { unrendered: 0, olderLoads: 0, stop: '', scrolls: 0 };
@@ -386,7 +425,6 @@ export class Reader {
       throw new StoreFallback(errCode(err));
     });
     if (!info) throw new StoreFallback('conversa-nao-encontrada');
-    this.post({ t: 'chat-meta', index, kind: info.kind, phone: info.phone, source: 'store' });
 
     const L = labelsFor(req.locale);
     const slugs = MEDIA_SLUG[req.locale];
@@ -396,11 +434,15 @@ export class Reader {
     const endMs = endDay ? endDay.getTime() : Infinity;
     const inRange = (item: RawItem) => typeof item.ts !== 'number' || (item.ts >= startMs && item.ts <= endMs);
     const seen = new Set<string>();
+    /** Mensagens que a ponte não conseguiu ler (contadas uma vez cada). */
+    const unreadable = new Set<string>();
     let minOrder = 0;
     let maxOrder = -1;
     let mediaCount = 0;
     let mediaTried = 0;
     let oldestMs: number | null = null;
+    /** A mensagem mais antiga já lida da memória: as mais antigas vêm antes dela. */
+    let anchor = '';
 
     /** Mídia de uma mensagem: pelo próprio WhatsApp Web, uma por vez, com pausa. */
     const fetchMedia = async (item: RawItem, msg: StoreMsg): Promise<boolean> => {
@@ -433,14 +475,15 @@ export class Reader {
       } else {
         item.media = { status: res.status, reason: res.reason, name };
       }
-      await this.pause(this.pace.step);
+      await this.pause(this.pace.step, index);
       return saved;
     };
 
     /**
-     * Converte e envia um lote de mensagens. `older`: o lote é mais antigo que tudo o que
-     * já foi enviado (ganha posições menores). Cada lote vai para o .zip assim que chega:
-     * cancelar ou fechar a aba entrega o que já foi lido.
+     * Converte e envia um lote de mensagens. `older`: o lote vem antes de tudo o que já
+     * foi enviado (ganha posições menores). Cada lote vai para o .zip assim que chega:
+     * cancelar ou fechar a aba entrega o que já foi lido. A ordem final é a da data
+     * exata de cada mensagem (export/timeline.ts).
      */
     const take = async (msgs: StoreMsg[], older: boolean): Promise<void> => {
       const fresh = msgs.filter((m) => m && m.id && !seen.has(m.id));
@@ -478,42 +521,78 @@ export class Reader {
       this.progress(index, 'reading', seen.size);
     };
 
+    const page = (where: { from?: number; before?: string; latest?: boolean }) =>
+      S.call<StoreMsgs | null>({ type: 'msgs', id, count: MSG_PAGE, ...where }, 30000).catch(() => null);
+
+    /**
+     * Tudo o que está na memória, do começo ao fim; só o que ainda não foi lido é
+     * enviado. Conferência final e reserva da leitura para trás. false: a ponte falhou.
+     */
+    const readAll = async (): Promise<boolean> => {
+      for (let from = 0; ; from += MSG_PAGE) {
+        if (this.cancelled) return true;
+        const p = await page({ from });
+        if (!p) return false;
+        if (from === 0) anchor = p.firstId;
+        for (const f of p.failedIds) unreadable.add(f);
+        await take(p.msgs, false);
+        if (from + MSG_PAGE >= p.total) return true;
+      }
+    };
+
+    /**
+     * Lê para trás: das mais recentes (na primeira vez) ou de antes da mensagem de
+     * referência, até a mais antiga que está na memória. Cada página vai para o .zip
+     * assim que chega: cancelar no meio guarda as mais recentes.
+     * `moved`: apareceram mensagens antes da referência. null: a ponte falhou.
+     */
+    const readBack = async (): Promise<{ moved: boolean } | null> => {
+      let moved = false;
+      for (;;) {
+        if (this.cancelled) return { moved };
+        const p = await page(anchor ? { before: anchor } : { latest: true });
+        if (!p) return null;
+        if (p.anchorMissing || (p.start > 0 && !p.firstId)) {
+          // a referência saiu da conversa (ou não tem identificador): confere tudo
+          const before = seen.size;
+          return (await readAll()) ? { moved: moved || seen.size > before } : null;
+        }
+        for (const f of p.failedIds) unreadable.add(f);
+        await take(p.msgs, Boolean(anchor));
+        if (!p.firstId) return { moved }; // nada antes da referência
+        moved = true;
+        anchor = p.firstId;
+        if (p.start <= 0) return { moved };
+      }
+    };
+
     // 0. Primeira carga de mensagens antigas, antes de enviar qualquer coisa: se o
-    //    carregador do WhatsApp não existir ou der erro, a conversa vai pela tela
+    //    carregador do WhatsApp não existir ou não funcionar, a conversa ainda pode ir
+    //    pela tela. Falha passageira (lento, sem internet) não muda de caminho.
     this.progress(index, 'older', 0);
-    const first = await S.call<StoreLoad>({ type: 'load', id }, 45000).catch((err): StoreLoad => ({
-      ok: false, reason: errCode(err), added: 0, total: 0, noEarlier: false, oldest: null,
-    }));
-    if (!first.ok && first.reason !== 'carregador-sem-efeito' && first.reason !== 'whatsapp-carregando') {
-      throw new StoreFallback(first.reason || 'carregador');
-    }
+    const first = await this.loadOlder(id, index);
+    if (this.cancelled) return { status: 'error', reason: 'cancelled', notes: { ...notes, stop: 'cancelled' } };
+    if (!first.ok && !TRANSIENT_LOAD.has(first.reason || '')) throw new StoreFallback(first.reason || 'carregador');
+    this.post({ t: 'chat-meta', index, kind: info.kind, phone: info.phone, source: 'store' });
     if (first.ok && first.added > 0) notes.olderLoads++;
 
-    // 1. O que o WhatsApp Web tem na memória agora (as mensagens mais recentes)
+    // 1. O que o WhatsApp Web tem na memória, das mais recentes para trás
     this.progress(index, 'reading', 0);
-    for (let from = 0, total = Infinity; from < total; from += MSG_PAGE) {
-      const page = await S.call<StoreMsgs | null>({ type: 'msgs', id, from, count: MSG_PAGE }, 30000).catch((err) => {
-        if (!seen.size) throw new StoreFallback(errCode(err));
-        return null;
-      });
-      if (!page) {
-        if (!seen.size && from === 0) throw new StoreFallback('mensagens-sumiram');
-        break;
-      }
-      total = page.total;
-      await take(page.msgs, false);
-      if (this.cancelled) break;
-    }
-    // nenhuma mensagem nos dados internos, sem o WhatsApp dizer que a conversa acabou:
-    // suspeito; a tela pode mostrar mais (nada foi enviado ainda)
-    if (!seen.size && !first.noEarlier && !this.cancelled) throw new StoreFallback('sem-mensagens');
+    let readFailed = (await readBack()) === null;
+    // nada lido e nada enviado: a tela ainda pode servir
+    if (readFailed && !seen.size) throw new StoreFallback('mensagens-ilegiveis');
+    // nenhuma mensagem, sem o WhatsApp dizer que a conversa acabou: suspeito; a tela
+    // pode mostrar mais. Arquivadas não estão na lista da tela: seguem por aqui.
+    if (!seen.size && !first.noEarlier && !this.cancelled && !chat.archived) throw new StoreFallback('sem-mensagens');
 
     // 2. Mensagens mais antigas, uma carga por pausa (o mesmo pedido que a tela faz ao
-    //    chegar ao topo da conversa); cada carga é enviada assim que chega
+    //    chegar ao topo da conversa); cada carga é lida e enviada assim que chega.
+    //    "Acabou" só quando o WhatsApp diz (noEarlier): lista vazia também acontece
+    //    quando a carga falha.
+    let last = first;
+    let failing = !first.ok;
     let stale = first.ok && first.added === 0 && !first.noEarlier ? 1 : 0;
-    let busyWaits = 0;
-    if (first.noEarlier) notes.stop = 'top';
-    for (let round = 1; !first.noEarlier; round++) {
+    while (!readFailed) {
       if (this.cancelled) {
         notes.stop = 'cancelled';
         break;
@@ -522,45 +601,58 @@ export class Reader {
         notes.stop = 'period';
         break;
       }
-      await this.pause(this.pace.older);
-      if (this.cancelled) {
-        notes.stop = 'cancelled';
-        break;
-      }
-      this.progress(index, 'older', seen.size);
-      const st = await S.call<StoreLoad>({ type: 'load', id }, 45000).catch((err): StoreLoad => ({
-        ok: false, reason: errCode(err), added: 0, total: 0, noEarlier: false, oldest: null,
-      }));
-      if (st.ok && st.added > 0) {
-        notes.olderLoads++;
-        stale = 0;
-        const page = await S.call<StoreMsgs | null>({ type: 'msgs', id, from: 0, count: Math.min(1000, st.added + 50) }, 30000).catch(() => null);
-        if (page) await take(page.msgs, true);
-      }
-      if (st.noEarlier) {
-        notes.stop = oldestMs !== null && oldestMs < startMs ? 'period' : 'top';
-        break;
-      }
-      if (!st.ok) {
-        if (st.reason === 'whatsapp-carregando' && ++busyWaits < 20) continue;
-        // nada mais a carregar neste computador (ex.: histórico antigo só no celular)
-        notes.stop = st.reason === 'carregador-sem-efeito' ? 'top' : 'stuck';
-        break;
-      }
-      if (st.added === 0 && ++stale >= 3) {
+      if (last.noEarlier) {
         notes.stop = 'top';
+        break;
+      }
+      // o WhatsApp continuou lento ou com erro mesmo depois de esperar e pedir de novo
+      if (failing) {
+        notes.stop = 'stuck';
+        break;
+      }
+      // três cargas seguidas sem nada novo, sem o WhatsApp dizer que acabou
+      if (stale >= 3) {
+        notes.stop = 'unconfirmed';
         break;
       }
       if (notes.olderLoads >= MAX_LOADS) {
         notes.stop = 'limit';
         break;
       }
+      await this.pause(this.pace.older, index);
+      if (this.cancelled) {
+        notes.stop = 'cancelled';
+        break;
+      }
+      this.progress(index, 'older', seen.size);
+      last = await this.loadOlder(id, index);
+      const got = await readBack();
+      if (!got) {
+        readFailed = true;
+        break;
+      }
+      failing = !last.ok && !got.moved;
+      if (got.moved) {
+        notes.olderLoads++;
+        stale = 0;
+      } else if (last.ok) {
+        stale++;
+      }
     }
     this.progress(index, 'reading', seen.size);
 
-    if (first.noEarlier && oldestMs !== null && oldestMs < startMs) notes.stop = 'period';
+    // 3. Conferência: tudo o que está na memória agora (mensagens que chegaram durante a
+    //    leitura, ou que o WhatsApp pôs fora da ordem esperada); só o que faltou vai
+    if (!this.cancelled && !readFailed && !(await readAll())) readFailed = true;
+    if (unreadable.size) notes.unreadable = unreadable.size;
     if (this.cancelled) return { status: seen.size ? 'partial' : 'error', reason: 'cancelled', notes: { ...notes, stop: 'cancelled' } };
-    if (notes.stop === 'limit' || notes.stop === 'stuck') return { status: 'partial', reason: notes.stop, notes };
+    if (readFailed || unreadable.size) {
+      const detail = readFailed ? 'dados-internos:leitura-falhou' : `dados-internos:${unreadable.size}-ilegiveis`;
+      return { status: seen.size ? 'partial' : 'error', reason: 'read-failed', notes, detail };
+    }
+    if (notes.stop === 'limit' || notes.stop === 'stuck' || notes.stop === 'unconfirmed') {
+      return { status: 'partial', reason: notes.stop, notes, detail: last.ok ? undefined : `carregador:${last.reason || '?'}` };
+    }
     return { status: 'done', reason: '', notes };
   }
 
@@ -583,13 +675,13 @@ export class Reader {
     } else {
       // sem número nos dados internos (ex.: identificador privado sem correspondência):
       // o painel de dados da tela pode mostrar; só se der para abrir sem marcar nada
-      if (!info.phone && !chat.unread && chat.dupTotal === 1) throw new StoreFallback('sem-numero');
+      if (!info.phone && !chat.unread && !chat.archived && chat.dupTotal === 1) throw new StoreFallback('sem-numero');
       contacts = [{ name: looksLikePhone(info.title) ? '' : info.title, phone: info.phone, source: chat.title, sourceKind: 'individual', role: '' }];
     }
     this.post({ t: 'chat-meta', index, kind: info.kind === 'group' ? 'group' : 'individual', phone: info.kind === 'group' ? '' : info.phone, source: 'store' });
     this.post({ t: 'contacts', index, contacts });
     this.progress(index, 'members', contacts.length);
-    await this.pause(this.pace.step);
+    await this.pause(this.pace.step, index);
     if (this.cancelled) return { status: contacts.length ? 'partial' : 'error', reason: 'cancelled', notes: emptyNotes() };
     return { status: 'done', reason: '', notes: emptyNotes() };
   }

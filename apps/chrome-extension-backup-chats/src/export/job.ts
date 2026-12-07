@@ -268,7 +268,13 @@ export class ExportJob {
     if (this.request.kind !== 'chats') return;
     const req = this.request;
     const tl = buildTimeline([...c.items.values()], { now: this.startedAt, langHint: this.langHint, from: req.from, to: req.to });
-    fillAuthors(tl.messages, c.kind, c.title);
+    // pelos dados internos cada mensagem já traz o autor: nada é herdado da anterior, e
+    // quem não tem nome nem número aparece como desconhecido (um balão sem nome pareceria
+    // continuação da pessoa de cima)
+    fillAuthors(tl.messages, c.kind, c.title, c.source !== 'store');
+    if (c.source === 'store' && c.kind === 'group') {
+      for (const m of tl.messages) if (m.kind === 'msg' && !m.fromMe && !m.author) m.author = this.L.unknownAuthor;
+    }
     const header: ChatHeader = {
       title: c.title,
       kind: c.kind,

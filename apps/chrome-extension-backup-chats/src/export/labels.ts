@@ -8,6 +8,8 @@ export interface Labels {
   appName: string;
   disclaimer: string;
   you: string;
+  /** Autor de mensagem de grupo sem nome nem número nos dados do WhatsApp Web. */
+  unknownAuthor: string;
   folderChats: string;
   folderMedia: string;
   fileChat: string;
@@ -62,6 +64,7 @@ const ptBR: Labels = {
   appName: 'Backup de Chats para WA',
   disclaimer: 'Extensão independente, sem vínculo com o WhatsApp ou com a Meta.',
   you: 'Você',
+  unknownAuthor: 'Contato sem nome',
   folderChats: 'conversas',
   folderMedia: 'midias',
   fileChat: 'conversa',
@@ -77,7 +80,7 @@ const ptBR: Labels = {
   group: 'Grupo',
   individual: 'Conversa individual',
   unknownKind: 'Conversa',
-  incomplete: 'Exportação interrompida: esta conversa está incompleta.',
+  incomplete: 'Esta conversa está incompleta: o motivo está no relatório da exportação.',
   undated: 'sem data',
   types: {
     text: 'Texto', image: 'Imagem', video: 'Vídeo', gif: 'GIF', audio: 'Áudio', voice: 'Mensagem de voz',
@@ -95,6 +98,9 @@ const ptBR: Labels = {
     'view-once': 'visualização única: o WhatsApp não deixa salvar',
     'too-large': 'grande demais para o .zip (mais de 256 MB)',
     expired: 'indisponível: expirou ou foi apagada do servidor do WhatsApp',
+    'download-slow': 'o download pelo WhatsApp Web demorou demais',
+    'download-failed': 'o WhatsApp Web não conseguiu baixar o arquivo',
+    'message-gone': 'a mensagem não estava mais no WhatsApp Web',
   },
   openFile: 'Abrir arquivo',
   deleted: 'Mensagem apagada',
@@ -145,6 +151,7 @@ const en: Labels = {
   appName: 'Chat Backup for WA',
   disclaimer: 'Independent extension, not affiliated with WhatsApp or Meta.',
   you: 'You',
+  unknownAuthor: 'Unnamed contact',
   folderChats: 'chats',
   folderMedia: 'media',
   fileChat: 'chat',
@@ -160,7 +167,7 @@ const en: Labels = {
   group: 'Group',
   individual: 'Individual chat',
   unknownKind: 'Chat',
-  incomplete: 'Export interrupted: this chat is incomplete.',
+  incomplete: 'This chat is incomplete: the reason is in the export report.',
   undated: 'no date',
   types: {
     text: 'Text', image: 'Image', video: 'Video', gif: 'GIF', audio: 'Audio', voice: 'Voice message',
@@ -178,6 +185,9 @@ const en: Labels = {
     'view-once': 'view once: WhatsApp does not allow saving it',
     'too-large': 'too large for the .zip (over 256 MB)',
     expired: 'unavailable: expired or deleted from the WhatsApp server',
+    'download-slow': 'the download through WhatsApp Web took too long',
+    'download-failed': 'WhatsApp Web could not download the file',
+    'message-gone': 'the message was no longer in WhatsApp Web',
   },
   openFile: 'Open file',
   deleted: 'Deleted message',

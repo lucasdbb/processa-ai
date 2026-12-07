@@ -149,7 +149,7 @@ describe('ExportJob: conversas', () => {
     expect(snapshot.chats.map((c) => c.status)).toEqual(['partial', 'pending', 'pending']);
     const files = await unzipBlob(blob);
     expect(files['conversas/Ana Souza/midias/video-0001.mp4']).toBeUndefined();
-    expect(strFromU8(files['conversas/Ana Souza/conversa.html'])).toContain('esta conversa está incompleta');
+    expect(strFromU8(files['conversas/Ana Souza/conversa.html'])).toContain('Esta conversa está incompleta: o motivo está no relatório');
     expect(JSON.parse(strFromU8(files['conversas/Ana Souza/conversa.json'])).incomplete).toBe(true);
     expect(strFromU8(files['relatorio.txt'])).toContain('cancelada pelo usuário');
   });
@@ -278,6 +278,44 @@ describe('ExportJob: nada exportado, origem da leitura e detalhe técnico', () =
     expect(json.chats.map((c: { source: string }) => c.source)).toEqual(['store', 'store', 'dom']);
     const ana = JSON.parse(strFromU8(files['conversas/Ana Souza/conversa.json']));
     expect(ana.messages[0].author_phone).toBe('5511987654321');
+  });
+
+  it('grupo pelos dados internos: autor desconhecido não vira o da mensagem anterior', async () => {
+    const request = chatsRequest();
+    request.chats = request.chats.map((c, i) => ({ ...c, source: 'store', id: `12036${i}@g.us` }));
+    const job = new ExportJob(request, { id: 'e5', tabId: 7, now: () => NOW });
+    job.handle({ t: 'chat-begin', index: 0 });
+    job.handle({ t: 'chat-meta', index: 0, kind: 'group', phone: '', source: 'store' });
+    job.handle({ t: 'items', index: 0, items: [
+      msg({ key: 'g1', order: 1, ts: NOW.getTime() - 60000, author: 'Ana', text: 'oi' }),
+      msg({ key: 'g2', order: 2, ts: NOW.getTime(), author: '', text: 'de outra pessoa' }),
+    ] });
+    job.handle({ t: 'chat-end', index: 0, status: 'done', reason: '', notes });
+    const files = await unzipBlob((await job.finalize('done')).blob);
+    const conv = JSON.parse(strFromU8(files['conversas/Ana Souza/conversa.json']));
+    expect(conv.messages.map((m: { author: string }) => m.author)).toEqual(['Ana', 'Contato sem nome']);
+  });
+
+  it('início não confirmado sai como incompleta, com o motivo no relatório; motivo da mídia no JSON', async () => {
+    const request = chatsRequest();
+    request.chats = request.chats.map((c, i) => ({ ...c, source: 'store', id: `55119${i}@c.us` }));
+    const job = new ExportJob(request, { id: 'e6', tabId: 7, now: () => NOW });
+    job.handle({ t: 'chat-begin', index: 0 });
+    job.handle({ t: 'chat-meta', index: 0, kind: 'individual', phone: '5511987654321', source: 'store' });
+    job.handle({ t: 'items', index: 0, items: [
+      msg({ key: 'm1', order: 1, ts: NOW.getTime(), type: 'image', media: { status: 'not-loaded', reason: 'download-slow' } }),
+    ] });
+    job.handle({ t: 'chat-end', index: 0, status: 'partial', reason: 'unconfirmed', notes: { ...notes, stop: 'unconfirmed', unreadable: 2 } });
+    const { blob, snapshot } = await job.finalize('done');
+    expect(snapshot.chats[0].status).toBe('partial');
+    const files = await unzipBlob(blob);
+    const report = strFromU8(files['relatorio.txt']);
+    expect(report).toContain('exportada pela metade: o WhatsApp Web parou de trazer mensagens antigas sem confirmar que chegou ao início da conversa');
+    expect(report).toContain('o WhatsApp Web não confirmou que não há mensagens mais antigas');
+    expect(report).toContain('2 mensagens que os dados do WhatsApp Web não deixaram ler');
+    expect(report).toContain('o download pelo WhatsApp Web demorou demais');
+    const json = JSON.parse(strFromU8(files['relatorio.json']));
+    expect(json.chats[0].media_missing[0].reason).toBe('download-slow');
   });
 
   it('só dados internos: relatório diz que as conversas não foram abertas', async () => {

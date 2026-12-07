@@ -126,11 +126,43 @@ const daysAgo = (n, h = 0, m = 0) => {
     forbidden: window.__fixture.forbidden,
     downloads: window.__fixture.downloads,
     storeLoads: window.__fixture.storeLoads,
+    maxLoadsRunning: window.__fixture.maxLoadsRunning,
     groupFetches: window.__fixture.groupFetches,
     chatOpen: window.__fixture.chatOpen,
     mediaSizes: window.__fixture.mediaSizes,
     unread: Object.fromEntries(window.require('WAWebCollections').Chat.getModelsArray().filter((c) => c.unreadCount).map((c) => [c.formattedTitle, c.unreadCount])),
   }));
+
+  /**
+   * Aba escondida, só para o content script da extensão (o mundo isolado dela): o Chrome
+   * sem interface não esconde abas, e é esse valor que o leitor consulta.
+   */
+  async function hideForExtension(wa, hidden) {
+    const cdp = await ctx.newCDPSession(wa);
+    const contexts = [];
+    cdp.on('Runtime.executionContextCreated', (e) => contexts.push(e.context));
+    await cdp.send('Runtime.enable');
+    await sleep(300);
+    const iso = contexts.find((c) => c.auxData && c.auxData.type === 'isolated' && String(c.origin || '').includes(extId));
+    if (!iso) {
+      await cdp.detach();
+      return null;
+    }
+    const expression = hidden
+      ? "Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.visibilityState"
+      : 'delete document.visibilityState; document.visibilityState';
+    const r = await cdp.send('Runtime.evaluate', { expression, contextId: iso.id, returnByValue: true });
+    await cdp.detach();
+    return r.result && r.result.value;
+  }
+  async function exportOne(panel, wa, title, timeout = 180000) {
+    await selectChats(panel, [title]);
+    await setFormats(panel, 'data-format', ['json']);
+    await panel.selectOption('#pace', 'rapido');
+    await wa.bringToFront();
+    await panel.click('#btn-export');
+    return waitJobEnd(panel, timeout);
+  }
 
   // ── 1. Lista pelos dados internos ──
   if (want('lista')) {
@@ -210,6 +242,9 @@ const daysAgo = (n, h = 0, m = 0) => {
     const fam = json(files, 'conversas/Família Silva/conversa.json');
     const sys = fam.messages.filter((m) => m.kind === 'system').map((m) => m.text);
     check('grupo: avisos do sistema em texto', sys.includes('Ana Souza criou o grupo "Família Silva"') && sys.includes('Bruno Lima entrou usando o link de convite deste grupo'), sys);
+    check('grupo: pessoa citada sem nome nem número continua no aviso ("adicionou alguém")', sys.includes('Ana Souza adicionou alguém') && sys.includes('Bruno Lima entrou no grupo'), sys);
+    const anon = fam.messages.find((m) => m.text === 'Mensagem de quem não está nos contatos');
+    check('grupo: autor desconhecido não herda o nome da mensagem anterior', anon && anon.author === 'Contato sem nome' && !anon.author_phone, anon);
     const ze = fam.messages.find((m) => m.text === 'Oi gente');
     check('grupo: autor não salvo pelo nome de perfil e número', ze && ze.author === 'Zé' && ze.author_phone === '5521999990000', ze);
     const famImg = fam.messages.find((m) => m.type === 'image');
@@ -361,7 +396,7 @@ const daysAgo = (n, h = 0, m = 0) => {
   // ── 8. Reserva: sem o carregador de mensagens antigas, a conversa vai pela tela ──
   if (want('reserva')) {
     const { wa, panel } = await fresh('?dados=sem-carregador');
-    await selectChats(panel, ['Ana Souza', 'Grupo Não Lido']);
+    await selectChats(panel, ['Ana Souza', 'Grupo Não Lido', 'Arquivada Antiga']);
     await setFormats(panel, 'data-format', ['json']);
     await panel.selectOption('#pace', 'rapido');
     await wa.bringToFront();
@@ -371,6 +406,8 @@ const daysAgo = (n, h = 0, m = 0) => {
     const unread = job && job.chats.find((c) => c.title === 'Grupo Não Lido');
     check('sem o carregador: a conversa vai pela tela', ana && ana.status === 'done' && ana.source === 'dom' && /sem-carregador/.test(ana.detail || ''), ana);
     check('pela tela, a não lida fica de fora (abrir marcaria como lida)', unread && unread.status === 'skipped' && unread.reason === 'unread', unread);
+    const arq = job && job.chats.find((c) => c.title === 'Arquivada Antiga');
+    check('arquivada (não está na lista da tela): erro com o motivo, sem procurar na tela', arq && arq.status === 'error' && arq.reason === 'store-failed' && /sem-carregador/.test(arq.detail || ''), arq);
     const { files } = await zipOf(job);
     const json1 = json(files, 'conversas/Ana Souza/conversa.json');
     check('conversa completa pela tela (16 + 1 aviso)', json1 && json1.messages.length === 17, json1 && json1.messages.length);
@@ -422,7 +459,124 @@ const daysAgo = (n, h = 0, m = 0) => {
     const status = await waitFor(async () => (await panel.textContent('#diag-status')) || null, 3000);
     check('copiar: confirma ou explica como copiar à mão', /copiado|selecione o texto/.test(status || ''), status);
     await panel.click('#diag-close');
-    await panel.click('#btn-new');
+    // painel fechado e aberto de novo (sem a lista carregada): o diagnóstico ainda acha
+    // a aba do WhatsApp (a do trabalho) e diz de onde veio a última lista
+    await panel.close();
+    const panel2 = await openPanel();
+    await panel2.waitForSelector('#job-view:not([hidden])', { timeout: 15000 });
+    await panel2.click('#btn-diag');
+    const diag2 = await waitFor(async () => {
+      const v = await panel2.inputValue('#diag-output');
+      return v.startsWith('{') ? v : null;
+    }, 10000);
+    let parsed2 = null;
+    try {
+      parsed2 = JSON.parse(diag2);
+    } catch {
+      parsed2 = null;
+    }
+    check('painel reaberto: diagnóstico ainda lê a aba e a fonte da lista', parsed2 && parsed2.page && parsed2.page.bridgeAttribute === ver && parsed2.list && parsed2.list.source === 'store' && parsed2.list.saved === true && parsed2.list.chats === 45, parsed2 && { list: parsed2.list, page: parsed2.page && (parsed2.page.error || parsed2.page.bridgeAttribute) });
+    await panel2.click('#diag-close');
+    await panel2.click('#btn-new');
+  }
+
+  // ── 11. Carregador de mensagens antigas lento, com erro ou sem fim ──
+  if (want('carregador')) {
+    {
+      // arquivada, com histórico maior que a memória: pelos dados internos, sem a tela
+      const { wa, panel } = await fresh();
+      const job = await exportOne(panel, wa, 'Arquivada Antiga');
+      const { files } = await zipOf(job);
+      const arq = json(files, 'conversas/Arquivada Antiga/conversa.json');
+      const fx = await fixture(wa);
+      check('arquivada: exportada inteira pelos dados internos (12)', job && job.chats[0].status === 'done' && arq && arq.messages.length === 12 && fx.opened.length === 0, job && [job.chats[0].status, arq && arq.messages.length]);
+    }
+    {
+      // a 2.ª carga passa do prazo da ponte (20 s) e só termina depois
+      const { wa, panel } = await fresh('?carregador=lento&carga=5');
+      const job = await exportOne(panel, wa, 'Ana Souza', 240000);
+      const c = job && job.chats[0];
+      const fx = await fixture(wa);
+      const { files } = await zipOf(job);
+      const ana = json(files, 'conversas/Ana Souza/conversa.json');
+      check('carregador lento: espera a carga atrasada e termina completa', c && c.status === 'done' && ana && ana.messages.length === 18 && !ana.incomplete, c && [c.status, c.reason, c.detail, ana && ana.messages.length]);
+      check('carregador lento: nunca duas cargas ao mesmo tempo', fx.maxLoadsRunning === 1, { max: fx.maxLoadsRunning, cargas: fx.storeLoads });
+    }
+    {
+      // depois da 1.ª carga, o carregador dá erro (ex.: sem internet)
+      const { wa, panel } = await fresh('?carregador=falha&carga=5');
+      const job = await exportOne(panel, wa, 'Ana Souza');
+      const c = job && job.chats[0];
+      check('carregador com erro: a conversa sai incompleta (não "completa")', c && c.status === 'partial' && c.reason === 'stuck' && /carregador-com-erro/.test(c.detail || ''), c && [c.status, c.reason, c.detail]);
+      const { files } = await zipOf(job);
+      const ana = json(files, 'conversas/Ana Souza/conversa.json');
+      check('carregador com erro: as 15 mais recentes salvas, marcadas como incompletas', ana && ana.incomplete === true && ana.messages.length === 15 && ana.messages[ana.messages.length - 1].text === 'Até logo!', ana && { n: ana.messages.length, incomplete: ana.incomplete });
+      check('carregador com erro: painel e relatório dizem por quê', /não terminou de carregar mensagens antigas/.test(await panel.textContent('#job-chats')) && /o WhatsApp Web não terminou de carregar mensagens antigas/.test(text(files, 'relatorio.txt')), await panel.textContent('#job-chats'));
+    }
+    {
+      // depois da 1.ª carga, lista vazia sem o WhatsApp dizer que acabou
+      const { wa, panel } = await fresh('?carregador=sem-fim&carga=5');
+      const job = await exportOne(panel, wa, 'Ana Souza');
+      const c = job && job.chats[0];
+      const fx = await fixture(wa);
+      check('carregador sem fim: "não confirmou o início", incompleta', c && c.status === 'partial' && c.reason === 'unconfirmed', c && [c.status, c.reason, c.detail]);
+      check('carregador sem fim: três tentativas com pausa e para', fx.storeLoads === 4 && fx.maxLoadsRunning === 1, { cargas: fx.storeLoads, max: fx.maxLoadsRunning });
+      const { files } = await zipOf(job);
+      const report = text(files, 'relatorio.txt');
+      check('carregador sem fim: o relatório explica e diz o que fazer', /não confirmou que não há mensagens mais antigas/.test(report) && /role até o início e exporte de novo/.test(report), report.split('\r\n').filter((l) => /confirm/.test(l)));
+      check('carregador sem fim: painel diz "incompleta"', /incompleta: o WhatsApp Web não confirmou o início da conversa/.test(await panel.textContent('#job-chats')), await panel.textContent('#job-chats'));
+    }
+  }
+
+  // ── 12. Cargas grandes e mensagem nova no meio da leitura ──
+  if (want('carga')) {
+    const { wa, panel } = await fresh('?carga=1500');
+    await selectChats(panel, ['Arquivo Morto']);
+    await setFormats(panel, 'data-format', ['json']);
+    await panel.selectOption('#pace', 'rapido');
+    await wa.bringToFront();
+    await panel.click('#btn-export');
+    // a leitura da memória já passou: a mensagem nova fica depois da referência
+    await waitFor(async () => (await fixture(wa)).storeLoads >= 2, 60000, 100);
+    await wa.evaluate(() => window.__fixture.addIncoming('Arquivo Morto', 'Mensagem número 5201'));
+    const job = await waitJobEnd(panel, 240000);
+    const { files } = await zipOf(job);
+    const big = json(files, 'conversas/Arquivo Morto/conversa.json');
+    const nums = big.messages.map((m) => Number((m.text.match(/(\d+)$/) || [])[1]));
+    check('cargas de 1.500 de uma vez: todas as mensagens, sem repetir nem pular', big.messages.length === 5201 && new Set(nums).size === 5201 && nums.slice(0, 5200).every((n, i) => n === i + 1), { n: big.messages.length });
+    check('mensagem que chegou durante a leitura também entra, no fim', nums[nums.length - 1] === 5201, nums.slice(-2));
+    const fx = await fixture(wa);
+    check('quatro cargas (10 na memória + 3 × 1.500 + 690)', fx.storeLoads === 4 && reportChat(files, 'Arquivo Morto').notes.stop === 'top', { cargas: fx.storeLoads, notes: reportChat(files, 'Arquivo Morto').notes });
+  }
+
+  // ── 13. Aba escondida: pausa e avisa o painel também pelos dados internos ──
+  if (want('pausa')) {
+    const { wa, panel } = await fresh();
+    await selectChats(panel, ['Arquivo Morto']);
+    await setFormats(panel, 'data-format', ['json']);
+    await panel.selectOption('#pace', 'rapido');
+    await wa.bringToFront();
+    await panel.click('#btn-export');
+    await waitFor(async () => {
+      const j = await jobOf(panel);
+      return j && j.current && j.current.read > 300;
+    }, 120000, 200);
+    const state = await hideForExtension(wa, true);
+    check('aba escondida simulada para a extensão', state === 'hidden', state);
+    const paused = await waitFor(async () => {
+      const j = await jobOf(panel);
+      return j && j.state === 'paused' ? j : null;
+    }, 20000, 300);
+    check('pelos dados internos, a aba escondida pausa e o painel mostra', paused && (await panel.isVisible('#job-paused')), paused && paused.state);
+    check('a pausa não zera a contagem lida', paused && paused.current && paused.current.read > 300, paused && paused.current);
+    const loadsWhilePaused = (await fixture(wa)).storeLoads;
+    await sleep(4000);
+    check('nada é pedido ao WhatsApp enquanto a aba está escondida', (await fixture(wa)).storeLoads === loadsWhilePaused, { antes: loadsWhilePaused, depois: (await fixture(wa)).storeLoads });
+    await hideForExtension(wa, false);
+    const job = await waitJobEnd(panel, 600000);
+    const { files } = await zipOf(job);
+    const big = json(files, 'conversas/Arquivo Morto/conversa.json');
+    check('depois de voltar, termina completa', job && job.chats[0].status === 'done' && big.messages.length === 5200, job && [job.chats[0].status, big && big.messages.length]);
   }
 
   check('sem erros de console no painel', consoleErrors.length === 0, consoleErrors.slice(0, 5));

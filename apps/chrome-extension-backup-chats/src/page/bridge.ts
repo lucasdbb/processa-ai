@@ -19,6 +19,8 @@
 //   - GroupMetadata.update: busca a lista de membros (o mesmo que abrir "Dados do grupo"),
 //     só quando ela não está na memória.
 // O ritmo (pausa entre cada pedido) é do content script, que pede uma coisa por vez.
+// Um pedido que passa do prazo não é repetido por cima: o seguinte espera por ele (uma
+// carga de mensagens por conversa, no máximo dois downloads e uma busca de membros).
 //
 // Conversa com o content script por um MessageChannel privado: o content script manda
 // uma porta pela window.postMessage e todo o resto passa por ela.
@@ -109,8 +111,26 @@ function start(): void {
   };
   const digits = (v: unknown) => String(v || '').replace(/\D/g, '');
   const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-  function within<T>(p: Promise<T> | T, ms: number): Promise<T | null> {
-    return Promise.race([Promise.resolve(p), sleep(ms).then(() => null)]);
+  const noop = () => undefined;
+
+  type Settled<T> = { state: 'ok'; value: T } | { state: 'error' } | { state: 'timeout' };
+  /** Resultado de uma promessa com prazo, sem confundir "passou do prazo" com "devolveu null". */
+  function settle<T>(p: Promise<T>, ms: number): Promise<Settled<T>> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<Settled<T>>((resolve) => {
+      timer = setTimeout(() => resolve({ state: 'timeout' }), Math.max(0, ms));
+    });
+    const done = p.then((value): Settled<T> => ({ state: 'ok', value }), (): Settled<T> => ({ state: 'error' }));
+    return Promise.race([done, late]).finally(() => clearTimeout(timer));
+  }
+
+  /** Chama uma função do WhatsApp sem deixar um erro na hora escapar como exceção. */
+  function invoke(fn: () => unknown): Promise<unknown> {
+    try {
+      return Promise.resolve(fn());
+    } catch (err) {
+      return Promise.reject(err);
+    }
   }
 
   function list(collection: Model): Model[] {
@@ -204,7 +224,8 @@ function start(): void {
     const c = contactFor(wid);
     const name = str(get(c, 'name')) || str(get(c, 'pushname')) || str(get(c, 'verifiedName')) || str(get(c, 'notifyName'));
     const out = { name, phone: phoneOfWid(wid, c) };
-    if (k) {
+    // sem nome nem número agora: não guarda (o contato pode chegar daqui a pouco)
+    if (k && (out.name || out.phone)) {
       if (people.size > 5000) people.clear();
       people.set(k, out);
     }
@@ -237,6 +258,16 @@ function start(): void {
     const p = widParts(wid);
     return Boolean(p.user) && me.has(`${p.user.split(':')[0]}@${p.server}`);
   };
+
+  /** Mesma pessoa? Pelo identificador; com LID de um lado e número do outro, pelo número. */
+  function sameWid(a: Model, b: Model): boolean {
+    const pa = widParts(a);
+    const pb = widParts(b);
+    if (!pa.user || !pb.user) return false;
+    if (`${pa.user.split(':')[0]}@${pa.server}` === `${pb.user.split(':')[0]}@${pb.server}`) return true;
+    const phone = phoneOfWid(a);
+    return Boolean(phone) && phone === phoneOfWid(b);
+  }
 
   // ─── Conversas ───
 
@@ -283,12 +314,11 @@ function start(): void {
     for (const chat of list(chatCollection())) {
       try {
         if (!exportable(chat)) continue;
-        const title = chatTitle(chat);
-        if (!title) continue;
         const unread = num(get(chat, 'unreadCount')) || 0;
         out.push({
           id: widString(get(chat, 'id')),
-          title,
+          // sem nome nem número: o content script dá um nome ("Conversa sem nome")
+          title: chatTitle(chat),
           kind: chatKind(chat),
           unread,
           archived: Boolean(get(chat, 'archive')),
@@ -321,18 +351,44 @@ function start(): void {
   /**
    * Mensagens antigas que o carregador devolveu mas não pôs na lista da conversa. O
    * whatsapp-web.js monta a lista com o que o carregador devolve; aqui valem as duas
-   * coisas, para nada se perder em qualquer um dos comportamentos.
+   * coisas, para nada se perder em qualquer um dos comportamentos. Guarda só as últimas
+   * conversas lidas e esquece o que a própria conversa já tem.
    */
   const returnedOlder = new Map<string, Model[]>();
 
   function msgsOf(chat: Model): Model[] {
     const own = list(get(chat, 'msgs'));
-    const extra = returnedOlder.get(widString(get(chat, 'id')));
+    const key = widString(get(chat, 'id'));
+    const extra = returnedOlder.get(key);
     if (!extra || !extra.length) return own;
     const ids = new Set(own.map((m) => widString(get(m, 'id'))));
-    return [...extra.filter((m) => !ids.has(widString(get(m, 'id')))), ...own];
+    const still = extra.filter((m) => !ids.has(widString(get(m, 'id'))));
+    if (still.length !== extra.length) {
+      if (still.length) returnedOlder.set(key, still);
+      else returnedOlder.delete(key);
+    }
+    return still.length ? [...still, ...own] : own;
   }
 
+  function keepReturned(chat: Model, returned: unknown): void {
+    if (!Array.isArray(returned) || !returned.length) return;
+    const ids = new Set(msgsOf(chat).map((m) => widString(get(m, 'id'))));
+    const missing = returned.filter((m) => m && typeof m === 'object' && !ids.has(widString(get(m, 'id'))));
+    if (!missing.length) return;
+    const key = widString(get(chat, 'id'));
+    returnedOlder.delete(key);
+    returnedOlder.set(key, [...missing, ...(returnedOlder.get(key) || [])]);
+    // só as conversas mais recentes (a mais antiga sai primeiro)
+    while (returnedOlder.size > 20) returnedOlder.delete(returnedOlder.keys().next().value as string);
+  }
+
+  /**
+   * Estado da carga de mensagens da conversa (MsgLoadState no wa-js:
+   * src/whatsapp/misc/MsgLoad.ts). noEarlierMsgs: o WhatsApp diz que não há mensagens
+   * mais antigas neste computador. Sem ele, "não veio nada" não prova que a conversa
+   * acabou: o carregador devolve lista vazia também quando falha (whatsapp-web.js,
+   * issue 3915).
+   */
   function loadState(chat: Model): { noEarlier: boolean; loading: boolean } {
     const state = get(get(chat, 'msgs'), 'msgLoadState');
     return {
@@ -341,21 +397,26 @@ function start(): void {
     };
   }
 
+  /** Só a função conhecida: nenhuma outra função do WhatsApp é chamada por semelhança de nome. */
   function earlierLoader(): ((...args: unknown[]) => unknown) | null {
     const mod = req(WA.loadMessages);
-    if (!mod) return null;
-    if (typeof mod.loadEarlierMsgs === 'function') return mod.loadEarlierMsgs;
-    for (const name of Object.keys(mod)) {
-      if (/earlier/i.test(name) && typeof mod[name] === 'function') return mod[name];
-    }
-    return null;
+    // chamada como método do módulo, como no whatsapp-web.js
+    return mod && typeof mod.loadEarlierMsgs === 'function' ? (...args: unknown[]) => mod.loadEarlierMsgs(...args) : null;
   }
 
-  // A forma de chamar mudou em 2026 ({ chat }); versões anteriores recebiam (chat).
-  // Cada forma é tentada até uma trazer mensagens, e a que funcionou é reaproveitada.
+  // A forma de chamar mudou em 2026 ({ chat }); versões anteriores recebiam (chat). Uma
+  // forma errada dá erro (a função não acha a conversa); a primeira que termina sem erro
+  // é a certa e passa a ser a única usada. Uma carga que passa do prazo não faz tentar
+  // outra forma: as mensagens dela podem chegar depois e seriam creditadas à forma errada.
   const LOADER_FORMS = ['object', 'chat', 'chat+msgs'] as const;
-  let loaderForm: (typeof LOADER_FORMS)[number] | null = null;
-  const loaderArgs = (form: string, chat: Model) => (form === 'object' ? [{ chat }] : form === 'chat+msgs' ? [chat, get(chat, 'msgs')] : [chat]);
+  type LoaderForm = (typeof LOADER_FORMS)[number];
+  let loaderForm: LoaderForm | null = null;
+  const loaderArgs = (form: LoaderForm, chat: Model) => (form === 'object' ? [{ chat }] : form === 'chat+msgs' ? [chat, get(chat, 'msgs')] : [chat]);
+  /** Prazo de um pedido de mensagens antigas (incluindo esperar a carga anterior). */
+  const LOAD_DEADLINE_MS = 20000;
+
+  /** Carga em andamento por conversa: nunca duas ao mesmo tempo. */
+  const pendingLoads = new Map<string, Promise<void>>();
 
   async function waitWhileLoading(chat: Model, until: number): Promise<void> {
     while (loadState(chat).loading && Date.now() < until) await sleep(100);
@@ -373,52 +434,60 @@ function start(): void {
   async function loadEarlier(id: string): Promise<StoreLoad> {
     const chat = findChat(id);
     if (!chat) return { ok: false, reason: 'conversa-sumiu', added: 0, total: 0, noEarlier: false, oldest: null };
-    const result = (ok: boolean, added: number, reason?: string): StoreLoad => ({
-      ok, reason, added, total: msgsOf(chat).length, noEarlier: loadState(chat).noEarlier, oldest: oldestT(chat),
-    });
-    if (loadState(chat).noEarlier) return result(true, 0);
+    const until = Date.now() + LOAD_DEADLINE_MS;
+    const before = msgsOf(chat).length;
+    const result = (ok: boolean, reason?: string): StoreLoad => {
+      sortedCache = null;
+      return { ok, reason, added: Math.max(0, msgsOf(chat).length - before), total: msgsOf(chat).length, noEarlier: loadState(chat).noEarlier, oldest: oldestT(chat) };
+    };
+    // a carga anterior desta conversa passou do prazo e ainda não terminou: espera por ela
+    const previous = pendingLoads.get(id);
+    if (previous && (await settle(previous, until - Date.now())).state === 'timeout') return result(false, 'carregador-lento');
+    if (loadState(chat).noEarlier) return result(true);
     const loader = earlierLoader();
     if (!loader) {
       note('sem-carregador');
-      return result(false, 0, 'sem-carregador');
+      return result(false, 'sem-carregador');
     }
-    const until = Date.now() + 20000;
     // o próprio WhatsApp pode estar carregando (o usuário rolou a conversa): espera
     await waitWhileLoading(chat, until);
-    if (loadState(chat).loading) return result(false, 0, 'whatsapp-carregando');
-    const forms = loaderForm ? [loaderForm] : [...LOADER_FORMS];
-    let threw = 0;
-    for (const form of forms) {
-      const before = msgsOf(chat).length;
-      let returned: unknown = null;
-      try {
-        returned = await within(loader(...loaderArgs(form, chat)), Math.max(1000, until - Date.now()));
-        await waitWhileLoading(chat, until);
-      } catch {
-        threw++;
-        continue;
+    if (loadState(chat).loading) return result(false, 'whatsapp-carregando');
+    for (const form of loaderForm ? [loaderForm] : [...LOADER_FORMS]) {
+      const call = invoke(() => loader(...loaderArgs(form, chat)));
+      // a carga fica registrada até terminar, mesmo depois do prazo deste pedido
+      const tracked: Promise<void> = call.then(
+        (value) => {
+          if (!loaderForm) loaderForm = form;
+          try {
+            keepReturned(chat, value);
+          } catch {
+            note('carga-ilegivel');
+          }
+          sortedCache = null;
+        },
+        noop,
+      ).finally(() => {
+        if (pendingLoads.get(id) === tracked) pendingLoads.delete(id);
+      });
+      pendingLoads.set(id, tracked);
+      const r = await settle(call, Math.max(1000, until - Date.now()));
+      if (r.state === 'timeout') {
+        note('carregador-lento');
+        return result(false, 'carregador-lento');
       }
-      if (Array.isArray(returned) && returned.length) {
-        // guarda o que veio e ainda não está na lista da conversa
-        const ids = new Set(msgsOf(chat).map((m) => widString(get(m, 'id'))));
-        const missing = returned.filter((m) => m && typeof m === 'object' && !ids.has(widString(get(m, 'id'))));
-        if (missing.length) {
-          const key = widString(get(chat, 'id'));
-          returnedOlder.set(key, [...missing, ...(returnedOlder.get(key) || [])]);
+      if (r.state === 'error') {
+        if (loaderForm) {
+          note('carregador-com-erro');
+          return result(false, 'carregador-com-erro');
         }
+        continue; // forma errada: tenta a próxima
       }
-      const added = msgsOf(chat).length - before;
-      if (added > 0 || loadState(chat).noEarlier) {
-        loaderForm = form;
-        return result(true, Math.max(0, added));
-      }
+      await tracked;
+      await waitWhileLoading(chat, until);
+      return result(true);
     }
-    if (loaderForm) return result(true, 0);
-    if (threw === forms.length) {
-      note('carregador-com-erro');
-      return result(false, 0, 'carregador-com-erro');
-    }
-    return result(false, 0, 'carregador-sem-efeito');
+    note('carregador-incompativel');
+    return result(false, 'carregador-incompativel');
   }
 
   function vcardName(vcard: string): string {
@@ -456,6 +525,9 @@ function start(): void {
     const type = str(get(msg, 'type'));
     if ((WA.hiddenTypes as readonly string[]).includes(type)) return null;
     const key = get(msg, 'id') || {};
+    const msgId = widString(key) || str(key.id);
+    // sem identificador não dá para saber se a mensagem já foi lida: conta como ilegível
+    if (!msgId) throw new Error('sem-id');
     const fromMe = typeof key.fromMe === 'boolean' ? key.fromMe : Boolean(get(msg, 'fromMe'));
     const authorWid = fromMe ? null : get(msg, 'author');
     const who = authorWid ? person(authorWid) : { name: '', phone: '' };
@@ -466,14 +538,21 @@ function start(): void {
       for (const v of (get(msg, 'vcardList') as Model[]) || []) vcards.push(vcardName(str(get(v, 'vcard'))));
     }
     const pollOptions = ((get(msg, 'pollOptions') as Model[]) || []).map((o) => str(get(o, 'name'))).filter(Boolean);
-    const recipients = ((get(msg, 'recipients') as Model[]) || []).map((r) => {
+    // pessoas citadas em avisos de grupo: quem não tem nome nem número continua na lista
+    // (vira "alguém"), para "Ana adicionou alguém" não virar "Ana entrou no grupo"
+    const recipientWids = ((get(msg, 'recipients') as Model[]) || []).filter(Boolean);
+    const me = myIds();
+    const recipients = recipientWids.map((r) => {
+      if (isMeWid(r, me)) return { name: '', me: true };
       const p = person(r);
-      return p.name || (p.phone ? `+${p.phone}` : '');
-    }).filter(Boolean);
+      return { name: p.name || (p.phone ? `+${p.phone}` : ''), me: false };
+    });
+    const actor = get(msg, 'author');
+    const selfAction = recipientWids.length === 1 && Boolean(actor) && sameWid(recipientWids[0], actor);
     const quoted = get(msg, 'quotedMsg') || get(msg, 'quotedStanzaID') ? quotedOf(msg) : { text: '', author: '', me: false };
     const mediaData = get(msg, 'mediaData');
     return {
-      id: widString(key) || str(key.id),
+      id: msgId,
       t: num(get(msg, 't')) || 0,
       fromMe,
       type,
@@ -500,33 +579,79 @@ function start(): void {
       pollOptions,
       videoCall: Boolean(get(msg, 'isVideoCall')),
       recipients,
+      selfAction,
       forwarded: Boolean(get(msg, 'isForwarded')),
       edited: Boolean(get(msg, 'latestEditMsgKey')),
     };
   }
 
-  /** Mensagens em ordem cronológica (a mesma ordem estável entre chamadas). */
-  function sortedMsgs(chat: Model): Model[] {
-    return msgsOf(chat)
-      .map((m, i) => ({ m, i, t: num(get(m, 't')) || 0 }))
-      .sort((a, b) => a.t - b.t || a.i - b.i)
-      .map((x) => x.m);
+  /**
+   * Mensagens em ordem cronológica (a mesma ordem estável entre chamadas). Guardada
+   * enquanto a conversa não muda: ler uma conversa grande em páginas não reordena tudo
+   * a cada página.
+   */
+  let sortedCache: { chat: Model; size: number; first: Model; last: Model; at: number; list: Model[]; index: Map<string, number> | null } | null = null;
+
+  function sortedMsgs(chat: Model): { list: Model[]; indexOf: (id: string) => number } {
+    const raw = msgsOf(chat);
+    let c = sortedCache;
+    const fresh = c && c.chat === chat && c.size === raw.length && c.first === raw[0] && c.last === raw[raw.length - 1] && Date.now() - c.at < 5000;
+    if (!c || !fresh) {
+      const sorted = raw
+        .map((m, i) => ({ m, i, t: num(get(m, 't')) || 0 }))
+        .sort((a, b) => a.t - b.t || a.i - b.i)
+        .map((x) => x.m);
+      c = { chat, size: raw.length, first: raw[0], last: raw[raw.length - 1], at: Date.now(), list: sorted, index: null };
+      sortedCache = c;
+    }
+    const cache = c;
+    return {
+      list: cache.list,
+      indexOf: (id: string) => {
+        if (!cache.index) {
+          cache.index = new Map();
+          cache.list.forEach((m, i) => {
+            const k = widString(get(m, 'id'));
+            if (k && !cache.index!.has(k)) cache.index!.set(k, i);
+          });
+        }
+        const i = cache.index.get(id);
+        return i === undefined ? -1 : i;
+      },
+    };
   }
 
-  function msgs(id: string, from: number, count: number): StoreMsgs | null {
-    const chat = findChat(id);
+  function msgs(r: { id: string; count: number; from?: number; before?: string; latest?: boolean }): StoreMsgs | null {
+    const chat = findChat(r.id);
     if (!chat) return null;
-    const all = sortedMsgs(chat);
+    const { list: all, indexOf } = sortedMsgs(chat);
+    const count = Math.min(Math.max(1, Math.floor(r.count) || 1), 1000);
+    let start: number;
+    let end: number;
+    if (typeof r.before === 'string' && r.before) {
+      const k = indexOf(r.before);
+      if (k < 0) return { total: all.length, start: 0, firstId: '', msgs: [], failedIds: [], anchorMissing: true };
+      start = Math.max(0, k - count);
+      end = k;
+    } else if (r.latest) {
+      start = Math.max(0, all.length - count);
+      end = all.length;
+    } else {
+      start = Math.min(all.length, Math.max(0, Math.floor(r.from || 0)));
+      end = Math.min(all.length, start + count);
+    }
     const out: StoreMsg[] = [];
-    for (const m of all.slice(Math.max(0, from), Math.max(0, from) + Math.min(Math.max(1, count), 1000))) {
+    const failedIds: string[] = [];
+    for (let i = start; i < end; i++) {
       try {
-        const s = serialize(m);
+        const s = serialize(all[i]);
         if (s) out.push(s);
       } catch {
         note('mensagem-ilegivel');
+        failedIds.push(widString(get(all[i], 'id')) || `pos-${i}`);
       }
     }
-    return { total: all.length, msgs: out };
+    return { total: all.length, start, firstId: end > start ? widString(get(all[start], 'id')) : '', msgs: out, failedIds };
   }
 
   // ─── Mídias ───
@@ -571,6 +696,14 @@ function start(): void {
     return null;
   }
 
+  /**
+   * Downloads em andamento. Um download que passou do prazo continua no WhatsApp; o
+   * seguinte pode começar, mas nunca mais de dois ao mesmo tempo.
+   */
+  const downloads = new Set<Promise<void>>();
+  const MAX_DOWNLOADS = 2;
+  const DOWNLOAD_MS = 90000;
+
   async function media(chatId: string, msgId: string, maxBytes: number): Promise<StoreMedia> {
     const msg = findMsg(chatId, msgId);
     if (!msg) return { ok: false, status: 'not-loaded', reason: 'message-gone' };
@@ -580,14 +713,23 @@ function start(): void {
     if (size > maxBytes) return { ok: false, status: 'not-loaded', reason: 'too-large' };
     let blob = cachedBlob(msg);
     if (!blob && typeof msg.downloadMedia === 'function') {
-      try {
-        await within(msg.downloadMedia({ ...WA.downloadOptions }), 90000);
-      } catch {
-        // tratado pela situação abaixo
+      // dois downloads ainda sem fim: espera um terminar antes de pedir outro
+      if (downloads.size >= MAX_DOWNLOADS) await settle(Promise.race([...downloads]), 30000);
+      if (downloads.size >= MAX_DOWNLOADS) {
+        note('downloads-lentos');
+        return { ok: false, status: 'not-loaded', reason: 'download-slow' };
       }
+      const call = invoke(() => msg.downloadMedia({ ...WA.downloadOptions }));
+      const tracked: Promise<void> = call.then(noop, noop).finally(() => downloads.delete(tracked));
+      downloads.add(tracked);
+      const r = await settle(call, DOWNLOAD_MS);
       const stage = str(get(get(msg, 'mediaData'), 'mediaStage'));
       blob = cachedBlob(msg);
       if (!blob && /ERROR|MISSING|EXPIRED/i.test(stage)) return { ok: false, status: 'unavailable', reason: 'expired' };
+      if (!blob && r.state === 'timeout') {
+        note('download-lento');
+        return { ok: false, status: 'not-loaded', reason: 'download-slow' };
+      }
     }
     if (!blob) return { ok: false, status: 'not-loaded', reason: 'download-failed' };
     if (blob.size > maxBytes) return { ok: false, status: 'not-loaded', reason: 'too-large' };
@@ -597,6 +739,10 @@ function start(): void {
 
   // ─── Membros de grupo ───
 
+  /** Busca de membros em andamento: uma por vez (a seguinte espera a que passou do prazo). */
+  let membersPending: Promise<void> | null = null;
+  const MEMBERS_MS = 15000;
+
   async function members(id: string): Promise<StoreMembers | null> {
     const chat = findChat(id);
     if (!chat) return null;
@@ -605,11 +751,18 @@ function start(): void {
     if (!parts.length && chatKind(chat) === 'group') {
       const GM = groupMetadataCollection();
       if (GM && typeof GM.update === 'function') {
-        try {
-          await within(GM.update(get(chat, 'id')), 15000);
-          fetched = true;
-        } catch {
-          note('membros-sem-resposta');
+        if (membersPending) await settle(membersPending, MEMBERS_MS);
+        if (membersPending) {
+          note('membros-lentos');
+        } else {
+          const call = invoke(() => GM.update(get(chat, 'id')));
+          const tracked: Promise<void> = call.then(noop, noop).finally(() => {
+            if (membersPending === tracked) membersPending = null;
+          });
+          membersPending = tracked;
+          const r = await settle(call, MEMBERS_MS);
+          fetched = r.state === 'ok';
+          if (r.state !== 'ok') note(r.state === 'timeout' ? 'membros-lentos' : 'membros-sem-resposta');
         }
         parts = list(get(get(chat, 'groupMetadata'), 'participants'));
       }
@@ -667,6 +820,7 @@ function start(): void {
       msgFields: sampleMsg ? ['t', 'type', 'body', 'author', 'mediaData', 'quotedMsg'].filter((f) => get(sampleMsg, f) !== undefined) : [],
       loadState: sample ? Boolean(get(get(sample, 'msgs'), 'msgLoadState')) : null,
       loaderForm,
+      pending: { loads: pendingLoads.size, downloads: downloads.size, members: Boolean(membersPending) },
       errors: [...errors],
     };
   }
@@ -684,7 +838,7 @@ function start(): void {
       case 'load':
         return loadEarlier(r.id);
       case 'msgs':
-        return msgs(r.id, r.from, r.count);
+        return msgs(r);
       case 'media':
         return media(r.id, r.msg, r.maxBytes);
       case 'members':

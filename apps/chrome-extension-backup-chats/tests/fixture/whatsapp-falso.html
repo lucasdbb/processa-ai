@@ -32,6 +32,13 @@
   ?sem-dados-internos=1: sem window.require (a extensão lê a tela);
   ?dados=quebrados: as coleções não existem (idem); ?dados=sem-carregador: sem o carregador
   de mensagens antigas (a extensão tenta a conversa pela tela).
+  Carregador de mensagens antigas (desde a 1.1.1):
+    ?carga=N: mensagens por carga (padrão 100);
+    ?carregador=lento: a 2.ª carga da página demora 25 s (passa do prazo da ponte) e termina depois;
+    ?carregador=falha: depois da 1.ª carga de cada conversa, as cargas dão erro (como sem internet);
+    ?carregador=sem-fim: depois da 1.ª carga, devolve lista vazia sem dizer que a conversa acabou.
+  window.__fixture.maxLoadsRunning: quantas cargas rodaram ao mesmo tempo (tem que ser 1);
+  window.__fixture.addIncoming(título, texto): chega uma mensagem nova na conversa.
   Funções que escrevem ou marcam (sendSeen, markUnread...) existem como armadilhas: se
   alguém chamar, fica em window.__fixture.forbidden. Downloads de mídia ficam em
   window.__fixture.downloads.
@@ -548,7 +555,11 @@
   // ─── dados internos falsos ───
   const NO_STORE = params.get('sem-dados-internos') === '1';
   const DATA = params.get('dados') || '';
+  const LOADER = params.get('carregador') || '';
+  const LOAD_SIZE = Math.max(1, Number(params.get('carga')) || 100);
   F.storeLoads = 0;
+  F.loadsRunning = 0;
+  F.maxLoadsRunning = 0;
   F.downloads = [];
   F.forbidden = [];
   F.groupFetches = 0;
@@ -586,13 +597,23 @@
     let groupSeq = 0;
     const storeChats = CHATS.map((c) => ({ c, extra: [] }));
     // conversa arquivada: não aparece na lista principal da tela, só nos dados
+    // (12 mensagens: mais que as 10 na memória, para precisar do carregador)
     const archived = { title: 'Arquivada Antiga', kind: 'individual', phone: '+55 48 90000-5555', messages: [
+      ...Array.from({ length: 10 }, (_, i) => ({ id: `ARQ00000000000001${String(i).padStart(2, '0')}`, date: day(401, 9, i), fromMe: i % 2 === 1, text: `Arquivada antiga ${i + 1}` })),
       { id: 'ARQ0000000000000001', date: day(400, 10, 0), fromMe: false, text: 'Mensagem de uma conversa arquivada' },
       { id: 'ARQ0000000000000002', date: day(400, 10, 1), fromMe: true, text: 'Resposta arquivada' },
     ] };
     storeChats.push({ c: archived, extra: [], archive: true });
     // mensagem de visualização única (só nos dados): nunca pode ser baixada
     storeChats[0].extra.push({ id: '3EB0VIEWONCE0000001', date: day(1, 18, 37), fromMe: false, kind: 'image', viewOnce: true });
+    // grupo (só nos dados): pessoa sem contato nem número (identificador privado sem
+    // correspondência) citada num aviso e escrevendo logo depois de outra pessoa
+    const stranger = wid('70000000000001', 'lid');
+    storeChats.find((x) => x.c.title === 'Família Silva').extra.push(
+      { id: '3EB0FAMSTRANGER0001', date: day(5, 7, 4), fromMe: false, authorWid: stranger, text: 'Mensagem de quem não está nos contatos' },
+      { id: '3EB0FAMADDSTRANGER1', date: day(4, 10, 0), gp2: { subtype: 'add', author: 'Ana Souza', recipients: [stranger] } },
+      { id: '3EB0FAMSELFJOIN0001', date: day(4, 10, 1), gp2: { subtype: 'add', author: 'Bruno Lima', recipients: ['Bruno Lima'] } },
+    );
 
     for (const { c, extra, archive } of storeChats) {
       let chatWid;
@@ -621,6 +642,7 @@
         isGroup: c.kind === 'group',
         msgs,
         __all: all,
+        __c: c,
         // armadilhas: funções que marcariam ou mudariam a conversa
         sendSeen: trap('chat.sendSeen'),
         markUnread: trap('chat.markUnread'),
@@ -655,17 +677,27 @@
           if (!chat || !chat.msgs) throw new Error('sem conversa');
           const st = chat.msgs.msgLoadState;
           if (st.noEarlierMsgs) return [];
-          st.isLoadingEarlierMsgs = true;
           F.storeLoads++;
-          await wait(120);
-          const have = chat.msgs._models.length;
-          const all = chat.__all;
-          const take = Math.min(100, all.length - have);
-          const added = all.slice(all.length - have - take, all.length - have);
-          chat.msgs._models.unshift(...added);
-          if (chat.msgs._models.length >= all.length) st.noEarlierMsgs = true;
-          st.isLoadingEarlierMsgs = false;
-          return added;
+          chat.__loads = (chat.__loads || 0) + 1;
+          F.loadsRunning++;
+          F.maxLoadsRunning = Math.max(F.maxLoadsRunning, F.loadsRunning);
+          st.isLoadingEarlierMsgs = true;
+          try {
+            await wait(120);
+            if (LOADER === 'falha' && chat.__loads > 1) throw new Error('sem internet');
+            if (LOADER === 'sem-fim' && chat.__loads > 1) return [];
+            if (LOADER === 'lento' && F.storeLoads === 2) await wait(25000);
+            const have = chat.msgs._models.length;
+            const all = chat.__all;
+            const take = Math.min(LOAD_SIZE, all.length - have);
+            const added = all.slice(all.length - have - take, all.length - have);
+            chat.msgs._models.unshift(...added);
+            if (chat.msgs._models.length >= all.length) st.noEarlierMsgs = true;
+            return added;
+          } finally {
+            st.isLoadingEarlierMsgs = false;
+            F.loadsRunning--;
+          }
         },
       },
       WAWebLidMigrationUtils: { toPn: (w) => LID_TO_PN.get(keyOf(w)) || null },
@@ -682,6 +714,16 @@
       throw new Error(`Requiring unknown module "${name}"`);
     };
     window.Debug = { VERSION: '2.3000.1031980585' };
+    // uma mensagem nova chega (a mais recente da conversa)
+    F.addIncoming = (title, text) => {
+      const chat = chatsModels.find((m) => m.formattedTitle === title);
+      const m = toStoreMsg(chat.__c, chat.id, { id: `3EB0NOVA${Date.now()}`, date: new Date(), fromMe: false, text }, blobs);
+      chat.__all.push(m);
+      chat.msgs._models.push(m);
+      msgModels.push(m);
+      chat.t = m.t;
+      return m.id.$1;
+    };
     F.storeReady = true;
   }
 
@@ -691,6 +733,11 @@
     const key = { fromMe, remote: chatWid, id: rawId, $1: `${fromMe}_${chatWid._serialized}_${rawId}` };
     const msg = { id: key, t: Math.floor(m.date.getTime() / 1000), type: 'chat', body: '', from: fromMe ? ME : chatWid, to: fromMe ? chatWid : ME, isForwarded: false };
     if (c.kind === 'group' && !fromMe && m.author) msg.author = PEOPLE.get(m.author) || person(m.author, '+55 11 94444-0000');
+    if (c.kind === 'group' && !fromMe && m.authorWid) msg.author = m.authorWid;
+    if (m.gp2) {
+      const who = (x) => (typeof x === 'string' ? PEOPLE.get(x) : x);
+      return Object.assign(msg, { type: 'gp2', subtype: m.gp2.subtype, author: who(m.gp2.author), recipients: (m.gp2.recipients || []).map(who), isNotification: true });
+    }
     if (m.system) {
       if (c.kind === 'group' && /criou o grupo/.test(m.system)) Object.assign(msg, { type: 'gp2', subtype: 'create', author: PEOPLE.get('Ana Souza'), body: c.title, isNotification: true });
       else if (c.kind === 'group' && /link de convite/.test(m.system)) Object.assign(msg, { type: 'gp2', subtype: 'invite', author: PEOPLE.get('Bruno Lima'), recipients: [PEOPLE.get('Bruno Lima')], isNotification: true });

@@ -18,9 +18,15 @@ export interface ChatNotes {
   unrendered: number;
   /** Quantas vezes o WhatsApp carregou mensagens mais antigas. */
   olderLoads: number;
-  /** Por que a leitura parou de subir: topo da conversa, início do período, limite ou cancelamento. */
-  stop: 'top' | 'period' | 'limit' | 'stuck' | 'cancelled' | '';
+  /**
+   * Por que a leitura parou de subir: topo da conversa, início do período, limite,
+   * carregamento travado, cancelamento ou, pelos dados internos, o WhatsApp parou de
+   * trazer mensagens antigas sem confirmar que a conversa acabou (unconfirmed).
+   */
+  stop: 'top' | 'period' | 'limit' | 'stuck' | 'unconfirmed' | 'cancelled' | '';
   scrolls: number;
+  /** Mensagens que os dados internos não deixaram ler (ficaram de fora). */
+  unreadable?: number;
 }
 
 /** Content script → documento offscreen (pela porta). */

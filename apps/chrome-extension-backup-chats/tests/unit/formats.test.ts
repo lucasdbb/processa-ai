@@ -51,7 +51,7 @@ describe('HTML da conversa', () => {
     expect(html).toContain('class="t del">Mensagem apagada');
     expect(html).toContain('<p class="sys">');
     expect(html).toContain('<div class="day"><span>07/12/2026</span></div>');
-    expect(html).toContain('esta conversa está incompleta');
+    expect(html).toContain('Esta conversa está incompleta: o motivo está no relatório');
   });
   it('autor colorido só em grupo e só em mensagens recebidas', () => {
     expect(html).toMatch(/<span class="a" style="color:#[0-9A-F]{6}">Ana<\/span>/);

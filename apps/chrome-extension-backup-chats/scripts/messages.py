@@ -148,10 +148,13 @@ M = {
   'reason_tab_closed': ('a aba foi fechada', 'the tab was closed'),
   'reason_hidden': ('a aba ficou escondida', 'the tab was hidden'),
   'reason_stuck': ('incompleta: o WhatsApp Web não terminou de carregar mensagens antigas', "incomplete: WhatsApp Web didn't finish loading older messages"),
-  'reason_limit': ('incompleta: limite de segurança de rolagens', 'incomplete: scroll safety limit'),
+  'reason_limit': ('incompleta: limite de segurança da leitura', 'incomplete: reading safety limit'),
   'reason_error': ('erro inesperado', 'unexpected error'),
   'reason_became_unread': ('pulada: recebeu mensagem nova durante a exportação', 'skipped: got a new message during the export'),
-  'reason_store_failed': ('não lida: os dados do WhatsApp Web falharam e há outra conversa com o mesmo nome', 'not read: WhatsApp Web data failed and another chat has the same name'),
+  'reason_store_failed': ('não lida: os dados do WhatsApp Web falharam, e esta conversa não pode ser lida pela tela (arquivada ou com nome repetido)', "not read: WhatsApp Web data failed, and this chat can't be read from the screen (archived or with a repeated name)"),
+  'reason_unconfirmed': ('incompleta: o WhatsApp Web não confirmou o início da conversa (veja o relatório)', "incomplete: WhatsApp Web didn't confirm the start of the chat (see the report)"),
+  'reason_read_failed': ('incompleta: parte das mensagens não pôde ser lida', "incomplete: some messages couldn't be read"),
+  'untitledChat': ('Conversa sem nome', 'Unnamed chat'),
 
   # fim
   'jobEnd_done_overline': ('Concluída', 'Done'),

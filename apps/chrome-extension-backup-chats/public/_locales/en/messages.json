@@ -492,7 +492,7 @@
     "message": "incomplete: WhatsApp Web didn't finish loading older messages"
   },
   "reason_limit": {
-    "message": "incomplete: scroll safety limit"
+    "message": "incomplete: reading safety limit"
   },
   "reason_error": {
     "message": "unexpected error"
@@ -501,7 +501,16 @@
     "message": "skipped: got a new message during the export"
   },
   "reason_store_failed": {
-    "message": "not read: WhatsApp Web data failed and another chat has the same name"
+    "message": "not read: WhatsApp Web data failed, and this chat can't be read from the screen (archived or with a repeated name)"
+  },
+  "reason_unconfirmed": {
+    "message": "incomplete: WhatsApp Web didn't confirm the start of the chat (see the report)"
+  },
+  "reason_read_failed": {
+    "message": "incomplete: some messages couldn't be read"
+  },
+  "untitledChat": {
+    "message": "Unnamed chat"
   },
   "jobEnd_done_overline": {
     "message": "Done"

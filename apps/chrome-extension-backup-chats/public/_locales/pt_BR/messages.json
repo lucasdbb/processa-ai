@@ -492,7 +492,7 @@
     "message": "incompleta: o WhatsApp Web não terminou de carregar mensagens antigas"
   },
   "reason_limit": {
-    "message": "incompleta: limite de segurança de rolagens"
+    "message": "incompleta: limite de segurança da leitura"
   },
   "reason_error": {
     "message": "erro inesperado"
@@ -501,7 +501,16 @@
     "message": "pulada: recebeu mensagem nova durante a exportação"
   },
   "reason_store_failed": {
-    "message": "não lida: os dados do WhatsApp Web falharam e há outra conversa com o mesmo nome"
+    "message": "não lida: os dados do WhatsApp Web falharam, e esta conversa não pode ser lida pela tela (arquivada ou com nome repetido)"
+  },
+  "reason_unconfirmed": {
+    "message": "incompleta: o WhatsApp Web não confirmou o início da conversa (veja o relatório)"
+  },
+  "reason_read_failed": {
+    "message": "incompleta: parte das mensagens não pôde ser lida"
+  },
+  "untitledChat": {
+    "message": "Conversa sem nome"
   },
   "jobEnd_done_overline": {
     "message": "Concluída"

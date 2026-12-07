@@ -107,4 +107,48 @@ describe('autor das mensagens sem nome na tela', () => {
     const tl = buildTimeline([msg({ order: 1, time: '10:00' }), msg({ order: 2, fromMe: true, time: '10:01' })], opts);
     expect(fillAuthors(tl.messages, 'individual', 'Ana Souza').map((m) => m.author)).toEqual(['Ana Souza', '']);
   });
+  it('pelos dados internos não herda: sem nome lá, o autor é desconhecido', () => {
+    const at = (min: number) => new Date(2026, 11, 7, 10, min).getTime();
+    const tl = buildTimeline([
+      msg({ order: 1, author: 'Ana', ts: at(0) }),
+      msg({ order: 2, ts: at(1) }), // outra pessoa, sem nome nem número nos dados
+    ], opts);
+    expect(fillAuthors(tl.messages, 'group', 'Família', false).map((m) => m.author)).toEqual(['Ana', '']);
+    // em conversa individual continua sendo a conversa
+    const ind = buildTimeline([msg({ order: 1, ts: at(0) })], opts);
+    expect(fillAuthors(ind.messages, 'individual', 'Ana Souza', false)[0].author).toBe('Ana Souza');
+  });
+});
+
+describe('ordem das mensagens lidas pelos dados internos', () => {
+  const opts = { now: NOW, langHint: 'pt-BR', from: null, to: null };
+  const at = (h: number, min: number, s = 0) => new Date(2026, 11, 7, h, min, s).getTime();
+  it('a data exata manda, mesmo quando a posição veio de uma página "mais antiga"', () => {
+    // a mensagem das 10:30 chegou numa leitura de antigas (posição -5), mas é mais nova que a das 10:00
+    const tl = buildTimeline([
+      msg({ key: 'a', order: 0, ts: at(10, 0), text: 'A' }),
+      msg({ key: 'b', order: 1, ts: at(11, 0), text: 'B' }),
+      msg({ key: 'x', order: -5, ts: at(10, 30), text: 'X' }),
+      msg({ key: 'y', order: -4, ts: at(9, 0), text: 'Y' }),
+    ], opts);
+    expect(tl.messages.map((m) => m.text)).toEqual(['Y', 'A', 'X', 'B']);
+    expect(tl.first!.getHours()).toBe(9);
+    expect(tl.last!.getHours()).toBe(11);
+  });
+  it('mesmo segundo segue a posição; item sem data fica junto do anterior', () => {
+    const tl = buildTimeline([
+      msg({ key: 'p', order: 1, ts: at(10, 0, 5), text: '1' }),
+      msg({ key: 'q', order: 2, ts: at(10, 0, 5), text: '2' }),
+      msg({ key: 'r', order: 3, text: '3 (sem data)' }),
+      msg({ key: 's', order: 4, ts: at(10, 1), text: '4' }),
+    ], opts);
+    expect(tl.messages.map((m) => m.text)).toEqual(['1', '2', '3 (sem data)', '4']);
+  });
+  it('pela tela (sem data exata) a ordem continua a da leitura', () => {
+    const tl = buildTimeline([
+      msg({ key: 'a', order: 2, time: '09:00', text: 'segunda' }),
+      msg({ key: 'b', order: 1, time: '10:00', text: 'primeira' }),
+    ], opts);
+    expect(tl.messages.map((m) => m.text)).toEqual(['primeira', 'segunda']);
+  });
 });

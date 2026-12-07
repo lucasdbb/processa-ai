@@ -211,6 +211,8 @@ async function loadList(): Promise<void> {
   }
   chats = res.chats;
   listSource = res.source === 'store' ? 'store' : 'dom';
+  // o diagnóstico depois de reabrir o painel (sem a lista carregada) ainda diz de onde ela veio
+  chrome.storage.session.set({ lastList: listSummary() }).catch(() => {});
   const keys = new Set(chats.map((c) => c.key));
   for (const k of [...selected]) if (!keys.has(k)) selected.delete(k);
   for (const c of chats) if (locked(c)) selected.delete(c.key);
@@ -403,7 +405,13 @@ function chatDetail(c: ChatProgress, kind: JobSnapshot['kind']): string {
       return parts.join(' · ');
     }
     case 'partial':
-      if (c.reason === 'stuck' || c.reason === 'limit') return reasonText(c.reason);
+      if (c.reason === 'stuck' || c.reason === 'limit' || c.reason === 'unconfirmed' || c.reason === 'read-failed') {
+        // o motivo já diz "incompleta"; depois, quanto foi salvo
+        const saved = kind === 'contacts'
+          ? (c.contacts === 1 ? t('detailContactsOne') : t('detailContactsMany', [num(c.contacts)]))
+          : (c.messages === 1 ? t('detailMessagesOne') : t('detailMessagesMany', [num(c.messages)]));
+        return `${reasonText(c.reason)} · ${saved}`;
+      }
       return kind === 'contacts' ? t('detailPartialContacts', [num(c.contacts)]) : t('detailPartial', [num(c.messages)]);
     case 'skipped':
     case 'error':
@@ -539,27 +547,35 @@ function jobSummary(j: JobSnapshot): Record<string, unknown> {
   };
 }
 
+/** Resumo da lista (só contagens). */
+function listSummary(): Record<string, unknown> {
+  return {
+    source: listSource,
+    chats: chats.length,
+    unread: chats.filter((c) => c.unread).length,
+    archived: chats.filter((c) => c.archived).length,
+    groups: chats.filter((c) => c.kind === 'group').length,
+  };
+}
+
 async function openDiagnostic(): Promise<void> {
   const dialog = $<HTMLDialogElement>('diag');
   const out = $<HTMLTextAreaElement>('diag-output');
   out.value = t('diagLoading');
   $('diag-status').textContent = '';
   dialog.showModal();
-  const page = tabId != null
-    ? await chrome.tabs.sendMessage(tabId, { type: 'cs-diag' } satisfies TabMsg).catch((err) => ({ error: String((err as Error)?.message || err) }))
+  // painel reaberto depois da exportação: a aba é a do trabalho, e a lista, a última lida
+  const target = tabId ?? (job ? job.tabId : null);
+  const page = target != null
+    ? await chrome.tabs.sendMessage(target, { type: 'cs-diag' } satisfies TabMsg).catch((err) => ({ error: String((err as Error)?.message || err) }))
     : { error: 'sem-aba' };
+  const saved = chats.length ? null : await chrome.storage.session.get('lastList').then((d) => (d.lastList as Record<string, unknown>) || null).catch(() => null);
   const report = {
     extension: chrome.runtime.getManifest().version,
     chrome: (/Chrome\/([\d.]+)/.exec(navigator.userAgent) || [])[1] || null,
     locale: uiLocale(),
     at: new Date().toISOString(),
-    list: {
-      source: listSource,
-      chats: chats.length,
-      unread: chats.filter((c) => c.unread).length,
-      archived: chats.filter((c) => c.archived).length,
-      groups: chats.filter((c) => c.kind === 'group').length,
-    },
+    list: saved ? { ...saved, saved: true } : listSummary(),
     job: job ? jobSummary(job) : null,
     page,
   };
