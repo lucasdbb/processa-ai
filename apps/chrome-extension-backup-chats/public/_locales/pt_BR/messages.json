@@ -373,18 +373,32 @@
   "detailReading": {
     "message": "lendo agora"
   },
-  "detailDone": {
-    "message": "$COUNT$ mensagens · $MEDIA$ mídias salvas",
+  "detailMessagesOne": {
+    "message": "1 mensagem"
+  },
+  "detailMessagesMany": {
+    "message": "$COUNT$ mensagens",
     "placeholders": {
       "count": {
         "content": "$1"
-      },
-      "media": {
-        "content": "$2"
       }
     }
   },
-  "detailMissing": {
+  "detailMediaOne": {
+    "message": "1 mídia salva"
+  },
+  "detailMediaMany": {
+    "message": "$COUNT$ mídias salvas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "detailMissingOne": {
+    "message": "1 mídia não salva"
+  },
+  "detailMissingMany": {
     "message": "$COUNT$ mídias não salvas",
     "placeholders": {
       "count": {

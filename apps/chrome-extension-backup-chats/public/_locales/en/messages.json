@@ -373,19 +373,33 @@
   "detailReading": {
     "message": "reading now"
   },
-  "detailDone": {
-    "message": "$COUNT$ messages · $MEDIA$ media saved",
+  "detailMessagesOne": {
+    "message": "1 message"
+  },
+  "detailMessagesMany": {
+    "message": "$COUNT$ messages",
     "placeholders": {
       "count": {
         "content": "$1"
-      },
-      "media": {
-        "content": "$2"
       }
     }
   },
-  "detailMissing": {
-    "message": "$COUNT$ media not saved",
+  "detailMediaOne": {
+    "message": "1 media file saved"
+  },
+  "detailMediaMany": {
+    "message": "$COUNT$ media files saved",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "detailMissingOne": {
+    "message": "1 media file not saved"
+  },
+  "detailMissingMany": {
+    "message": "$COUNT$ media files not saved",
     "placeholders": {
       "count": {
         "content": "$1"

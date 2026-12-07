@@ -361,8 +361,11 @@ function chatDetail(c: ChatProgress, kind: JobSnapshot['kind']): string {
   switch (c.status) {
     case 'done': {
       if (kind === 'contacts') return c.contacts === 1 ? t('detailContactsOne') : t('detailContactsMany', [num(c.contacts)]);
-      const base = t('detailDone', [num(c.messages), num(c.mediaSaved)]);
-      return c.mediaMissing ? `${base} · ${t('detailMissing', [num(c.mediaMissing)])}` : base;
+      const plural = (n: number, one: string, many: string) => (n === 1 ? t(one) : t(many, [num(n)]));
+      const parts = [plural(c.messages, 'detailMessagesOne', 'detailMessagesMany')];
+      if (c.mediaSaved) parts.push(plural(c.mediaSaved, 'detailMediaOne', 'detailMediaMany'));
+      if (c.mediaMissing) parts.push(plural(c.mediaMissing, 'detailMissingOne', 'detailMissingMany'));
+      return parts.join(' · ');
     }
     case 'partial':
       return kind === 'contacts' ? t('detailPartialContacts', [num(c.contacts)]) : t('detailPartial', [num(c.messages)]);

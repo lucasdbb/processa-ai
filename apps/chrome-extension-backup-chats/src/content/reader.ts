@@ -247,6 +247,8 @@ export class Reader {
     if (!A.q('main')) throw new A.InterfaceChanged('conversa');
     const first = await waitFor(() => A.units().length > 0, 5000);
     if (!first) throw new A.InterfaceChanged('mensagens');
+    // linhas com hora mas sem a marca de mensagem: diz isso, antes de procurar a rolagem
+    if (A.rowsLookLikeMessages(A.units())) throw new A.InterfaceChanged('mensagens');
     const box = A.messageScroller();
     if (!box) throw new A.InterfaceChanged('rolagem');
 
@@ -437,7 +439,8 @@ export class Reader {
     const oldestRead = sentOrders.length ? Math.min(...sentOrders) : Infinity;
     notes.unrendered = [...unrendered].filter((k) => (orders.get(k) ?? -Infinity) > oldestRead).length;
 
-    const kind = A.kindFromSignals(chat.title, groupSignal, dataIds);
+    const incoming = all.filter((i) => i.kind === 'msg' && !i.fromMe).length;
+    const kind = A.kindFromSignals(chat.title, groupSignal, dataIds, incoming);
     const phone = kind === 'group' ? '' : A.phoneFromDataIds(dataIds) || (looksLikePhone(chat.title) ? normalizePhone(chat.title) : '');
     this.post({ t: 'chat-meta', index, kind, phone });
 

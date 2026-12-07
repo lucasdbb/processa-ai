@@ -155,13 +155,17 @@ async function run(lang) {
   const viewer = await ctx.newPage();
   await viewer.setViewportSize({ width: 560, height: 720 });
   await viewer.goto(`file://${path.join(tmp, chatsDir, 'Ana Souza', htmlName)}`);
-  await viewer.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await viewer.evaluate(() => {
+    const img = document.querySelector('.m img');
+    if (img) img.scrollIntoView({ block: 'center' });
+  });
   await sleep(500);
   const shot4 = await viewer.screenshot();
 
   // 3. contatos
   await panel.click('#btn-new');
   await panel.waitForFunction(() => document.querySelectorAll('.chat-row').length > 30, null, { timeout: 30000 });
+  await panel.evaluate(() => document.querySelectorAll('#chat-list input:checked').forEach((i) => i.click()));
   await panel.click('#tab-contacts');
   for (const f of ['csv', 'vcf']) await panel.click(`[data-cformat="${f}"]`);
   await pick(['Ana Souza', '+55 11 91234-5678', 'Família Silva', 'Condomínio Jardim']);

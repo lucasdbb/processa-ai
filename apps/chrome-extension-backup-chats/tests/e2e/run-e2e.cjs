@@ -222,6 +222,7 @@ const daysAgo = (n, h = 0, m = 0) => {
     const ana = JSON.parse(text(files, 'conversas/Ana Souza/conversa.json'));
     const msgs = ana.messages;
     check('todas as mensagens da conversa (16 + 1 aviso)', msgs.length === 17, msgs.length);
+    check('conversa individual reconhecida (sem nomes de autor nas recebidas)', ana.chat.kind === 'individual', ana.chat.kind);
     check('ordem cronológica', msgs.every((m, i) => i === 0 || !m.timestamp || !msgs[i - 1].timestamp || m.timestamp >= msgs[i - 1].timestamp));
     const first = msgs.find((m) => m.text === 'Bom dia! Tudo certo para a reunião?');
     const exp = daysAgo(9, 9, 0);
@@ -427,8 +428,10 @@ const daysAgo = (n, h = 0, m = 0) => {
     check('função no grupo (admin)', ['Síndica', 'Vizinho Salvo 0030', 'Ana Souza'].every((n) => admins.includes(n)), admins);
     const vcf = text(files, 'contatos.vcf');
     check('VCF 3.0 com um cartão por número (155)', (vcf.match(/BEGIN:VCARD\r\nVERSION:3\.0\r\n/g) || []).length === 155, (vcf.match(/BEGIN:VCARD/g) || []).length);
-    const csv = text(files, 'contatos.csv');
-    check('CSV com BOM e cabeçalho', csv.startsWith('﻿Nome,Telefone,Conversas de origem,Tipo de origem,Função no grupo'));
+    // (o TextDecoder tira o BOM ao decodificar: confere os bytes)
+    const csvBytes = files['contatos.csv'];
+    const csv = text(files, 'contatos.csv').replace(/^\uFEFF/, '');
+    check('CSV com BOM e cabeçalho', csvBytes[0] === 0xef && csvBytes[1] === 0xbb && csvBytes[2] === 0xbf && csv.startsWith('Nome,Telefone,Conversas de origem,Tipo de origem,Função no grupo'), csv.slice(0, 60));
     const wb = XLSX.read(files['contatos.xlsx'], { type: 'array' });
     check('XLSX de contatos', XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }).length === data.count + 1);
     const report = text(files, 'relatorio.txt');

@@ -442,9 +442,12 @@ export function parseRowWithoutId(row: HTMLElement, now: Date): { kind: 'divider
 }
 
 /** Tipo da conversa pelo que a tela mostra. */
-export function kindFromSignals(title: string, groupSignal: boolean, dataIds: string[]): ChatKind {
+export function kindFromSignals(title: string, groupSignal: boolean, dataIds: string[], incoming = 0): ChatKind {
   if (groupSignal || dataIds.some((id) => /@g\.us/.test(id))) return 'group';
   if (dataIds.some((id) => /@(c\.us|lid|s\.whatsapp\.net)/.test(id)) || looksLikePhone(title)) return 'individual';
+  // em grupo, mensagens recebidas mostram o nome de quem enviou; sem nenhum nome em
+  // várias mensagens recebidas, é conversa individual
+  if (incoming >= 2) return 'individual';
   return 'unknown';
 }
 
