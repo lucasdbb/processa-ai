@@ -28,13 +28,15 @@ async function startSite() {
   return { server, hits, port, url: (p, host = 'www') => `http://${host}.teste.local:${port}${p}` };
 }
 
-async function launch(extDir, { lang = 'pt-BR' } = {}) {
+async function launch(extDir, { lang = 'pt-BR', proxy } = {}) {
   const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-e2e-'));
   const ctx = await chromium.launchPersistentContext(userDir, {
     headless: true,
     executablePath: process.env.CHROME_PATH || undefined,
     locale: lang,
     acceptDownloads: true,
+    // sites reais: pelo proxy do ambiente (o certificado dele já está no repositório NSS)
+    ...(proxy ? { proxy: { server: proxy } } : {}),
     // no Linux, o idioma da interface do Chrome (e do chrome.i18n) vem do ambiente
     env: { ...process.env, LANGUAGE: lang.replace('-', '_'), LANG: `${lang.replace('-', '_')}.UTF-8` },
     args: [

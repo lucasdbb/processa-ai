@@ -10,6 +10,13 @@ export function t(key: string, subs?: Array<string | number> | string | number):
   return msg || key;
 }
 
+/** Texto com contagem: usa a forma no singular (chave + "One") quando n = 1. */
+export function tn(key: string, n: number, subs?: Array<string | number>): string {
+  const one = `${key}One`;
+  const k = n === 1 && chrome.i18n.getMessage(one) ? one : key;
+  return t(k, subs ?? [n]);
+}
+
 export function locale(): Locale {
   return chrome.i18n.getUILanguage().toLowerCase().startsWith('pt') ? 'pt-BR' : 'en';
 }

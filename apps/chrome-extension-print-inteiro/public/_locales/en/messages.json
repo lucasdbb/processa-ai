@@ -161,8 +161,11 @@
       }
     }
   },
+  "kindSiteOne": {
+    "message": "batch of 1 page"
+  },
   "okCount": {
-    "message": "$P1$ captured",
+    "message": "captured: $P1$",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -364,10 +367,10 @@
   "depthLabel": {
     "message": "Crawl depth"
   },
-  "depthOne": {
+  "depthPageOnly": {
     "message": "1: only the links on this page"
   },
-  "depthN": {
+  "depthLevels": {
     "message": "$P1$ levels of links",
     "placeholders": {
       "p1": {
@@ -417,8 +420,11 @@
       }
     }
   },
+  "discoverFoundOne": {
+    "message": "1 page in the list…"
+  },
   "discoverSitemap": {
-    "message": "Reading the sitemap ($P1$ read, $P2$ pages)…",
+    "message": "Reading the sitemap (sitemaps read: $P1$; pages: $P2$)…",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -429,7 +435,7 @@
     }
   },
   "discoverCrawl": {
-    "message": "Following links ($P1$ pages read, $P2$ in the list)…",
+    "message": "Following links (pages read: $P1$; in the list: $P2$)…",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -447,6 +453,9 @@
       }
     }
   },
+  "discoverDoneOne": {
+    "message": "Done: 1 page found."
+  },
   "discoverError": {
     "message": "The search stopped with an error:"
   },
@@ -461,6 +470,9 @@
       }
     }
   },
+  "pagesFoundOne": {
+    "message": "1 page found"
+  },
   "excludedDanger": {
     "message": "$P1$ action links (log out, delete, cancel, cart…) were left out and are never opened",
     "placeholders": {
@@ -468,6 +480,9 @@
         "content": "$1"
       }
     }
+  },
+  "excludedDangerOne": {
+    "message": "1 action link (log out, delete, cancel, cart…) was left out and is never opened"
   },
   "excludedFile": {
     "message": "$P1$ files (PDF, ZIP, images, documents) were left out",
@@ -477,6 +492,9 @@
       }
     }
   },
+  "excludedFileOne": {
+    "message": "1 file (PDF, ZIP, image, document) was left out"
+  },
   "excludedExternal": {
     "message": "$P1$ links to other sites were left out",
     "placeholders": {
@@ -484,6 +502,9 @@
         "content": "$1"
       }
     }
+  },
+  "excludedExternalOne": {
+    "message": "1 link to another site was left out"
   },
   "excludedScheme": {
     "message": "$P1$ links that are not pages (email, phone, javascript) were left out",
@@ -493,11 +514,14 @@
       }
     }
   },
+  "excludedSchemeOne": {
+    "message": "1 link that is not a page (email, phone, javascript) was left out"
+  },
   "dangerSamplesTitle": {
     "message": "See examples of ignored action links"
   },
   "sitemapsRead": {
-    "message": "$P1$ sitemap files read, $P2$ pages crawled.",
+    "message": "Sitemaps read: $P1$ · pages crawled: $P2$.",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -508,7 +532,7 @@
     }
   },
   "crawledOnly": {
-    "message": "No sitemap; $P1$ pages crawled.",
+    "message": "No sitemap · pages crawled: $P1$.",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -517,6 +541,9 @@
   },
   "noteNoPermission": {
     "message": "No access to the site: the list only has the links from the captured page."
+  },
+  "noteRobotsBlockedOne": {
+    "message": "1 page was not read while crawling because the site's robots.txt asks robots to stay out (it stays in the list if found)."
   },
   "noteRobotsBlocked": {
     "message": "$P1$ pages were not read while crawling because the site's robots.txt asks robots to stay out (they stay in the list if found).",
@@ -577,6 +604,9 @@
         "content": "$1"
       }
     }
+  },
+  "selectedCountOne": {
+    "message": "1 selected"
   },
   "selectedNone": {
     "message": "No page selected"
@@ -745,6 +775,9 @@
       }
     }
   },
+  "captureNOne": {
+    "message": "Capture 1 page"
+  },
   "captureNone": {
     "message": "Choose pages"
   },
@@ -783,7 +816,7 @@
     "message": "Batch progress"
   },
   "runCounts": {
-    "message": "$P1$ captured, $P2$ failed, $P3$ left",
+    "message": "Captured: $P1$ · failed: $P2$ · left: $P3$",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -873,6 +906,9 @@
   },
   "phaseWaiting": {
     "message": "Pause between pages…"
+  },
+  "phasePausing": {
+    "message": "Pausing: the current page finishes, then the batch stops."
   },
   "phasePaused": {
     "message": "Paused. The batch continues where it stopped."
@@ -983,7 +1019,7 @@
     "message": "Batch pages"
   },
   "reviewSummary": {
-    "message": "$P1$ pages: $P2$ captured, $P3$ failed.",
+    "message": "Pages: $P1$ · captured: $P2$ · failed: $P3$",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1085,7 +1121,7 @@
     "message": "Contents (continued)"
   },
   "pdfCount": {
-    "message": "$P1$ pages captured",
+    "message": "pages captured: $P1$",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1093,7 +1129,7 @@
     }
   },
   "pdfFailedCount": {
-    "message": "$P1$ not captured",
+    "message": "not captured: $P1$",
     "placeholders": {
       "p1": {
         "content": "$1"

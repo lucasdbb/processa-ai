@@ -168,12 +168,30 @@ export async function discover(opts: DiscoverOptions, deps: DiscoverDeps): Promi
     else note(`sitemap-fora:${u.host}`);
   };
   for (const s of robots.sitemaps) enqueue(s);
+  // começando em /news/, os sitemaps de /news/ vêm primeiro (sites grandes listam o
+  // domínio inteiro e a lista bateria no limite antes de chegar ao que interessa)
+  const startPath = new URL(opts.startUrl).pathname;
+  const startDir = startPath.endsWith('/') ? startPath : startPath.replace(/[^/]*$/, '');
+  const startSeg = startPath.split('/')[1] || '';
+  const priority = (u: string) => {
+    const p = new URL(u).pathname;
+    if (startDir !== '/' && p.startsWith(startDir)) return 0;
+    if (startSeg && p.toLowerCase().includes(startSeg.toLowerCase())) return 1;
+    return 2;
+  };
+  const sortQueue = () => queue.sort((a, b) => priority(a) - priority(b));
+  sortQueue();
   if (!queue.length) {
     // sem "Sitemap:" no robots.txt: os nomes mais comuns
     queue.push(`${origin}/sitemap.xml`, `${origin}/sitemap_index.xml`);
   }
   const visitedSitemaps = new Set<string>();
   while (queue.length && visitedSitemaps.size < maxSitemaps && !aborted()) {
+    // lista cheia: não adianta baixar mais sitemaps
+    if (pages.size >= maxPages) {
+      note('limite-de-paginas');
+      break;
+    }
     const sm = queue.shift()!;
     if (visitedSitemaps.has(sm)) continue;
     visitedSitemaps.add(sm);
@@ -196,7 +214,10 @@ export async function discover(opts: DiscoverOptions, deps: DiscoverDeps): Promi
         const parsed = parseSitemap(decode(bytes), finalUrl);
         if (parsed.kind !== 'unknown') {
           sitemaps.push(sm);
-          if (parsed.kind === 'index') for (const child of parsed.locs) enqueue(child);
+          if (parsed.kind === 'index') {
+            for (const child of parsed.locs) enqueue(child);
+            sortQueue();
+          }
           else for (const loc of parsed.locs) add(loc, finalUrl, 'sitemap', '', 1);
           progress('sitemap');
         }

@@ -10,6 +10,7 @@
 //   /alta        página de 40.000 px (faixas que alternam de cor a cada 1.000 px)
 //   /produtos/longa  30.000 px (para cancelar um lote no meio de uma página)
 //   /interna     documento sem rolagem; a área <main> rola por dentro (4.000 px)
+//   /larga       página de 2.600 px de largura (vermelho, verde e azul em colunas)
 //   /iframe      página com um iframe que tem rolagem própria
 //   /cookies     banner de cookies fixo embaixo com "Aceitar" e "Recusar"
 //   /sair        logout: o servidor anota e o teste exige zero pedidos
@@ -17,6 +18,7 @@
 //   /nao-existe  404
 //   /lenta       responde depois de 35 s
 //   /externo     redireciona para outro.teste.local
+//   /js-sai      página que vai para outro.teste.local por JavaScript (a conferência prévia não vê)
 //   /arquivo     PDF (não é página)
 //   /privado/... proibido pelo robots.txt
 //   /robots.txt, /sitemap_index.xml, /sitemap-paginas.xml, /sitemap-blog.xml.gz
@@ -97,7 +99,7 @@ function createServer() {
             <a href="/interna">Rolagem interna</a> <a href="/iframe">Iframe</a> <a href="/cookies">Cookies</a>
             <a href="/blog/">Blog</a> <a href="/produtos/cadeira">Cadeira</a> <a href="/produtos/longa">Catálogo longo</a> <a href="/produtos/mesa?utm_source=teste">Mesa</a>
             <a href="/conta">Minha conta</a> <a href="/nao-existe">Quebrado</a> <a href="/lenta">Lenta</a>
-            <a href="/externo">Parceiro</a> <a href="/arquivo">Catálogo</a> <a href="/privado/area">Área privada</a>
+            <a href="/externo">Parceiro</a> <a href="/js-sai">Sai por JavaScript</a> <a href="/arquivo">Catálogo</a> <a href="/privado/area">Área privada</a>
             <a href="/sair">Sair</a> <a href="/conta/excluir">Excluir conta</a> <a href="/catalogo.pdf">PDF</a>
             <a href="mailto:contato@teste.local">E-mail</a> <a href="tel:+5581000000000">Telefone</a>
             <a href="http://outro.teste.local:${server.address().port}/">Outro site</a>
@@ -152,6 +154,14 @@ function createServer() {
             '<style>html,body{height:100%;overflow:hidden}</style>',
           ),
         );
+      case '/larga':
+        return html(
+          200,
+          page(
+            'Página larga',
+            `<div style="display:flex;width:2600px;height:1500px"><div style="width:1000px;background:#ff0000"></div><div style="width:1000px;background:#00aa00"></div><div style="width:600px;background:#0000ff"></div></div>`,
+          ),
+        );
       case '/iframe':
         return html(200, page('Página com iframe', `<h1>Iframe</h1><iframe src="/blog/post-1" style="width:90%;height:400px;border:2px solid #000"></iframe>${bands(3, 400)}`));
       case '/cookies':
@@ -180,6 +190,8 @@ function createServer() {
       case '/externo':
         res.writeHead(302, { location: `http://outro.teste.local:${server.address().port}/` });
         return res.end();
+      case '/js-sai':
+        return html(200, page('Sai por JavaScript', `<h1>indo embora</h1><script>location.replace('http://outro.teste.local:${server.address().port}/');</script>`));
       case '/arquivo':
       case '/catalogo.pdf':
         return send(200, 'application/pdf', '%PDF-1.4\n%%EOF\n');

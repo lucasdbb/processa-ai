@@ -253,6 +253,35 @@ describe('descoberta', () => {
     expect(calls).toBeLessThan(10);
   });
 
+  it('começando num caminho (/news/), lê primeiro os sitemaps desse caminho', async () => {
+    const urlset = (paths: string[]) => `<urlset>${paths.map((p) => `<url><loc>${O}${p}</loc></url>`).join('')}</urlset>`;
+    const { deps, log } = fakeSite({
+      [`${O}/robots.txt`]: { type: 'text/plain', body: `Sitemap: ${O}/sitemap.xml\nSitemap: ${O}/plugins/sitemap.xml\nSitemap: ${O}/news/sitemap.xml` },
+      [`${O}/sitemap.xml`]: { type: 'application/xml', body: urlset(Array.from({ length: 30 }, (_, i) => `/anexo-${i}-mp4`)) },
+      [`${O}/plugins/sitemap.xml`]: { type: 'application/xml', body: urlset(['/plugins/a']) },
+      [`${O}/news/sitemap.xml`]: { type: 'application/xml', body: urlset(['/news/post-1', '/news/post-2']) },
+    });
+    const r = await discover({ startUrl: `${O}/news/`, pageLinks: [], depth: 1, subdomains: false, canFetch: true, maxPages: 10 }, deps);
+    const sitemapsRead = log.filter((u) => u.endsWith('sitemap.xml'));
+    expect(sitemapsRead[0]).toBe(`${O}/news/sitemap.xml`);
+    expect(r.pages.map((p) => p.url)).toContain(`${O}/news/post-2`);
+  });
+
+  it('para de ler sitemaps quando a lista chega ao limite de páginas', async () => {
+    const urlset = (from: number) => `<urlset>${Array.from({ length: 50 }, (_, i) => `<url><loc>${O}/p${from + i}</loc></url>`).join('')}</urlset>`;
+    const pages: Record<string, FakePage> = {
+      [`${O}/robots.txt`]: { type: 'text/plain', body: `Sitemap: ${O}/indice.xml` },
+      [`${O}/indice.xml`]: { type: 'application/xml', body: `<sitemapindex>${Array.from({ length: 10 }, (_, i) => `<sitemap><loc>${O}/s${i}.xml</loc></sitemap>`).join('')}</sitemapindex>` },
+    };
+    for (let i = 0; i < 10; i++) pages[`${O}/s${i}.xml`] = { type: 'application/xml', body: urlset(i * 50) };
+    const { deps, log } = fakeSite(pages);
+    const r = await discover({ startUrl: `${O}/`, pageLinks: [], depth: 1, subdomains: false, canFetch: true, maxPages: 120 }, deps);
+    expect(r.pages.length).toBe(120);
+    // 3 sitemaps bastam para 120 páginas (+ o índice); os outros 7 não são baixados
+    expect(log.filter((u) => /\/s\d\.xml$/.test(u)).length).toBe(3);
+    expect(r.notes).toContain('limite-de-paginas');
+  });
+
   it('sem links na captura: lê o HTML da própria página de partida', async () => {
     const { deps } = fakeSite({
       [`${O}/`]: html('Início', ['/servicos', '/sobre']),

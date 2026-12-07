@@ -55,6 +55,26 @@ describe('árvore de páginas', () => {
     expect([...s]).toEqual([`${O}/`, `${O}/contato`, `${O}/sobre`, `${O}/blog`]);
   });
 
+  it('o grupo da página de partida vem primeiro; seleção prefere links da página e o mesmo caminho', () => {
+    const start = `${O}/news/`;
+    const sm = (url: string, depth = 1): FoundPage => ({ url, visit: url, title: '', sources: ['sitemap'], depth });
+    const pages: FoundPage[] = [
+      sm(`${O}/aaa-anexo-mp4`),
+      sm(`${O}/abc-anexo-jpg`),
+      { url: `${O}/news`, visit: start, title: 'Notícias', sources: ['page'], depth: 0 },
+      pg(`${O}/news/post-1`, 'Post 1'),
+      pg(`${O}/news/post-2`, 'Post 2'),
+      sm(`${O}/news/post-3`),
+      sm(`${O}/newsletter`),
+      sm(`${O}/plugins/x`),
+      sm(`${O}/plugins/y`),
+    ];
+    const t = buildTree(pages, start);
+    expect(t[0].segment).toBe('news');
+    // limite 4: a de partida, os 2 links da página e, no empate do sitemap, o mesmo caminho (/news/post-3)
+    expect([...defaultSelection(t, 4, start)]).toEqual([`${O}/news`, `${O}/news/post-1`, `${O}/news/post-2`, `${O}/news/post-3`]);
+  });
+
   it('estado do grupo e limites do lote', () => {
     const t = buildTree(pages, `${O}/`);
     const blog = t[1];

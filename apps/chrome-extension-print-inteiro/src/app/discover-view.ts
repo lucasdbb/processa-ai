@@ -5,7 +5,7 @@ import type { Batch, BatchFormat, CaptureItem, DiscoveryResult, FoundPage, Setti
 import { WIDTHS } from '../shared/types';
 import { MAX_BATCH, MAX_DEPTH, WARN_BATCH } from '../shared/settings';
 import { getBatch, getDiscovery, getItems, putBatch, putDiscovery, putItems } from '../shared/db';
-import { formatDuration, formatNumber, t } from '../shared/i18n';
+import { formatDuration, formatNumber, t, tn } from '../shared/i18n';
 import { uid } from '../shared/util';
 import { discover } from '../discovery/discover';
 import { buildTree, checkLimit, defaultSelection, displayPath, filterTree, groupState, treeOrder, type TreeGroup } from '../discovery/tree';
@@ -24,7 +24,7 @@ export function noteText(n: string): string {
     case 'sem-permissao':
       return t('noteNoPermission');
     case 'robots-bloqueou':
-      return t('noteRobotsBlocked', [v]);
+      return tn('noteRobotsBlocked', Number(v), [v]);
     case 'robots-inacessivel':
       return t('noteRobotsUnavailable');
     case 'limite-de-rastreio':
@@ -71,7 +71,7 @@ export async function showDiscover(view: HTMLElement, batchId: string) {
 
   // ------------------------------------------------------------ busca
   const depthSel = h('select', { id: 'depth' });
-  for (let d = 1; d <= MAX_DEPTH; d++) depthSel.append(h('option', { value: String(d), selected: d === (saved?.depth ?? defaults.depth) }, t(d === 1 ? 'depthOne' : 'depthN', [d])));
+  for (let d = 1; d <= MAX_DEPTH; d++) depthSel.append(h('option', { value: String(d), selected: d === (saved?.depth ?? defaults.depth) }, t(d === 1 ? 'depthPageOnly' : 'depthLevels', [d])));
   const subs = h('input', { type: 'checkbox', id: 'subdomains', checked: saved?.subdomains ?? defaults.subdomains });
   const findBtn = h('button', { type: 'button', class: 'btn btn-primary' }, t('findSubpages'));
   const linksOnlyBtn = h('button', { type: 'button', class: 'btn btn-ghost' }, t('useLinksOnly'));
@@ -122,7 +122,7 @@ export async function showDiscover(view: HTMLElement, batchId: string) {
                 ? t('discoverSitemap', [p.sitemaps, formatNumber(p.found)])
                 : p.phase === 'crawl'
                   ? t('discoverCrawl', [p.crawled, formatNumber(p.found)])
-                  : t('discoverFound', [formatNumber(p.found)]);
+                  : tn('discoverFound', p.found, [formatNumber(p.found)]);
           },
         },
         browserDeps,
@@ -135,7 +135,7 @@ export async function showDiscover(view: HTMLElement, batchId: string) {
       s.subdomains = subs.checked;
       await saveSettings(s);
       rebuild(true);
-      progress.textContent = t('discoverDone', [formatNumber(r.pages.length)]);
+      progress.textContent = tn('discoverDone', r.pages.length, [formatNumber(r.pages.length)]);
       announce(progress.textContent);
     } catch (e) {
       progress.textContent = `${t('discoverError')} ${e instanceof Error ? e.message : String(e)}`;
@@ -200,7 +200,7 @@ export async function showDiscover(view: HTMLElement, batchId: string) {
   function rebuild(resetSelection: boolean) {
     if (!result) return;
     tree = buildTree(result.pages, startUrl);
-    if (resetSelection) selected = defaultSelection(tree, Number(limitInput.value) || defaults.batchLimit);
+    if (resetSelection) selected = defaultSelection(tree, Number(limitInput.value) || defaults.batchLimit, startUrl);
     resultsCard.hidden = false;
     renderSummary();
     renderTree();
@@ -211,12 +211,12 @@ export async function showDiscover(view: HTMLElement, batchId: string) {
     clear(summary);
     if (!result) return;
     const ex = result.excluded;
-    summary.append(h('p', null, h('strong', null, t('pagesFound', [formatNumber(result.pages.length)]))));
+    summary.append(h('p', null, h('strong', null, tn('pagesFound', result.pages.length, [formatNumber(result.pages.length)]))));
     const lines: string[] = [];
-    if (ex.danger) lines.push(t('excludedDanger', [ex.danger]));
-    if (ex.file) lines.push(t('excludedFile', [ex.file]));
-    if (ex.external) lines.push(t('excludedExternal', [ex.external]));
-    if (ex.scheme) lines.push(t('excludedScheme', [ex.scheme]));
+    if (ex.danger) lines.push(tn('excludedDanger', ex.danger));
+    if (ex.file) lines.push(tn('excludedFile', ex.file));
+    if (ex.external) lines.push(tn('excludedExternal', ex.external));
+    if (ex.scheme) lines.push(tn('excludedScheme', ex.scheme));
     if (lines.length) summary.append(h('ul', { class: 'excluded' }, lines.map((l) => h('li', null, l))));
     if (result.dangerSamples.length) {
       summary.append(h('details', { class: 'danger-samples' }, h('summary', null, t('dangerSamplesTitle')), h('ul', null, result.dangerSamples.map((u) => h('li', null, h('code', null, u))))));
@@ -268,7 +268,7 @@ export async function showDiscover(view: HTMLElement, batchId: string) {
             'li',
             { class: 'tree-row' },
             input,
-            h('label', { for: pid }, h('span', { class: 'row-title' }, p.title || displayPath(p.url)), h('span', { class: 'row-path' }, `${p.url.startsWith(`https://${startHost}`) || p.url.startsWith(`http://${startHost}`) ? '' : new URL(p.url).host}${displayPath(p.url)}`)),
+            h('label', { for: pid }, h('span', { class: 'row-title' }, p.title || displayPath(p.url)), h('span', { class: 'row-path' }, `${new URL(p.url).host === startHost ? '' : new URL(p.url).host}${displayPath(p.url)}`)),
             h('span', { class: 'chips' }, sourceChips(p)),
           ),
         );
@@ -403,16 +403,16 @@ export async function showDiscover(view: HTMLElement, batchId: string) {
     const pages = selectedPages();
     const lim = checkLimit(pages.length, s.batchLimit);
     barText.textContent = pages.length
-      ? `${t('selectedCount', [formatNumber(pages.length)])} · ${t('estimate', [formatDuration(pages.length * (SECONDS_PER_PAGE * 1000 + s.extraWaitMs))])}`
+      ? `${tn('selectedCount', pages.length, [formatNumber(pages.length)])} · ${t('estimate', [formatDuration(pages.length * (SECONDS_PER_PAGE * 1000 + s.extraWaitMs))])}`
       : t('selectedNone');
-    counter.textContent = t('selectedCount', [formatNumber(pages.length)]);
+    counter.textContent = tn('selectedCount', pages.length, [formatNumber(pages.length)]);
     barWarn.textContent = lim.over ? t('overLimit', [lim.limit, MAX_BATCH]) : lim.warn ? t('bigBatch', [WARN_BATCH]) : '';
     trimBtn.hidden = !lim.over;
     trimBtn.textContent = t('keepFirst', [lim.limit]);
     const why = pages.length ? needsNewTab(pages) : null;
     modeText.textContent = !pages.length ? '' : why === 'subdomains' ? t('modeNewTabSubdomains') : why === 'source' ? t('modeNewTabSource') : t('modeOwnTab', [startHost]);
     if (why && state.hasAll) modeText.textContent += ` ${t('modeAllUrlsAlready')}`;
-    captureBtn.textContent = pages.length ? t('captureN', [formatNumber(pages.length)]) : t('captureNone');
+    captureBtn.textContent = pages.length ? tn('captureN', pages.length, [formatNumber(pages.length)]) : t('captureNone');
     captureBtn.disabled = !pages.length || lim.over || Boolean(app.run);
     if (app.run) barWarn.textContent = t('anotherRunning');
   }

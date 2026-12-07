@@ -133,6 +133,15 @@ async function startBatchFromDiscover(app) {
       check('faixa 9 do conteúdo interno no fim', L.near(px[2], [0, 170, 0]), px[2]);
     });
 
+    await group('captura: página mais larga que a janela', async () => {
+      const { item, app } = await singleCapture(env, site, '/larga');
+      check('capturada', item.status === 'ok', item.reason);
+      const s = item.scale;
+      check('largura total 2.600 px (em colunas)', item.parts[0].w === 2600 * s && item.cssWidth === 2600, `${item.parts[0].w} ${item.cssWidth}`);
+      const px = await L.pixels(app, item.id, [[500 * s, 700 * s], [1500 * s, 700 * s], [2300 * s, 700 * s]]);
+      check('coluna 1 vermelha, 2 verde, 3 azul', L.near(px[0], [255, 0, 0]) && L.near(px[1], [0, 170, 0]) && L.near(px[2], [0, 0, 255]), JSON.stringify(px));
+    });
+
     await group('captura: banner de cookies', async () => {
       const base = { format: 'png', jpegQuality: 90, width: 'desktop', extraWaitMs: 0, hideFixed: true, closeCookies: true, depth: 2, subdomains: false, batchLimit: 50 };
       const { item, app } = await singleCapture(env, site, '/cookies', { settings: base });
@@ -328,6 +337,59 @@ async function startBatchFromDiscover(app) {
       check('celular: cabeçalho fixo só no topo', L.near(px[0], [255, 0, 255]) && !L.near(px[1], [255, 0, 255]), JSON.stringify(px));
     });
 
+    await group('lote A1: página sai do site por JavaScript (pede permissão; "Parar o lote")', async () => {
+      const app = discoverApp;
+      const src = (await L.readDb(app, batchId)).batch.sourceBatchId;
+      await app.goto(app.url().replace(/#.*/, `#/descobrir/${src}`));
+      await app.getByRole('button', { name: 'Desmarcar todas' }).waitFor();
+      await app.locator('#w-desktop').check();
+      await selectPaths(app, ['/js-sai', '/sobre']);
+      await app.locator('#wait').fill('0');
+      const id = await startBatchFromDiscover(app);
+      await app.getByRole('button', { name: 'Liberar e continuar' }).waitFor({ timeout: 90000 });
+      const text = (await app.locator('.run-panel .card-warn').textContent()) || '';
+      check('lote pausa e explica por que precisa do acesso', /levou para fora/.test(text), text.slice(0, 160));
+      await app.getByRole('button', { name: 'Parar o lote' }).click();
+      const { items, batch } = await waitBatch(app, id);
+      const by = Object.fromEntries(items.map((i) => [new URL(i.url).pathname, i]));
+      check('página que saiu: "levou para outro site"', by['/js-sai'].reason === 'other-site', `${by['/js-sai'].reason} ${by['/js-sai'].detail || ''}`);
+      check('o resto do lote fica cancelado', by['/sobre'].reason === 'cancelled' && batch.state === 'cancelled', `${by['/sobre'].reason} ${batch.state}`);
+      const after = await env.sw.evaluate(async (tid) => {
+        const t = await chrome.tabs.get(tid).catch(() => null);
+        return { url: t && t.url, windowId: t && t.windowId, popups: (await chrome.windows.getAll()).filter((w) => w.type === 'popup').length };
+      }, homeTab.id);
+      check('aba do usuário voltou ao endereço e à janela de antes', after.url === homeTab.url && after.windowId === homeTab.windowId && after.popups === 0, JSON.stringify(after));
+    });
+
+    await group('página da extensão fechada no meio do lote (o service worker arruma)', async () => {
+      const app = discoverApp;
+      const src = (await L.readDb(app, batchId)).batch.sourceBatchId;
+      await app.goto(app.url().replace(/#.*/, `#/descobrir/${src}`));
+      await app.getByRole('button', { name: 'Desmarcar todas' }).waitFor();
+      await selectPaths(app, ['/sobre', '/produtos/longa', '/produtos/mesa']);
+      await app.locator('#wait').fill('0');
+      const id = await startBatchFromDiscover(app);
+      await L.waitFor(async () => (await L.readDb(app, id)).items.some((i) => i.status === 'ok'), { timeout: 120000, label: 'primeira página' });
+      const reader = await env.ctx.newPage();
+      await reader.goto(`chrome-extension://${env.extId}/app.html#/`);
+      await app.close({ runBeforeUnload: false });
+      const after = await L.waitFor(
+        async () => {
+          const st = await env.sw.evaluate(async (tid) => {
+            const t = await chrome.tabs.get(tid).catch(() => null);
+            return { url: t && t.url, windowId: t && t.windowId, popups: (await chrome.windows.getAll()).filter((w) => w.type === 'popup').length, ctx: Object.keys(await chrome.storage.session.get(null)).length };
+          }, homeTab.id);
+          return st.popups === 0 && st.ctx === 0 ? st : null;
+        },
+        { timeout: 60000, label: 'arrumação pelo service worker' },
+      );
+      check('janela de captura fechada e contexto limpo', after.popups === 0 && after.ctx === 0, JSON.stringify(after));
+      check('aba do usuário de volta ao lugar', after.url === homeTab.url && after.windowId === homeTab.windowId, JSON.stringify(after));
+      const { items, batch } = await waitBatch(reader, id, 60000);
+      check('lote marcado como cancelado; o que foi capturado fica', batch.state === 'cancelled' && items.some((i) => i.status === 'ok'), `${batch.state} ${items.map((i) => i.status).join(',')}`);
+      discoverApp = reader;
+    });
+
     await group('editor: desenhar, desfocar, cortar, desfazer, salvar', async () => {
       const { app, item } = await singleCapture(env, site, '/sobre');
       check('captura para editar', item.status === 'ok', item.reason);
@@ -378,6 +440,30 @@ async function startBatchFromDiscover(app) {
     });
   } finally {
     await env.ctx.close();
+  }
+
+  // ------------------------------------------------------------------ sem permissão do site, em inglês
+  const env3 = await L.launch(L.variant('sem-site', []), { lang: 'en' });
+  try {
+    await group('interface em inglês e busca só com os links da página', async () => {
+      const home = env3.welcome;
+      check('página inicial em inglês', /Full-page screenshots/.test((await home.locator('h1').textContent()) || ''), await home.locator('h1').textContent());
+      const { app, item } = await singleCapture(env3, site, '/');
+      check('captura só com o activeTab (sem permissão de site)', item.status === 'ok', item.reason);
+      check('botões em inglês', await app.getByRole('button', { name: 'Download PNG' }).isVisible(), '');
+      await app.getByRole('link', { name: 'Capture subpages' }).click();
+      await app.waitForURL(/#\/descobrir\//);
+      const before = site.hits.length;
+      await app.getByRole('button', { name: 'Use only the links on this page' }).click();
+      await L.waitFor(async () => /Done/.test((await app.locator('.progress-text').textContent()) || ''), { timeout: 30000, label: 'fim da busca' });
+      const paths = await app.locator('.row-path').allTextContents();
+      check('lista com os links da página', paths.includes('/fixo') && paths.includes('/blog'), paths.length);
+      check('nenhum pedido ao site (nem robots.txt, nem sitemap)', site.hits.length === before, site.hits.slice(before).map((h) => h.path).join(' '));
+      const note = (await app.locator('.summary').textContent()) || '';
+      check('avisa que usou só os links da página', /only has the links/.test(note), note.slice(0, 120));
+    });
+  } finally {
+    await env3.ctx.close();
   }
 
   // ------------------------------------------------------------------ variante A2

@@ -161,8 +161,11 @@
       }
     }
   },
+  "kindSiteOne": {
+    "message": "lote de 1 página"
+  },
   "okCount": {
-    "message": "$P1$ capturadas",
+    "message": "capturadas: $P1$",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -364,10 +367,10 @@
   "depthLabel": {
     "message": "Profundidade do rastreio"
   },
-  "depthOne": {
+  "depthPageOnly": {
     "message": "1: só os links desta página"
   },
-  "depthN": {
+  "depthLevels": {
     "message": "$P1$ níveis de links",
     "placeholders": {
       "p1": {
@@ -417,8 +420,11 @@
       }
     }
   },
+  "discoverFoundOne": {
+    "message": "1 página na lista…"
+  },
   "discoverSitemap": {
-    "message": "Lendo o mapa do site ($P1$ lidos, $P2$ páginas)…",
+    "message": "Lendo o mapa do site (sitemaps lidos: $P1$; páginas: $P2$)…",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -429,7 +435,7 @@
     }
   },
   "discoverCrawl": {
-    "message": "Seguindo links ($P1$ páginas lidas, $P2$ na lista)…",
+    "message": "Seguindo links (páginas lidas: $P1$; na lista: $P2$)…",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -447,6 +453,9 @@
       }
     }
   },
+  "discoverDoneOne": {
+    "message": "Pronto: 1 página encontrada."
+  },
   "discoverError": {
     "message": "A busca parou com um erro:"
   },
@@ -461,6 +470,9 @@
       }
     }
   },
+  "pagesFoundOne": {
+    "message": "1 página encontrada"
+  },
   "excludedDanger": {
     "message": "$P1$ links de ação (sair, excluir, cancelar, carrinho…) ficaram de fora e nunca são abertos",
     "placeholders": {
@@ -468,6 +480,9 @@
         "content": "$1"
       }
     }
+  },
+  "excludedDangerOne": {
+    "message": "1 link de ação (sair, excluir, cancelar, carrinho…) ficou de fora e nunca é aberto"
   },
   "excludedFile": {
     "message": "$P1$ arquivos (PDF, ZIP, imagens, documentos) ficaram de fora",
@@ -477,6 +492,9 @@
       }
     }
   },
+  "excludedFileOne": {
+    "message": "1 arquivo (PDF, ZIP, imagem, documento) ficou de fora"
+  },
   "excludedExternal": {
     "message": "$P1$ links para outros sites ficaram de fora",
     "placeholders": {
@@ -484,6 +502,9 @@
         "content": "$1"
       }
     }
+  },
+  "excludedExternalOne": {
+    "message": "1 link para outro site ficou de fora"
   },
   "excludedScheme": {
     "message": "$P1$ links que não são páginas (e-mail, telefone, javascript) ficaram de fora",
@@ -493,11 +514,14 @@
       }
     }
   },
+  "excludedSchemeOne": {
+    "message": "1 link que não é página (e-mail, telefone, javascript) ficou de fora"
+  },
   "dangerSamplesTitle": {
     "message": "Ver exemplos de links de ação ignorados"
   },
   "sitemapsRead": {
-    "message": "$P1$ arquivos de sitemap lidos, $P2$ páginas rastreadas.",
+    "message": "Sitemaps lidos: $P1$ · páginas rastreadas: $P2$.",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -508,7 +532,7 @@
     }
   },
   "crawledOnly": {
-    "message": "Sem sitemap; $P1$ páginas rastreadas.",
+    "message": "Sem sitemap · páginas rastreadas: $P1$.",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -517,6 +541,9 @@
   },
   "noteNoPermission": {
     "message": "Sem acesso ao site: a lista tem só os links da página capturada."
+  },
+  "noteRobotsBlockedOne": {
+    "message": "1 página não foi lida no rastreio porque o robots.txt do site pede para robôs não entrarem nela (ela continua na lista, se encontrada)."
   },
   "noteRobotsBlocked": {
     "message": "$P1$ páginas não foram lidas no rastreio porque o robots.txt do site pede para robôs não entrarem nelas (elas continuam na lista, se encontradas).",
@@ -577,6 +604,9 @@
         "content": "$1"
       }
     }
+  },
+  "selectedCountOne": {
+    "message": "1 selecionada"
   },
   "selectedNone": {
     "message": "Nenhuma página selecionada"
@@ -745,6 +775,9 @@
       }
     }
   },
+  "captureNOne": {
+    "message": "Capturar 1 página"
+  },
   "captureNone": {
     "message": "Escolha as páginas"
   },
@@ -783,7 +816,7 @@
     "message": "Andamento do lote"
   },
   "runCounts": {
-    "message": "$P1$ capturadas, $P2$ falharam, faltam $P3$",
+    "message": "Capturadas: $P1$ · falharam: $P2$ · faltam: $P3$",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -873,6 +906,9 @@
   },
   "phaseWaiting": {
     "message": "Intervalo entre páginas…"
+  },
+  "phasePausing": {
+    "message": "Pausando: a página atual termina e o lote para."
   },
   "phasePaused": {
     "message": "Pausado. O lote continua de onde parou."
@@ -983,7 +1019,7 @@
     "message": "Páginas do lote"
   },
   "reviewSummary": {
-    "message": "$P1$ páginas: $P2$ capturadas, $P3$ falharam.",
+    "message": "Páginas: $P1$ · capturadas: $P2$ · falharam: $P3$",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1085,7 +1121,7 @@
     "message": "Sumário (continuação)"
   },
   "pdfCount": {
-    "message": "$P1$ páginas capturadas",
+    "message": "páginas capturadas: $P1$",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1093,7 +1129,7 @@
     }
   },
   "pdfFailedCount": {
-    "message": "$P1$ não capturadas",
+    "message": "não capturadas: $P1$",
     "placeholders": {
       "p1": {
         "content": "$1"

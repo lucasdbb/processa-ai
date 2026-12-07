@@ -28,6 +28,8 @@ function phaseText(p: RunnerProgress): string {
       return p.blocks ? t('phaseCapturingBlocks', [i, p.total, p.blocks.done, p.blocks.total]) : t('phaseCapturing', [i, p.total]);
     case 'waiting':
       return t('phaseWaiting');
+    case 'pausing':
+      return t('phasePausing');
     case 'paused':
       return t('phasePaused');
     case 'hidden':

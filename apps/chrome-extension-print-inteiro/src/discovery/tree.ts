@@ -70,7 +70,10 @@ export function buildTree(pages: FoundPage[], startUrl: string): TreeGroup[] {
   for (const g of groups.values()) {
     g.pages.sort((a, b) => (a.url === startKey ? -1 : b.url === startKey ? 1 : collator.compare(displayPath(a.url), displayPath(b.url))));
   }
+  // o grupo da página de partida vem primeiro (quem começa em /blog/ quer ver o blog)
+  const startGroup = startKey ? [...groups.values()].find((g) => g.pages.some((p) => p.url === startKey)) : undefined;
   return [...groups.values()].sort((a, b) => {
+    if (a === startGroup || b === startGroup) return a === startGroup ? -1 : 1;
     if (a.host !== b.host) return a.host === '' ? -1 : b.host === '' ? 1 : collator.compare(a.host, b.host);
     if (a.segment === '' || b.segment === '') return a.segment === '' ? -1 : 1;
     return collator.compare(a.segment, b.segment);
@@ -102,12 +105,34 @@ export function treeOrder(tree: TreeGroup[]): FoundPage[] {
 
 /**
  * Seleção inicial: tudo, se couber no limite; senão, as mais próximas da página de
- * partida (menor profundidade), na ordem da árvore.
+ * partida: menor profundidade; no empate, primeiro os links que a pessoa vê na página,
+ * depois o mesmo caminho da página de partida e só então o que veio só do sitemap.
  */
-export function defaultSelection(tree: TreeGroup[], limit: number): Set<string> {
+export function defaultSelection(tree: TreeGroup[], limit: number, startUrl?: string): Set<string> {
   const all = treeOrder(tree);
   if (all.length <= limit) return new Set(all.map((p) => p.url));
-  const ranked = all.map((p, i) => ({ p, i })).sort((a, b) => a.p.depth - b.p.depth || a.i - b.i);
+  let startDir = '';
+  try {
+    const sp = startUrl ? new URL(startUrl).pathname : '/';
+    startDir = sp.endsWith('/') ? sp : sp.replace(/[^/]*$/, '');
+  } catch {
+    startDir = '';
+  }
+  const rank = (p: FoundPage) => {
+    const fromPage = p.sources.includes('page') || p.sources.includes('crawl') ? 0 : 1;
+    let under = 1;
+    try {
+      const path = new URL(p.url).pathname;
+      // /news/ casa com /news e /news/x, mas não com /newsletter
+      under = startDir && startDir !== '/' && (path.startsWith(startDir) || `${path}/` === startDir) ? 0 : 1;
+    } catch {
+      under = 1;
+    }
+    return [p.depth, fromPage, under];
+  };
+  const ranked = all
+    .map((p, i) => ({ p, i, r: rank(p) }))
+    .sort((a, b) => a.r[0] - b.r[0] || a.r[1] - b.r[1] || a.r[2] - b.r[2] || a.i - b.i);
   return new Set(ranked.slice(0, limit).map((x) => x.p.url));
 }
 

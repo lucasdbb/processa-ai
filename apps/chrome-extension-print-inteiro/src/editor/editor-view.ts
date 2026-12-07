@@ -203,6 +203,8 @@ export async function showEditor(view: HTMLElement, batchId: string, itemId: str
   let start: { x: number; y: number } | null = null;
   let current: { x: number; y: number } | null = null;
   let cursor: { x: number; y: number } | null = null;
+  /** O cursor de teclado só aparece depois que a pessoa usa as setas (quem usa o mouse não vê). */
+  let keyboardMode = false;
 
   function toImage(clientX: number, clientY: number) {
     const r = overlay.getBoundingClientRect();
@@ -244,7 +246,7 @@ export async function showEditor(view: HTMLElement, batchId: string, itemId: str
       }
       ctx.restore();
     }
-    const c = cursor && document.activeElement === stage ? toView(cursor) : null;
+    const c = cursor && keyboardMode && document.activeElement === stage ? toView(cursor) : null;
     if (c) {
       ctx.save();
       ctx.strokeStyle = '#00F0FF';
@@ -333,6 +335,7 @@ export async function showEditor(view: HTMLElement, batchId: string, itemId: str
 
   overlay.addEventListener('pointerdown', (e) => {
     if (busy || e.button !== 0) return;
+    keyboardMode = false;
     const p = toImage(e.clientX, e.clientY);
     if (tool === 'text') {
       e.preventDefault();
@@ -410,6 +413,7 @@ export async function showEditor(view: HTMLElement, batchId: string, itemId: str
     const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
     if (moves[e.key]) {
       e.preventDefault();
+      keyboardMode = true;
       ensureCursor();
       cursor = {
         x: Math.min(crop.x + crop.w, Math.max(crop.x, cursor!.x + moves[e.key][0])),
@@ -422,6 +426,7 @@ export async function showEditor(view: HTMLElement, batchId: string, itemId: str
     }
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
+      keyboardMode = true;
       ensureCursor();
       if (tool === 'text') {
         openText(cursor!);

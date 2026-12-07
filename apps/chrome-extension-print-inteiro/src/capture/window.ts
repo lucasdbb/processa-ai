@@ -201,12 +201,18 @@ export async function fitWidth(ctx: CaptureContext, target: number, state: { res
       // a janela não muda de tamanho: segue para o zoom
     }
   }
-  const innerDip = m.vw * zoom;
-  const z = clamp(innerDip / target, 0.25, 5);
-  await chrome.tabs.setZoomSettings(ctx.tabId, { mode: 'automatic', scope: 'per-tab' });
-  await chrome.tabs.setZoom(ctx.tabId, z);
-  await sleep(200);
-  m = await measure(ctx.tabId);
+  // zoom da aba; confere e corrige (até 3 vezes): logo depois de a janela mudar de
+  // tamanho (ou de a aba mudar de janela), a primeira medida ainda pode ser a antiga
+  for (let i = 0; i < 3; i++) {
+    const z = clamp((m.vw * zoom) / target, 0.25, 5);
+    if (Math.abs(z - zoom) < 0.0005 && Math.abs(m.vw - target) <= 1) break;
+    await chrome.tabs.setZoomSettings(ctx.tabId, { mode: 'automatic', scope: 'per-tab' });
+    await chrome.tabs.setZoom(ctx.tabId, z);
+    await sleep(200);
+    zoom = await chrome.tabs.getZoom(ctx.tabId);
+    m = await measure(ctx.tabId);
+    if (Math.abs(m.vw - target) <= 1) break;
+  }
   return m.vw;
 }
 

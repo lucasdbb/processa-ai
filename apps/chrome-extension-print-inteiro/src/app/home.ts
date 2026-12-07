@@ -3,7 +3,7 @@
 
 import type { Batch } from '../shared/types';
 import { deleteBatch, getItems, getThumb, listBatches } from '../shared/db';
-import { formatBytes, formatDateTime, t } from '../shared/i18n';
+import { formatBytes, formatDateTime, t, tn } from '../shared/i18n';
 import { clear, h, icon, announce } from './dom';
 import { app, loadSettings, saveSettings } from './state';
 
@@ -131,7 +131,7 @@ export async function showHome(view: HTMLElement) {
       // mantém a origem
     }
     const href = b.kind === 'single' ? `#/captura/${b.id}` : `#/lote/${b.id}`;
-    const kind = b.kind === 'single' ? t('kindSingle') : t('kindSite', [items.length]);
+    const kind = b.kind === 'single' ? t('kindSingle') : tn('kindSite', items.length);
     const state = b.state === 'running' && app.run?.batchId !== b.id ? t('stateInterrupted') : b.state === 'cancelled' ? t('stateCancelled') : '';
     const del = h('button', { type: 'button', class: 'btn btn-ghost btn-small', 'aria-label': t('deleteBatchAria', [b.title || host]) }, t('delete'));
     del.addEventListener('click', async () => {

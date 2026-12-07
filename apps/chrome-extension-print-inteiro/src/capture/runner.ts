@@ -19,9 +19,9 @@ import { inScope, makeScope, normalizeUrl } from '../discovery/url';
 import { errText, sleep } from '../shared/util';
 import { CaptureError, captureTab, pageInfo, scriptFailReason, type PageInfo } from './engine';
 import { CaptureQueue } from './throttle';
-import { fitWidth, navigate, openCaptureWindow, restoreContext, saveContext } from './window';
+import { fitWidth, openCaptureWindow, restoreContext, saveContext, waitForLoad } from './window';
 
-export type RunnerPhase = 'starting' | 'checking' | 'loading' | 'capturing' | 'waiting' | 'paused' | 'need-permission' | 'hidden' | 'finishing' | 'done' | 'cancelled' | 'error';
+export type RunnerPhase = 'starting' | 'checking' | 'loading' | 'capturing' | 'waiting' | 'pausing' | 'paused' | 'need-permission' | 'hidden' | 'finishing' | 'done' | 'cancelled' | 'error';
 
 export interface RunnerProgress {
   phase: RunnerPhase;
@@ -65,14 +65,15 @@ export interface RunnerOptions {
   pageTimeoutMs?: number;
 }
 
-const LOGIN_PATH = /(^|[/._-])(login|log-in|logon|signin|sign-in|entrar|auth|autenticacao|autenticar|sso|acesso-restrito)([/._?-]|$)/i;
+/** Trecho inteiro do caminho que é página de entrar (login, entrar, wp-login.php...). */
+const LOGIN_SEGMENT = /^(wp-)?(login|log-in|logon|signin|sign-in|entrar|auth|autenticacao|autenticar|sso|acesso-restrito)(\.[a-z0-9]{2,5})?$/i;
 const LOGIN_QUERY = /[?&](returnurl|return_to|redirect|redirect_to|redirect_uri|next|continue|goto)=/i;
 
 /** URL com cara de página de entrar (só vale quando a página redirecionou para ela). */
 export function looksLikeLogin(url: string): boolean {
   try {
     const u = new URL(url);
-    return LOGIN_PATH.test(u.pathname) || LOGIN_QUERY.test(u.search);
+    return u.pathname.split('/').some((seg) => LOGIN_SEGMENT.test(seg)) || LOGIN_QUERY.test(u.search);
   } catch {
     return false;
   }
@@ -130,6 +131,10 @@ export class BatchRunner {
   private blocks?: { done: number; total: number };
   private hasAllUrls = false;
   private fatal: string | undefined;
+  /** Parado esperando "Continuar" (e não terminando a página atual). */
+  private idle = false;
+  /** Cancela a espera do carregamento em curso (para "Cancelar" agir na hora). */
+  private stopLoad: (() => void) | null = null;
 
   constructor(private o: RunnerOptions) {
     this.hasAllUrls = o.mode === 'new-tab' || o.removeAllUrls;
@@ -153,6 +158,7 @@ export class BatchRunner {
   cancel() {
     this.cancelled = true;
     this.signal.aborted = true;
+    this.stopLoad?.();
     this.resume();
   }
 
@@ -162,7 +168,7 @@ export class BatchRunner {
     const avg = this.durations.length ? this.durations.reduce((a, b) => a + b, 0) / this.durations.length : 0;
     const final = this.phase === 'done' || this.phase === 'cancelled' || this.phase === 'error';
     this.o.hooks.progress({
-      phase: this.paused && !final ? 'paused' : this.phase,
+      phase: this.paused && !final ? (this.idle ? 'paused' : 'pausing') : this.phase,
       index: this.index,
       total: this.o.items.length,
       ok: this.ok,
@@ -175,7 +181,11 @@ export class BatchRunner {
   }
 
   private async waitIfPaused() {
+    if (!this.paused || this.cancelled) return;
+    this.idle = true;
+    this.emit();
     while (this.paused && !this.cancelled) await new Promise<void>((r) => this.resumeWaiters.push(r));
+    this.idle = false;
   }
 
   private async save(it: CaptureItem) {
@@ -299,9 +309,21 @@ export class BatchRunner {
       }
     }
     if (this.cancelled) return;
-    // 2. navega
+    // 2. navega (a espera pode ser cortada por "Cancelar")
     this.emit('loading');
-    const nav = await navigate(ctx.tabId, it.url, timeout);
+    const load = waitForLoad(ctx.tabId, timeout);
+    this.stopLoad = () => load.cancel();
+    let nav: 'complete' | 'timeout' | 'closed';
+    try {
+      await chrome.tabs.update(ctx.tabId, { url: it.url });
+      nav = await load.done;
+    } catch {
+      load.cancel();
+      nav = 'closed';
+    } finally {
+      this.stopLoad = null;
+    }
+    if (this.cancelled) return;
     if (nav === 'closed') {
       await this.fail(it, 'closed');
       this.cancel();
