@@ -12,6 +12,9 @@ $ python3 scripts/contrast.py
   ok   7.26:1 (mín. 4.5) painel: aba não marcada
   ok  10.93:1 (mín. 4.5) painel: selo de contagem
   ok  10.92:1 (mín. 4.5) painel: selo "não lida"
+  ok  12.85:1 (mín. 4.5) painel: selo "arquivada"
+  ok  16.83:1 (mín. 4.5) painel: texto do diagnóstico
+  ok  13.55:1 (mín. 4.5) painel: explicação no diálogo de diagnóstico
   ok  11.33:1 (mín. 4.5) painel: aviso de pausa
   ok   9.18:1 (mín. 4.5) painel: mensagens de erro
   ok  12.34:1 (mín. 4.5) painel: conversa exportada (ícone)

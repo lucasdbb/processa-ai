@@ -398,32 +398,45 @@ Ela também registra:
 
 ## Resultados
 
-Execução de 07/12/2026, em Linux, com Node 22.23.5. A saída completa de cada comando está em [`tests/resultados/`](tests/resultados/).
+Execução de 07/12/2026, em Linux, com Node 22.23.5 e Chrome for Testing 153.0.8010.12 sem interface. A saída completa de cada comando está em [`tests/resultados/`](tests/resultados/).
 
 | Verificação | Resultado | Saída |
 |---|---|---|
-| Unitários (Vitest 5.1.2): formatos, datas, contatos, VCF, ZIP e trabalho de exportação | **62/62** | [`unitarios.txt`](tests/resultados/unitarios.txt) |
+| Unitários (Vitest 5.1.2): formatos, datas, contatos, VCF, ZIP, trabalho de exportação (com resultado vazio e fonte da leitura) e conversão das mensagens internas | **76/76** | [`unitarios.txt`](tests/resultados/unitarios.txt) |
 | TypeScript (`tsc --noEmit`, 7.0.2) | **sem erros** | [`typecheck.txt`](tests/resultados/typecheck.txt) |
-| Contraste do painel e do HTML exportado (`scripts/contrast.py`) | **42/42 pares dentro do AA** | [`contraste.txt`](tests/resultados/contraste.txt) |
-| Ponta a ponta: Chrome for Testing 153.0.8010.12 sem interface, extensão de `dist/`, página falsa no endereço do WhatsApp Web | **101/101** | [`ponta-a-ponta.txt`](tests/resultados/ponta-a-ponta.txt) |
-| Pacote: o `.zip` de `scripts/build-zip.sh` (30 arquivos) carregado num perfil limpo, com uma exportação | **8/8** | [`pacote.txt`](tests/resultados/pacote.txt) |
+| Contraste do painel e do HTML exportado (`scripts/contrast.py`) | **45/45 pares dentro do AA** | [`contraste.txt`](tests/resultados/contraste.txt) |
+| Ponta a ponta **pelos dados internos**: página falsa com os dados internos ligados | **86/86** | [`ponta-a-ponta-dados.txt`](tests/resultados/ponta-a-ponta-dados.txt) |
+| Ponta a ponta **pela tela**: página falsa sem os dados internos (`?sem-dados-internos=1`) | **101/101** | [`ponta-a-ponta.txt`](tests/resultados/ponta-a-ponta.txt) |
+| Pacote: o `.zip` de `scripts/build-zip.sh` (31 arquivos) carregado num perfil limpo, com uma exportação pelos dados internos | **10/10** | [`pacote.txt`](tests/resultados/pacote.txt) |
 
-Medidas da execução de ponta a ponta, todas na página falsa e no ritmo Rápido:
+Medidas pelos **dados internos** (página falsa, ritmo Rápido):
 
-- **Conversa de 5.200 mensagens:** 148 s, com 13 cargas de mensagens antigas e 401 rolagens. Saíram as 5.200 mensagens, sem repetir, em ordem e com data.
-- **Período de 8 dias:** 208 mensagens (8 × 26). A leitura parou no início do período, com 1 carga de mensagens antigas.
-- **Cancelamento no meio:** o `.zip` saiu com 356 mensagens da conversa em andamento, marcada como incompleta. A conversa seguinte ficou como "não lida (a exportação parou antes)".
-- **Aba fechada no meio:** o `.zip` saiu com as 223 mensagens já lidas, e a conversa ficou marcada como incompleta.
-- **Seletor quebrado de propósito** (`itens-da-lista`, `mensagens` e `datas-das-mensagens`):
-  - o aviso "O WhatsApp Web mudou" apareceu no painel, com a parte não reconhecida;
-  - nos dois casos que acontecem durante a exportação (`mensagens` e `datas-das-mensagens`), nenhuma conversa pela metade entrou no `.zip`.
-- **Contatos:**
-  - 229 membros do grupo de 230 (você fica de fora) e 155 cartões VCF;
-  - repetidos juntados, admins marcados;
-  - 79 membros sem número visível, contados no relatório.
-- **Regra de leitura:** nenhuma conversa não lida foi aberta, e a conversa aberta pela extensão foi fechada no fim.
+- **Seis conversas** exportadas sem abrir nenhuma, incluindo uma não lida, um contato com LID e dois nomes que só diferem no acento:
+  - a não lida continuou com 3 não lidas;
+  - nenhuma função que marca, envia ou apaga foi chamada;
+  - visualização única nunca foi baixada;
+  - 5 mídias da Ana saíram byte a byte, e 4 ficaram de fora com o motivo certo.
+- **Conversa de 5.200 mensagens:** 72 s, com 52 cargas de mensagens antigas (uma por pausa). Saíram todas, em ordem e com a data exata.
+- **Período de 8 dias:** 208 mensagens com 2 cargas, sem carregar a conversa inteira.
+- **Cancelamento no meio:** 1.210 mensagens (o fim da conversa, em ordem e sem buracos), marcadas como incompletas. A conversa seguinte não começou.
+- **Aba fechada no meio:** 610 mensagens, marcadas como incompletas.
+- **Contatos:** 229 membros do grupo de 230 (você fica de fora), 228 com número; o único sem número tem LID sem correspondência. Foram 233 cartões VCF, e nenhuma conversa foi aberta.
+- **Reserva:**
+  - sem o carregador interno, a conversa foi lida pela tela (e fechada no fim), e a não lida foi pulada;
+  - com os dados quebrados, a lista veio pela tela;
+  - sem nada para exportar, não houve download, e o painel explicou o motivo;
+  - o diagnóstico não trouxe nomes, números nem mensagens.
 
-Os tempos valem para a página falsa. No WhatsApp Web real, dependem de quanto histórico o WhatsApp entrega e da conexão. O ritmo Normal e o Calmo são mais lentos de propósito.
+Medidas pela **tela** (página falsa, ritmo Rápido):
+
+- **Conversa de 5.200 mensagens:** 149 s, com 13 cargas de mensagens antigas e 401 rolagens. Saíram todas, em ordem e com data.
+- **Período de 8 dias:** 208 mensagens, com 1 carga.
+- **Cancelamento:** 342 mensagens da conversa do meio. **Aba fechada:** 209 mensagens.
+- **Seletor quebrado** (`itens-da-lista`, `mensagens` e `datas-das-mensagens`): o aviso mostrou a parte, e nenhuma conversa pela metade virou `.zip`.
+- **Contatos:** 229 membros pelo "Ver todos", 79 sem número visível (contatos salvos), 155 cartões VCF.
+- **Não lidas:** nenhuma conversa não lida foi aberta, e a conversa aberta pela extensão foi fechada no fim.
+
+Os tempos valem para a página falsa. No WhatsApp Web real, dependem de quanto histórico o WhatsApp tem no computador e da conexão. O ritmo Normal e o Calmo são mais lentos de propósito.
 
 ## Roteiro manual (conta de teste)
 

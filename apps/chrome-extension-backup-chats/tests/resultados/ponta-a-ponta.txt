@@ -1,17 +1,15 @@
 $ npm run build && CHROME_PATH=<Chrome for Testing 153.0.8010.12> NODE_PATH=<playwright> node tests/e2e/run-e2e.cjs
-# 07/12/2026 · Linux · Node v22.23.5 · sem interface (headless) · página falsa servida em https://web.whatsapp.com/
+# 07/12/2026 · Linux · Node v22.23.5 · sem interface (headless) · página falsa só com a tela (?sem-dados-internos=1), em https://web.whatsapp.com/
 
-extensão <id> v1.0.0 · Chrome 153.0.8010.12
+extensão <id> v1.1.0 · Chrome 153.0.8010.12
 PASS  sem aba do WhatsApp: pede para abrir  — Abra o WhatsApp Web
 PASS  design system ANA: fundo Deep Space, Sora e Inter, assinatura  — {"bg":"rgb(5, 11, 17)","sora":true,"inter":true,"title":"Sora, Inter, sans-serif","sub":"A Nova Advocacia"}
 PASS  aviso de independência no rodapé
 PASS  WhatsApp sem login: pede o QR code  — Entre no WhatsApp Web
 PASS  lista com seletor quebrado de propósito: aviso "O WhatsApp Web mudou"  — 
     O WhatsApp Web mudou
-    Esta versão da extensão não reconhece mais uma parte da tela. Para não gerar um backup incompleto, a exportação fica desligada até a extensão ser atualizada.
-    Parte não reconhecida: itens-da-lista
-    Recarregar a aba
-  
+    Esta versão da extensão não reconhece mais a tela nem os dados do WhatsApp Web. Para não gerar um backup incompleto, a exportação fica desligada até a extensão ser atualizada. Use "Copiar diagnóstico" para mandar o que mudou.
+…
 PASS  aviso diz qual parte não foi reconhecida  — Parte não reconhecida: itens-da-lista
 PASS  com a interface mudada, o formulário de exportação fica escondido
 PASS  lista completa lida rolando a lista virtual (44 conversas)  — 44
@@ -29,9 +27,9 @@ PASS  todo campo e botão visível tem nome acessível  — []
 PASS  botão diz quantas conversas  — Exportar 5 conversas
 PASS  progresso aparece no painel
 PASS  aviso "mantenha esta aba aberta" na aba do WhatsApp
-PASS  exportação termina e o .zip é salvo pelo chrome.downloads  — {"bytes":61245,"downloadId":1,"error":"","filename":"backup-chats-2026-12-07_07-26.zip","state":"saved"}
+PASS  exportação termina e o .zip é salvo pelo chrome.downloads  — {"bytes":61347,"downloadId":1,"error":"","filename":"backup-chats-2026-12-07_12-13.zip","state":"saved"}
 PASS  painel mostra "Exportação concluída"  — Exportação concluída
-PASS  nome do arquivo  — backup-chats-2026-12-07_07-26.zip
+PASS  nome do arquivo  — backup-chats-2026-12-07_12-13.zip
 PASS  download concluído (chrome.downloads.search)  — {"state":"complete","mime":"application/zip"}
 PASS  uma pasta por conversa + relatório + LEIA-ME  — ["LEIA-ME.txt","conversas/+55 11 91234-5678/conversa.html","conversas/+55 11 91234-5678/conversa.json","conversas/+55 11 91234-5678/conversa.xlsx","conversas/Ana Souza/conversa.html","conversas/Ana Souza/conversa.json","conversas/Ana Souza/conversa.xlsx","…
 PASS  mídias salvas na pasta da conversa, byte a byte (2 imagens e 1 figurinha)  — {"media":["conversas/Ana Souza/midias/figurinha-0003.webp","conversas/Ana Souza/midias/imagem-0001.jpg","conversas/Ana Souza/midias/imagem-0002.png"],"sizes":[674,1663,1754],"expected":[674,1663,1754]}
@@ -59,12 +57,12 @@ PASS  grupo reconhecido  — group
 PASS  grupo: mídia sem nome herda o autor da sequência  — Ana Souza
 PASS  grupo: avisos do sistema entram
 PASS  grupo: autor de cada mensagem
-PASS  nomes que só diferem no acento: abriu o José certo  — {"id":"3EB00000000000001475","kind":"msg","timestamp":"2026-11-14T10:00:00+00:00","from_me":false,"author":"José Lima","type":"text","text":"Sou o José com acento"}
-PASS  com nomes repetidos, abriu o Carlos certo (o segundo)  — {"id":"3EB00000000000001473","kind":"msg","timestamp":"2026-11-16T10:00:00+00:00","from_me":false,"author":"Carlos","type":"text","text":"Sou o Carlos 2"}
+PASS  nomes que só diferem no acento: abriu o José certo  — {"id":"3EB00000000000001483","kind":"msg","timestamp":"2026-11-14T10:00:00+00:00","from_me":false,"author":"José Lima","type":"text","text":"Sou o José com acento"}
+PASS  com nomes repetidos, abriu o Carlos certo (o segundo)  — {"id":"3EB00000000000001481","kind":"msg","timestamp":"2026-11-16T10:00:00+00:00","from_me":false,"author":"Carlos","type":"text","text":"Sou o Carlos 2"}
 PASS  relatório: situação, conversas e mídias não salvas  — Backup de Chats para WA: relatório da exportação
 
-Exportado em: 07/12/2026, 07:26
-Terminado em: 07/12/2026, 07:26
+Exportado em: 07/12/2026, 12:13
+Terminado em: 07/12/2026, 12:14
 Situação: concluída
 Formatos: HTML, XLSX, JSON
 Mídias: incluídas
@@ -77,27 +75,27 @@ PASS  conversa com 5.200 mensagens exportada  — done
 PASS  todas as 5.200 mensagens, sem repetir  — 5200
 PASS  em ordem (1 → 5.200)
 PASS  todas com data
-PASS  leitura subiu até o início da conversa, em ritmo de pausas  — {"unrendered":0,"olderLoads":13,"stop":"top","scrolls":401,"segundos":148}
+PASS  leitura subiu até o início da conversa, em ritmo de pausas  — {"unrendered":0,"olderLoads":13,"stop":"top","scrolls":401,"segundos":149}
 PASS  nenhuma mensagem ficou sem desenhar  — 0
 PASS  período: só mensagens entre as datas (8 dias × 26)  — {"n":208,"days":8}
 PASS  período: a leitura para no início do período, sem ler a conversa inteira  — {"unrendered":0,"olderLoads":1,"stop":"period","scrolls":19}
 PASS  período: nada lido ficou sem desenhar (as acima do período não contam)  — 0
 PASS  cancelar: para de forma limpa  — cancelled
 PASS  cancelar: painel avisa que o que foi lido está salvo  — Exportação cancelada: o que foi lido está salvo
-PASS  cancelar: entrega a conversa do meio, marcada como incompleta  — 356
+PASS  cancelar: entrega a conversa do meio, marcada como incompleta  — 342
 PASS  cancelar: conversa que ainda não tinha começado fica de fora
 PASS  cancelar: a conversa seguinte aparece como "não lida (a exportação parou antes)"
 PASS  cancelar: relatório explica
 PASS  aba fechada: o .zip sai com o que já foi lido  — {"end":"tab-closed","out":"saved"}
-PASS  aba fechada: conversa marcada como incompleta  — 223
+PASS  aba fechada: conversa marcada como incompleta  — 209
 PASS  aba fechada: painel explica  — A aba do WhatsApp Web foi fechada: o que foi lido está salvo
 PASS  mensagens com seletor quebrado: a exportação para com "interface mudou"  — {"end":"interface-changed","part":"mensagens"}
-PASS  painel mostra o aviso claro  — Uma parte da tela não foi reconhecida (mensagens). As conversas completas até ali estão no .zip; nenhuma conversa pela metade foi exportada como se estivesse completa. Atualize a extensão e tente de novo.
-PASS  nenhuma conversa pela metade foi exportada  — ["relatorio.txt","relatorio.json","LEIA-ME.txt"]
+PASS  painel mostra o aviso claro  — Uma parte da tela não foi reconhecida (mensagens). Nenhuma conversa pela metade foi exportada como se estivesse completa, e nenhum arquivo foi baixado. Atualize a extensão e tente de novo; "Copiar diagnóstico" ajuda a corrigir.
+PASS  nenhuma conversa pela metade foi exportada (sem .zip)  — {"empty":true,"output":null}
 PASS  datas sumiram da tela: para cedo com "interface mudou"  — {"end":"interface-changed","part":"datas-das-mensagens"}
-PASS  datas: painel mostra o aviso com a parte  — Uma parte da tela não foi reconhecida (datas-das-mensagens). As conversas completas até ali estão no .zip; nenhuma conversa pela metade foi exportada como se estivesse completa. Atualize a extensão e tente de novo.
-PASS  relatório registra a parte não reconhecida
-PASS  datas: a conversa lida pela metade não entra no .zip  — ["relatorio.txt","relatorio.json","LEIA-ME.txt"]
+PASS  datas: painel mostra o aviso com a parte  — Uma parte da tela não foi reconhecida (datas-das-mensagens). Nenhuma conversa pela metade foi exportada como se estivesse completa, e nenhum arquivo foi baixado. Atualize a extensão e tente de novo; "Copiar diagnóstico" ajuda a corrigir.
+PASS  o detalhe técnico fica com a conversa (vai para o diagnóstico)  — {"contacts":0,"detail":"datas-das-mensagens","index":0,"mediaMissing":0,"mediaSaved":0,"messages":0,"reason":"interface-changed","source":"dom","status":"error","title":"Arquivo Morto"}
+PASS  datas: a conversa lida pela metade não vira .zip  — {"empty":true,"output":null}
 PASS  primeira exportação de contatos: aviso de uso responsável (LGPD)
 PASS  aviso: só continua depois de marcar "Entendi"
 PASS  contatos exportados  — done

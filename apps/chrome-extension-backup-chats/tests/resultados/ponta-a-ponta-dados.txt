@@ -1,0 +1,93 @@
+$ npm run build && CHROME_PATH=<Chrome for Testing 153.0.8010.12> NODE_PATH=<playwright> node tests/e2e/run-e2e-dados.cjs
+# 07/12/2026 · Linux · Node v22.23.5 · sem interface (headless) · página falsa com os dados internos ligados, em https://web.whatsapp.com/
+
+extensão <id> v1.1.0 · Chrome 153.0.8010.12
+PASS  lista pelos dados internos: 44 conversas + 1 arquivada  — 45
+PASS  painel diz que lê pelos dados do WhatsApp Web, sem abrir as conversas  — Lendo pelos dados do WhatsApp Web: as conversas não são abertas e nada é marcado como lido.
+PASS  conversa fixada primeiro, arquivada no fim  — ["Família Silva","Arquivada Antiga"]
+PASS  selo "arquivada"
+PASS  não lida: selo e caixa liberada (é lida sem abrir)
+PASS  nota explica que a não lida continua não lida  — 1 conversa tem mensagens não lidas. Ela é lida sem ser aberta e continua não lida.
+PASS  selecionar todas inclui a não lida e a arquivada  — 45 de 45
+PASS  listar não abriu nenhuma conversa  — []
+      (lista em 0.5 s, com a abertura das abas)
+PASS  botão diz quantas conversas  — Exportar 6 conversas
+PASS  exportação termina e o .zip é salvo  — {"end":"done","out":{"bytes":78853,"downloadId":1,"error":"","filename":"backup-chats-2026-12-07_12-10.zip","state":"saved"}}
+PASS  todas lidas pelos dados internos  — [["Família Silva","done","store","",null],["Grupo Não Lido","done","store","",null],["Ana Souza","done","store","",null],["+55 11 91234-5678","done","store","",null],["Carlos","done","store","",null],["José Lima","done","store","",null]]
+PASS  nenhuma conversa foi aberta na tela  — []
+PASS  a não lida continua não lida (3)  — {"Grupo Não Lido":3}
+PASS  nenhuma função que marca, envia ou apaga foi chamada  — []
+PASS  mídias baixadas com as opções do próprio WhatsApp Web  — ["image","image","image","ptt","image","document"]
+PASS  visualização única nunca é baixada
+PASS  uma pasta por conversa (6) + relatório + LEIA-ME  — ["conversas/Família Silva/conversa.html","conversas/Família Silva/conversa.json","conversas/Família Silva/conversa.xlsx","conversas/Grupo Não Lido/conversa.html","conversas/Grupo Não Lido/conversa.json","conversas/Grupo Não Lido/conversa.xlsx","conversas/A…
+PASS  todas as mensagens da Ana (17 + 1 aviso)  — 18
+PASS  telefone da conversa  — {"title":"Ana Souza","kind":"individual","phone":"5511987654321"}
+PASS  data e hora exatas (com segundos)  — 2026-11-28T09:00:00+00:00
+PASS  ordem cronológica
+PASS  enviadas por você  — 4
+PASS  emoji, texto longo completo e texto com HTML
+PASS  resposta: autor e texto citado  — {"id":"true_5511987654321@c.us_3EB00000000000000006","kind":"msg","timestamp":"2026-12-04T10:05:00+00:00","from_me":true,"author":null,"type":"text","text":"Recebido, obrigado.","quoted_text":"Ana Souza\nSegue o contrato."}
+PASS  mensagem apagada
+PASS  5 mídias salvas byte a byte (2 imagens, figurinha, áudio, PDF)  — {"sizes":[674,1663,1754,2077,3210],"expected":[674,1663,1754,2077,3210]}
+PASS  nome das mídias começa pela data da mensagem  — ["midias/2026-12-04_10-01-00-documento-0005.pdf","midias/2026-12-06_18-30-00-imagem-0004.jpg","midias/2026-12-06_18-31-00-imagem-0003.png","midias/2026-12-06_18-32-00-figurinha-0002.webp","midias/2026-12-06_18-33-00-voz-0001.ogg"]
+PASS  vídeo grande demais fica de fora, com o motivo
+PASS  mídias expiradas (2) registradas, sem travar
+PASS  visualização única registrada
+PASS  documento com o nome original
+PASS  HTML aponta as mídias por caminho local e explica as que faltam
+PASS  HTML sem scripts
+PASS  XLSX com uma linha por mensagem
+PASS  contato não salvo: telefone e 6 mensagens  — {"phone":"5511912345678","n":6}
+PASS  grupo: avisos do sistema em texto  — ["Ana Souza criou o grupo \"Família Silva\"","Bruno Lima entrou usando o link de convite deste grupo"]
+PASS  grupo: autor não salvo pelo nome de perfil e número  — {"id":"false_120363000000000001@g.us_3EB0000000000000001B","kind":"msg","timestamp":"2026-12-02T07:03:00+00:00","from_me":false,"author":"Zé","type":"text","text":"Oi gente","author_phone":"5521999990000"}
+PASS  grupo: foto salva com o autor certo  — {"id":"false_120363000000000001@g.us_3EB0000000000000001A","kind":"msg","timestamp":"2026-12-02T07:02:00+00:00","from_me":false,"author":"Ana Souza","type":"image","text":"","author_phone":"5511987654321","media":{"status":"saved","file":"midias/2026-12-02…
+PASS  não lida exportada sem abrir (15 mensagens)  — 15
+PASS  contato com identificador privado (LID): número pela correspondência local  — {"phone":"5531900002222","text":"Sou o Carlos 2"}
+PASS  nomes que só diferem no acento: o José certo
+PASS  relatório diz como foi lido  — Leitura: pelos dados do WhatsApp Web, sem abrir as conversas
+PASS  painel: "Exportação concluída"
+PASS  período: só as mensagens entre as datas (8 dias × 26)  — {"n":208,"days":8}
+PASS  período: para no início do período, sem carregar a conversa inteira  — {"unrendered":0,"olderLoads":2,"stop":"period","scrolls":0}
+PASS  período: poucas cargas pedidas ao WhatsApp  — 2
+PASS  conversa com 5.200 mensagens exportada  — done
+PASS  todas as 5.200 mensagens, sem repetir  — 5200
+PASS  em ordem (1 → 5.200)
+PASS  todas com data exata
+PASS  subiu até o início, uma carga por pausa  — {"unrendered":0,"olderLoads":52,"stop":"top","scrolls":0,"cargas":52,"segundos":72}
+PASS  nenhuma conversa aberta na tela
+PASS  cancelar: para de forma limpa  — cancelled
+PASS  cancelar: entrega o que já foi lido, marcado como incompleto  — 1210
+PASS  cancelar: o parcial é o fim da conversa, em ordem e sem buracos
+PASS  cancelar: a conversa seguinte não começou
+PASS  aba fechada: o .zip sai com o que já foi lido  — {"end":"tab-closed","out":"saved"}
+PASS  aba fechada: conversa marcada como incompleta  — 610
+PASS  aviso de uso responsável (LGPD) antes da primeira exportação de contatos
+PASS  contatos exportados pelos dados internos  — [["Família Silva","done","store",null],["Grupo Não Lido","done","store",null],["Ana Souza","done","store",null],["+55 11 91234-5678","done","store",null],["Condomínio Jardim","done","store",null],["Carlos","done","store",null]]
+PASS  número repetido vira um contato só, com as três origens  — {"name":"Ana Souza","phone":"+5511987654321","source_kind":"both","sources":[{"chat":"Família Silva","kind":"group","role":"admin"},{"chat":"Ana Souza","kind":"individual","role":null},{"chat":"Condomínio Jardim","kind":"group","role":"member"}]}
+PASS  função no grupo (admin)
+PASS  contato não salvo e contato com LID, com número
+PASS  membro não salvo: nome de perfil  — {"name":"Zé","phone":"+5521999990000","source_kind":"group","sources":[{"chat":"Família Silva","kind":"group","role":"member"}]}
+PASS  grupo de 230 membros inteiro (229 sem você), sem abrir "Ver todos"  — 229
+PASS  membros salvos também saem com número (a tela não mostra)  — 228
+PASS  você não entra na lista
+PASS  VCF com um cartão por número  — {"cards":233,"withPhone":233}
+PASS  contatos: nenhuma conversa aberta e nada marcado  — {"opened":[],"forbidden":[]}
+PASS  sem o carregador: a conversa vai pela tela  — {"contacts":0,"detail":"dados-internos:sem-carregador","index":1,"mediaMissing":5,"mediaSaved":3,"messages":16,"reason":"","source":"dom","status":"done","title":"Ana Souza"}
+PASS  pela tela, a não lida fica de fora (abrir marcaria como lida)  — {"contacts":0,"detail":"dados-internos:sem-carregador","index":0,"mediaMissing":0,"mediaSaved":0,"messages":0,"reason":"unread","source":"store","status":"skipped","title":"Grupo Não Lido"}
+PASS  conversa completa pela tela (16 + 1 aviso)  — 17
+PASS  relatório traz o detalhe técnico
+PASS  só a conversa lida pela tela foi aberta, e fechada no fim  — ["Ana Souza"]
+PASS  dados quebrados: lista pela tela (44, sem a arquivada)  — 44
+PASS  painel avisa que lê pela tela (modo de reserva)  — Lendo pela tela (modo de reserva): cada conversa é aberta durante a exportação.
+PASS  pela tela, a não lida volta a ficar bloqueada
+PASS  nada exportado: termina sem .zip  — {"empty":true,"output":null}
+PASS  nenhum download foi feito  — {"before":7,"after":7}
+PASS  painel explica: "Nenhuma conversa foi exportada"  — Nenhuma conversa foi exportada
+PASS  motivo da conversa na lista  — Grupo Não Lidopulada: tem mensagens não lidas
+PASS  botão "Copiar diagnóstico" aparece
+PASS  diagnóstico: versões, fonte e partes encontradas  — {"list":{"source":"store","chats":45,"unread":1,"archived":1,"groups":3},"bridge":"1.1.0"}
+PASS  diagnóstico sem nomes, números ou mensagens  — []
+PASS  copiar: confirma ou explica como copiar à mão  — Diagnóstico copiado.
+PASS  sem erros de console no painel  — []
+
+86/86 verificações passaram

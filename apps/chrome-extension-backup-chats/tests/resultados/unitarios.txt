@@ -1,72 +1,10 @@
 $ npm test
 
- RUN  v5.1.2 /home/user/processa-ai/apps/chrome-extension-backup-chats
+ RUN  v5.1.2 <pasta da extensão>
 
- ✓ tests/unit/timeline.test.ts > linha do tempo > ordena pela posição na conversa, não pela ordem de leitura 3ms
- ✓ tests/unit/timeline.test.ts > linha do tempo > mensagem sem data-pre-plain-text pega o dia do separador acima e a hora do balão 1ms
- ✓ tests/unit/timeline.test.ts > linha do tempo > separador relativo lido antes da meia-noite mantém o dia em que foi lido 0ms
- ✓ tests/unit/timeline.test.ts > linha do tempo > data-pre-plain-text vale mais que o separador e dá o autor 0ms
- ✓ tests/unit/timeline.test.ts > linha do tempo > datas em inglês (mês/dia) pelo idioma da página 0ms
- ✓ tests/unit/timeline.test.ts > linha do tempo > sem separador nem data: conta como sem data e mantém a hora exibida 0ms
- ✓ tests/unit/timeline.test.ts > linha do tempo > período: só o que está entre as datas (dias inteiros, horário local) 1ms
- ✓ tests/unit/timeline.test.ts > linha do tempo > avisos do sistema ficam na linha do tempo, separadores não 1ms
- ✓ tests/unit/timeline.test.ts > linha do tempo > reachedBefore: a leitura já passou do início do período? 1ms
- ✓ tests/unit/timeline.test.ts > autor das mensagens sem nome na tela > em grupo herda o autor da mensagem anterior da mesma sequência 0ms
- ✓ tests/unit/timeline.test.ts > autor das mensagens sem nome na tela > em conversa individual é o nome da conversa 0ms
- ✓ tests/unit/formats.test.ts > HTML da conversa > escapa todo texto vindo da conversa 1ms
- ✓ tests/unit/formats.test.ts > HTML da conversa > proíbe scripts pela política de segurança do arquivo 0ms
- ✓ tests/unit/formats.test.ts > HTML da conversa > aponta as mídias por caminho local relativo, com caracteres especiais codificados 0ms
- ✓ tests/unit/formats.test.ts > HTML da conversa > mídia que não veio aparece com o motivo 0ms
- ✓ tests/unit/formats.test.ts > HTML da conversa > mensagem apagada, aviso do sistema, separador de dia e aviso de incompleta 0ms
- ✓ tests/unit/formats.test.ts > HTML da conversa > autor colorido só em grupo e só em mensagens recebidas 0ms
- ✓ tests/unit/formats.test.ts > HTML da conversa > helpers 0ms
- ✓ tests/unit/formats.test.ts > JSON da conversa > é JSON válido, com datas ISO e mídia 2ms
- ✓ tests/unit/formats.test.ts > JSON da conversa > conversa vazia continua válida 0ms
- ✓ tests/unit/formats.test.ts > JSON da conversa > conversa grande sai em vários pedaços 9ms
- ✓ tests/unit/formats.test.ts > XLSX da conversa (SheetJS) > cabeçalho, linhas e texto que parece fórmula continua texto 22ms
- ✓ tests/unit/formats.test.ts > XLSX da conversa (SheetJS) > corta texto acima do limite do Excel e avisa 6ms
- ✓ tests/unit/formats.test.ts > contatos em XLSX, CSV e JSON > XLSX com uma linha por telefone 7ms
- ✓ tests/unit/formats.test.ts > contatos em XLSX, CSV e JSON > CSV com BOM, aspas e proteção contra fórmula 0ms
- ✓ tests/unit/formats.test.ts > contatos em XLSX, CSV e JSON > csvSafe só mexe no que pode virar fórmula 0ms
- ✓ tests/unit/formats.test.ts > contatos em XLSX, CSV e JSON > JSON de contatos 0ms
- ✓ tests/unit/formats.test.ts > nomes de arquivo > sem caracteres proibidos, sem sair da pasta, sem nomes reservados 0ms
- ✓ tests/unit/formats.test.ts > nomes de arquivo > nomes repetidos ganham número 0ms
- ✓ tests/unit/formats.test.ts > nomes de arquivo > extensão pelo tipo e nome do .zip 2ms
- ✓ tests/unit/parse.test.ts > data-pre-plain-text > separa hora, data e autor 2ms
- ✓ tests/unit/parse.test.ts > data-pre-plain-text > autor com dois-pontos no nome 0ms
- ✓ tests/unit/parse.test.ts > data-pre-plain-text > rejeita texto sem o formato 0ms
- ✓ tests/unit/parse.test.ts > hora > 24 h e 12 h 1ms
- ✓ tests/unit/parse.test.ts > hora > rejeita o que não é hora 0ms
- ✓ tests/unit/parse.test.ts > datas > dia/mês e mês/dia 1ms
- ✓ tests/unit/parse.test.ts > datas > rejeita datas impossíveis 0ms
- ✓ tests/unit/parse.test.ts > datas > descobre a ordem pelas amostras e, sem amostra decisiva, pelo idioma 0ms
- ✓ tests/unit/parse.test.ts > datas > separadores de dia: hoje, ontem, dia da semana, numérica e por extenso 1ms
- ✓ tests/unit/parse.test.ts > datas > limites do período em horário local 0ms
- ✓ tests/unit/parse.test.ts > datas > ISO local com fuso 0ms
- ✓ tests/unit/parse.test.ts > telefones > reconhece e normaliza números exibidos 0ms
- ✓ tests/unit/parse.test.ts > telefones > não confunde nomes, horas e números curtos 0ms
- ✓ tests/unit/contacts-vcf.test.ts > junção de contatos repetidos > o mesmo telefone vira um contato só, com todas as origens 2ms
- ✓ tests/unit/contacts-vcf.test.ts > junção de contatos repetidos > prefere o nome salvo (da conversa individual) ao nome do perfil 0ms
- ✓ tests/unit/contacts-vcf.test.ts > junção de contatos repetidos > admin em qualquer leitura do mesmo grupo prevalece 0ms
- ✓ tests/unit/contacts-vcf.test.ts > junção de contatos repetidos > sem telefone, nomes iguais em grupos diferentes não são juntados 0ms
- ✓ tests/unit/contacts-vcf.test.ts > junção de contatos repetidos > linha vazia (sem nome e sem telefone) é descartada 0ms
- ✓ tests/unit/contacts-vcf.test.ts > vCard 3.0 > estrutura, versão 3.0 e quebras CRLF 0ms
- ✓ tests/unit/contacts-vcf.test.ts > vCard 3.0 > escapa vírgula, ponto e vírgula, barra invertida e quebra de linha 0ms
- ✓ tests/unit/contacts-vcf.test.ts > vCard 3.0 > sem nome, usa o telefone como nome 0ms
- ✓ tests/unit/contacts-vcf.test.ts > vCard 3.0 > origem e função na nota 0ms
- ✓ tests/unit/contacts-vcf.test.ts > vCard 3.0 > dobra linhas longas em 75 octetos sem partir caracteres UTF-8 0ms
- ✓ tests/unit/zip-job.test.ts > ZipWriter (fflate em fluxo) > monta um .zip válido com nomes acentuados, texto e binário 885ms
- ✓ tests/unit/zip-job.test.ts > ZipWriter (fflate em fluxo) > marca os nomes como UTF-8 no cabeçalho do .zip (bit 11) 1ms
- ✓ tests/unit/zip-job.test.ts > ZipWriter (fflate em fluxo) > recusa caminhos perigosos, repetidos e dois arquivos abertos ao mesmo tempo 1ms
- ✓ tests/unit/zip-job.test.ts > ExportJob: conversas > uma pasta por conversa, mídias juntas, relatório e LEIA-ME 42ms
- ✓ tests/unit/zip-job.test.ts > ExportJob: conversas > cancelar no meio entrega o que já foi lido e marca a conversa como incompleta 14ms
- ✓ tests/unit/zip-job.test.ts > ExportJob: conversas > aba fechada antes de qualquer mensagem: a conversa do meio vira erro e o resto fica pendente 2ms
- ✓ tests/unit/zip-job.test.ts > ExportJob: conversas > interface mudou: para, entrega o que estava completo e registra a parte não reconhecida 11ms
- ✓ tests/unit/zip-job.test.ts > ExportJob: conversas > só os formatos escolhidos e pedaço de mídia fora de ordem descartado 9ms
- ✓ tests/unit/zip-job.test.ts > ExportJob: contatos > junta repetidos entre conversas e grava os quatro formatos 7ms
 
- Test Files  5 passed (5)
-      Tests  62 passed (62)
-   Start at  07:09:24
-   Duration  1.13s (tests 83%, import 12%, transform 3%, worker 1%)
+ Test Files  6 passed (6)
+      Tests  76 passed (76)
+   Start at  12:19:30
+   Duration  1.15s (tests 83%, import 13%, transform 2%, worker 2%)
 
