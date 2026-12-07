@@ -42,6 +42,8 @@ export interface ReportData {
   contactsTotal?: number;
   contactsWithoutPhone?: number;
   vcfSkipped?: number;
+  /** O .zip chegou perto do limite (4 GiB ou 65 mil arquivos): mídias seguintes ficaram de fora. */
+  zipLimit?: boolean;
 }
 
 const T = {
@@ -78,6 +80,8 @@ const T = {
       cancelled: 'leitura cancelada no meio',
       'tab-closed': 'a aba foi fechada no meio da leitura',
       hidden: 'a aba ficou escondida por tempo demais',
+      stuck: 'o WhatsApp Web não terminou de carregar mensagens antigas; a parte lida foi salva',
+      limit: 'a leitura parou no limite de segurança de rolagens; a parte lida foi salva',
       error: 'erro inesperado',
     } as Record<string, string>,
     messages: 'mensagens',
@@ -89,7 +93,9 @@ const T = {
     undated: 'mensagens sem data (a tela não mostrou o dia)',
     outOfRange: 'mensagens fora do período (não exportadas)',
     unrendered: 'mensagens que a tela nunca desenhou (não exportadas)',
-    stop: { top: 'a leitura chegou ao início da conversa', period: 'a leitura chegou ao início do período', limit: 'a leitura parou no limite de segurança de rolagens', cancelled: 'a leitura foi interrompida', '': '' } as Record<string, string>,
+    stop: { top: 'a leitura chegou ao início da conversa', period: 'a leitura chegou ao início do período', limit: 'a leitura parou no limite de segurança de rolagens', stuck: 'o carregamento de mensagens antigas não terminou', cancelled: 'a leitura foi interrompida', '': '' } as Record<string, string>,
+    mediaKept: 'mídias salvas antes da interrupção, sem a conversa, em',
+    zipLimit: 'O .zip chegou perto do limite do formato (4 GB ou 65 mil arquivos): as mídias seguintes ficaram de fora. Exporte menos conversas por vez.',
     olderLoads: 'carregamentos de mensagens antigas',
     contacts: 'contatos lidos',
     contactsTotal: 'Contatos exportados (repetidos juntados)',
@@ -131,6 +137,8 @@ const T = {
       cancelled: 'reading cancelled midway',
       'tab-closed': 'the tab was closed midway',
       hidden: 'the tab stayed hidden for too long',
+      stuck: 'WhatsApp Web did not finish loading older messages; the part read was saved',
+      limit: 'reading stopped at the scroll safety limit; the part read was saved',
       error: 'unexpected error',
     } as Record<string, string>,
     messages: 'messages',
@@ -142,7 +150,9 @@ const T = {
     undated: 'messages without a date (the screen did not show the day)',
     outOfRange: 'messages outside the period (not exported)',
     unrendered: 'messages the screen never drew (not exported)',
-    stop: { top: 'reading reached the start of the chat', period: 'reading reached the start of the period', limit: 'reading stopped at the scroll safety limit', cancelled: 'reading was interrupted', '': '' } as Record<string, string>,
+    stop: { top: 'reading reached the start of the chat', period: 'reading reached the start of the period', limit: 'reading stopped at the scroll safety limit', stuck: 'loading older messages did not finish', cancelled: 'reading was interrupted', '': '' } as Record<string, string>,
+    mediaKept: 'media saved before the interruption, without the chat, in',
+    zipLimit: 'The .zip got close to the format limit (4 GB or 65 thousand files): later media were left out. Export fewer chats at a time.',
     olderLoads: 'loads of older messages',
     contacts: 'contacts read',
     contactsTotal: 'Contacts exported (duplicates merged)',
@@ -180,6 +190,7 @@ export function renderReportText(r: ReportData): string {
 
   const count = (s: ChatStatus) => r.chats.filter((c) => c.status === s).length;
   lines.push(`${t.chats}: ${r.chats.length} ${t.selected} · ${count('done')} ${t.statusText.done} · ${count('partial')} ${t.statusText.partial} · ${count('skipped')} ${t.statusText.skipped} · ${count('error')} ${t.statusText.error} · ${count('pending')} ${t.statusText.pending}`);
+  if (r.zipLimit) lines.push(t.zipLimit);
   if (r.request.kind === 'contacts' && r.contactsTotal !== undefined) {
     lines.push(`${t.contactsTotal}: ${r.contactsTotal}`);
     if (r.contactsWithoutPhone) lines.push(`  ${r.contactsWithoutPhone} ${t.withoutPhone}`);
@@ -190,6 +201,9 @@ export function renderReportText(r: ReportData): string {
   for (const c of r.chats) {
     const reason = c.reason ? `: ${reasonText(c.reason, locale)}` : '';
     lines.push(`${c.index + 1}. ${c.title} (${t.statusText[c.status]}${reason})`);
+    if ((c.status === 'error' || c.status === 'skipped') && c.mediaSaved && c.folder) {
+      lines.push(`   ${c.mediaSaved} ${t.mediaKept} ${L.folderChats}/${c.folder}/`);
+    }
     if (c.status === 'done' || c.status === 'partial') {
       if (r.request.kind === 'chats') {
         const range = c.first && c.last ? ` (${t.from} ${when(c.first)} ${t.to} ${when(c.last)})` : '';

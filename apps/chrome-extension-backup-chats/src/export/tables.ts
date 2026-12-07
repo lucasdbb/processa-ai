@@ -93,9 +93,12 @@ export function csvSafe(value: string): string {
   return s;
 }
 
+/**
+ * Toda célula vai entre aspas: o Excel em português separa CSV por ";" e, sem
+ * aspas, um nome como "x;=1+1" viraria duas células, a segunda uma fórmula.
+ */
 function csvCell(value: string): string {
-  const s = csvSafe(value);
-  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  return `"${csvSafe(value).replace(/"/g, '""')}"`;
 }
 
 export function toCsv(rows: string[][]): string {

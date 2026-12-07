@@ -30,6 +30,23 @@ async function ensureOffscreen(): Promise<void> {
   }
 }
 
+async function offscreenAlive(): Promise<boolean> {
+  const url = chrome.runtime.getURL(OFFSCREEN_URL);
+  const found = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT], documentUrls: [url] }).catch(() => []);
+  return found.length > 0;
+}
+
+/**
+ * Trabalho "em andamento" sem documento offscreen (ele travou ou foi fechado): marca
+ * como falho, para a extensão não ficar ocupada para sempre.
+ */
+async function reapOrphan(job: JobSnapshot | null): Promise<JobSnapshot | null> {
+  if (!isActive(job) || (await offscreenAlive())) return job;
+  const failed: JobSnapshot = { ...job!, state: 'failed', error: 'offscreen-gone', current: null };
+  await saveJob(failed);
+  return failed;
+}
+
 async function closeOffscreen(): Promise<void> {
   try {
     await chrome.offscreen.closeDocument();
@@ -61,7 +78,7 @@ function validRequest(r: ExportRequest): boolean {
 }
 
 async function startJob(tabId: number, request: ExportRequest): Promise<{ ok: boolean; error?: string; jobId?: string }> {
-  if (isActive(await getJob())) return { ok: false, error: 'busy' };
+  if (isActive(await reapOrphan(await getJob()))) return { ok: false, error: 'busy' };
   if (!validRequest(request)) return { ok: false, error: 'invalid' };
   const tab = await chrome.tabs.get(tabId).catch(() => null);
   if (!tab || !tab.url || !tab.url.startsWith(WA_ORIGIN)) return { ok: false, error: 'no-tab' };
@@ -78,7 +95,10 @@ async function startJob(tabId: number, request: ExportRequest): Promise<{ ok: bo
   });
   const run = await chrome.tabs.sendMessage(tabId, { type: 'cs-run', jobId, request } satisfies TabMsg).catch(() => null);
   if (!run || !run.ok) {
-    await chrome.runtime.sendMessage({ type: 'off-abort', jobId, reason: 'error', detail: 'content-script' } satisfies RuntimeMsg).catch(() => {});
+    // não começou: descarta sem gerar .zip
+    await chrome.runtime.sendMessage({ type: 'off-discard', jobId } satisfies RuntimeMsg).catch(() => {});
+    await saveJob(null);
+    await closeOffscreen();
     return { ok: false, error: 'content-script' };
   }
   return { ok: true, jobId };
@@ -90,7 +110,7 @@ async function cancelJob(): Promise<void> {
   await chrome.tabs.sendMessage(job!.tabId, { type: 'cs-cancel', jobId: job!.id } satisfies TabMsg).catch(() => null);
   // se o content script não responder (aba travada), o offscreen fecha sozinho
   setTimeout(async () => {
-    const still = await getJob();
+    const still = await reapOrphan(await getJob());
     if (still && still.id === job!.id && isActive(still)) {
       chrome.runtime.sendMessage({ type: 'off-abort', jobId: job!.id, reason: 'cancelled', detail: '' } satisfies RuntimeMsg).catch(() => {});
     }
@@ -130,7 +150,7 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMsg, sender, sendResponse) => 
       cancelJob().then(() => sendResponse({ ok: true }));
       return true;
     case 'clear-job':
-      getJob().then(async (job) => {
+      getJob().then(reapOrphan).then(async (job) => {
         if (!isActive(job)) await saveJob(null);
         sendResponse({ ok: true });
       });
@@ -154,8 +174,9 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMsg, sender, sendResponse) => 
       getJob().then(async (job) => {
         if (job && job.id === msg.jobId) {
           await saveJob({ ...(msg.snapshot || job), state: 'failed', error: msg.error });
+          // só fecha o offscreen se ele for deste trabalho
+          await closeOffscreen();
         }
-        await closeOffscreen();
         sendResponse({ ok: true });
       });
       return true;

@@ -65,7 +65,8 @@ export function buildTimeline(items: RawItem[], opts: TimelineOptions): Timeline
   let undated = 0;
   for (const item of sorted) {
     if (item.kind === 'divider') {
-      day = parseDivider(item.text, opts.now, order);
+      const abs = item.day ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(item.day) : null;
+      day = abs ? { y: Number(abs[1]), m: Number(abs[2]), d: Number(abs[3]) } : parseDivider(item.text, opts.now, order);
       continue;
     }
     let date: Date | null = null;

@@ -368,6 +368,7 @@ function chatDetail(c: ChatProgress, kind: JobSnapshot['kind']): string {
       return parts.join(' · ');
     }
     case 'partial':
+      if (c.reason === 'stuck' || c.reason === 'limit') return reasonText(c.reason);
       return kind === 'contacts' ? t('detailPartialContacts', [num(c.contacts)]) : t('detailPartial', [num(c.messages)]);
     case 'skipped':
     case 'error':

@@ -145,6 +145,13 @@ export function parseDivider(text: string, now: Date, order: DateOrder): YMD | n
   return null;
 }
 
+/** Só os separadores relativos ("Hoje", "Ontem", dia da semana), que dependem de quando foram lidos. */
+export function parseRelativeDivider(text: string, now: Date): YMD | null {
+  const t = fold(String(text || '').replace(/\u202f|\u00a0/g, ' '));
+  if (!TODAY.includes(t) && !YESTERDAY.includes(t) && !WEEKDAYS.some((names) => names.includes(t))) return null;
+  return parseDivider(text, now, 'dmy');
+}
+
 /** O texto parece um separador de dia? (para distinguir de avisos do sistema) */
 export function looksLikeDivider(text: string, now: Date): boolean {
   return parseDivider(text, now, 'dmy') !== null || parseDivider(text, now, 'mdy') !== null;

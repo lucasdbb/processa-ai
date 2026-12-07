@@ -172,7 +172,11 @@
   chat({ title: 'Carlos', kind: 'individual', phone: '+55 31 90000-1111', when: '10/11/2026', messages: [{ date: day(20, 10, 0), fromMe: false, text: 'Sou o Carlos 1' }] });
   chat({ title: 'Carlos', kind: 'individual', phone: '+55 31 90000-2222', when: '09/11/2026', messages: [{ date: day(21, 10, 0), fromMe: false, text: 'Sou o Carlos 2' }] });
 
-  // 8. conversas de preenchimento (a lista precisa rolar)
+  // 8. nomes que só diferem no acento (o adapter compara sem acento)
+  chat({ title: 'Jose Lima', kind: 'individual', phone: '+55 51 90000-3333', when: '08/11/2026', messages: [{ date: day(22, 10, 0), fromMe: false, text: 'Sou o Jose sem acento' }] });
+  chat({ title: 'José Lima', kind: 'individual', phone: '+55 51 90000-4444', when: '07/11/2026', messages: [{ date: day(23, 10, 0), fromMe: false, text: 'Sou o José com acento' }] });
+
+  // 9. conversas de preenchimento (a lista precisa rolar)
   for (let i = 1; i <= 34; i++) {
     chat({ title: `Contato ${String(i).padStart(2, '0')}`, kind: 'individual', phone: `+55 41 9${String(i).padStart(4, '0')}-0000`, when: '01/11/2026', messages: [{ date: day(30 + i, 10, 0), fromMe: false, text: `Olá do contato ${i}` }] });
   }

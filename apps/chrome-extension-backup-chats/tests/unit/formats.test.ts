@@ -129,10 +129,10 @@ describe('contatos em XLSX, CSV e JSON', () => {
   });
   it('CSV com BOM, aspas e proteção contra fórmula', () => {
     const csv = contactsCsv(contacts, L);
-    expect(csv.startsWith('\uFEFFNome,Telefone,')).toBe(true);
-    expect(csv).toContain('"\'=cmd|""/C calc""!A0",+5521999990000');
-    expect(csv).toContain('"Carlos, ""o chefe""",,Trabalho');
-    expect(csv).toContain('+5511987654321');
+    expect(csv.startsWith('\uFEFF"Nome","Telefone",')).toBe(true);
+    expect(csv).toContain('"\'=cmd|""/C calc""!A0","+5521999990000"');
+    expect(csv).toContain('"Carlos, ""o chefe""","","Trabalho"');
+    expect(csv).toContain('"+5511987654321"');
     expect(csv.endsWith('\r\n')).toBe(true);
   });
   it('csvSafe só mexe no que pode virar fórmula', () => {
@@ -141,7 +141,9 @@ describe('contatos em XLSX, CSV e JSON', () => {
     expect(csvSafe('-2+3+cmd')).toBe("'-2+3+cmd");
     expect(csvSafe('+55 11 98765-4321')).toBe('+55 11 98765-4321');
     expect(csvSafe('Ana')).toBe('Ana');
-    expect(toCsv([['a\nb', 'c']])).toBe('\uFEFF"a\nb",c\r\n');
+    expect(toCsv([['a\nb', 'c']])).toBe('\uFEFF"a\nb","c"\r\n');
+    // ponto e vírgula no nome não vira outra célula no Excel em português
+    expect(toCsv([['x;=1+1', 'a']])).toBe('\uFEFF"x;=1+1","a"\r\n');
   });
   it('JSON de contatos', () => {
     const data = JSON.parse(contactsJson(contacts, NOW));
@@ -163,6 +165,8 @@ describe('nomes de arquivo', () => {
     expect(safeName('   ')).toBe('conversa');
     expect(safeName('\u202aGrupo\u202c')).toBe('Grupo');
     expect(Array.from(safeName('😀'.repeat(100))).length).toBe(80);
+    // cortado no limite, não termina em ponto (o Windows tiraria e duas pastas se juntariam)
+    expect(safeName(`${'a'.repeat(79)}.b`)).toBe('a'.repeat(79));
   });
   it('nomes repetidos ganham número', () => {
     const u = new UniqueNames();

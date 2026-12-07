@@ -14,7 +14,7 @@ import { extensionFor } from '../export/names';
 import { buildTimeline, reachedBefore } from '../export/timeline';
 import { jitter, PACES, type Pace } from '../shared/pace';
 import { PORT_PREFIX, type ChatNotes, type CsToOff, type OffToCs } from '../shared/protocol';
-import { looksLikePhone, normalizePhone } from '../shared/parse';
+import { looksLikePhone, normalizePhone, parseRelativeDivider } from '../shared/parse';
 import type {
   ChatKind, ChatsRequest, ChatSummary, ContactsRequest, EndReason, ExportRequest, MessageType, RawContact, RawItem, RawMedia,
 } from '../shared/types';
@@ -45,7 +45,7 @@ export class Reader {
   jobId: string | null = null;
   private cancelled = false;
   private port: chrome.runtime.Port | null = null;
-  private acks = new Map<string, () => void>();
+  private acks = new Map<string, (ok: boolean) => void>();
   private pace: Pace = PACES.normal;
   private hiddenSince = 0;
 
@@ -75,52 +75,93 @@ export class Reader {
       const anyText = (A.q('chatList')!.textContent || '').trim();
       if (anyText) throw new A.InterfaceChanged('itens-da-lista');
     }
+    // nomes iguais (sem diferenciar acento e maiúscula, como em locateRow) ganham número
     const dup = new Map<string, number>();
+    const totals = new Map<string, number>();
+    for (const r of rows) totals.set(A.fold(r.title), (totals.get(A.fold(r.title)) || 0) + 1);
     return rows.map((r) => {
-      const n = dup.get(r.title) || 0;
-      dup.set(r.title, n + 1);
+      const f = A.fold(r.title);
+      const n = dup.get(f) || 0;
+      dup.set(f, n + 1);
       const kind: ChatKind = r.groupHint ? 'group' : looksLikePhone(r.title) ? 'individual' : 'unknown';
-      return { key: `${r.title}#${n}`, title: r.title, dupIndex: n, unread: r.unread, kind, lastActivity: r.time };
+      return {
+        key: `${r.title}#${n}`, title: r.title, dupIndex: n, dupTotal: totals.get(f) || 1, unread: r.unread, kind, lastActivity: r.time, offset: r.offset,
+      };
     });
   }
 
-  /** Acha a linha da conversa (rolando a lista, que só desenha o que está perto da tela). */
-  private async locateRow(chat: Pick<ChatSummary, 'title' | 'dupIndex'>): Promise<A.RowInfo | null> {
+  /**
+   * Acha a linha da conversa. Primeiro olha na posição em que ela estava quando a lista
+   * foi lida (rápido); se a lista mudou de ordem, rola do topo contando os nomes iguais.
+   */
+  private async locateRow(chat: Pick<ChatSummary, 'title' | 'dupIndex'> & { offset?: number; dupTotal?: number }, ignoreCancel = false): Promise<A.RowInfo | null> {
     const scroller = A.chatListScroller();
     if (!scroller) throw new A.InterfaceChanged('lista-de-conversas');
+    const wanted = A.fold(chat.title);
+    const stop = () => !ignoreCancel && this.cancelled;
+    const listStep = () => Math.max(120, Math.min(this.pace.step, 500));
+
+    // nome único na lista: basta achá-lo perto da posição da listagem (sem rolar do topo)
+    if (typeof chat.offset === 'number' && chat.dupTotal === 1) {
+      scroller.scrollTop = Math.max(0, chat.offset - Math.floor(scroller.clientHeight / 2));
+      await sleep(jitter(listStep()));
+      const hit = A.readRows().find((r) => A.fold(r.title) === wanted);
+      if (hit) return hit;
+    }
+
+    const offsets = new Map<number, number>();
     const found = (): A.RowInfo | null => {
-      const same = A.readRows().filter((r) => A.fold(r.title) === A.fold(chat.title));
-      return same.find((r) => {
+      const same = A.readRows().filter((r) => A.fold(r.title) === wanted).sort((a, b) => a.offset - b.offset);
+      for (const r of same) {
         const k = Math.round(r.offset / 8);
         if (!offsets.has(k)) offsets.set(k, offsets.size);
-        return offsets.get(k) === chat.dupIndex;
-      }) || null;
+        if (offsets.get(k) === chat.dupIndex) return r;
+      }
+      return null;
     };
-    const offsets = new Map<number, number>();
     scroller.scrollTop = 0;
-    await sleep(200);
-    for (let step = 0; step < 600; step++) {
+    await sleep(jitter(listStep()));
+    for (let step = 0; step < 4000 && !stop(); step++) {
       const row = found();
       if (row) return row;
       if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) return null;
       scroller.scrollTop += Math.max(120, Math.floor(scroller.clientHeight * 0.8));
-      await sleep(160);
+      await sleep(jitter(listStep()));
     }
     return null;
   }
 
   /** Abre a conversa. Recusa se ela tiver mensagens não lidas. */
-  private async openChat(chat: Pick<ChatSummary, 'title' | 'dupIndex'>): Promise<'ok' | 'unread' | 'not-found' | 'not-opened'> {
+  private async openChat(chat: Pick<ChatSummary, 'title' | 'dupIndex'> & { offset?: number; dupTotal?: number }): Promise<'ok' | 'unread' | 'not-found' | 'not-opened' | 'cancelled'> {
     const row = await this.locateRow(chat);
+    if (this.cancelled) return 'cancelled';
     if (!row) return 'not-found';
     row.el.scrollIntoView({ block: 'center' });
     await sleep(200);
     // confere de novo: pode ter chegado mensagem enquanto a lista rolava
     const fresh = A.readRows().find((r) => r.el === row.el) || row;
     if (fresh.unread) return 'unread';
-    if (A.fold(A.openChatTitle()) === A.fold(chat.title) && chat.dupIndex === 0) return 'ok';
-    A.clickLikeUser(row.el);
-    const ok = await waitFor(() => A.fold(A.openChatTitle()) === A.fold(chat.title), 8000);
+    if (this.cancelled) return 'cancelled';
+    // já é a conversa aberta (a linha está selecionada)
+    if (fresh.el.getAttribute('aria-selected') === 'true' && A.fold(A.openChatTitle()) === A.fold(chat.title)) return 'ok';
+    // marca da conversa anterior: o painel e a primeira mensagem; o título sozinho não
+    // basta (duas conversas podem ter o mesmo nome)
+    const beforeMain = A.q('main');
+    const firstId = () => {
+      const u = A.units().find((x) => x.node);
+      return u && u.node ? u.node.getAttribute('data-id') || '' : '';
+    };
+    const beforeFirst = firstId();
+    A.clickLikeUser(fresh.el);
+    const ok = await waitFor(() => {
+      if (A.fold(A.openChatTitle()) !== A.fold(chat.title)) return false;
+      if (!beforeMain) return true;
+      const mainNow = A.q('main');
+      if (mainNow !== beforeMain) return true;
+      const id = firstId();
+      if (id && id !== beforeFirst) return true;
+      return fresh.el.getAttribute('aria-selected') === 'true' && A.units().length > 0 && !beforeFirst;
+    }, 8000);
     return ok ? 'ok' : 'not-opened';
   }
 
@@ -175,10 +216,11 @@ export class Reader {
     const port = chrome.runtime.connect({ name: PORT_PREFIX + jobId });
     this.port = port;
     port.onMessage.addListener((msg: OffToCs) => {
-      if (msg.t === 'media-ok') this.acks.get(msg.file)?.();
+      if (msg.t === 'media-ok') this.acks.get(msg.file)?.(msg.ok !== false);
       if (msg.t === 'abort') this.cancelled = true;
     });
     port.onDisconnect.addListener(() => {
+      if (this.port !== port) return; // porta de uma exportação anterior
       this.port = null;
       this.cancelled = true;
     });
@@ -224,14 +266,18 @@ export class Reader {
   /** No fim, volta para a conversa que estava aberta (ou fecha a que a extensão abriu). */
   private async restore(initialTitle: string): Promise<void> {
     const now = A.openChatTitle();
-    if (initialTitle) {
-      if (A.fold(now) !== A.fold(initialTitle)) {
-        const row = await this.locateRow({ title: initialTitle, dupIndex: 0 });
-        if (row && !row.unread) A.clickLikeUser(row.el);
+    let reopened = false;
+    if (initialTitle && A.fold(now) === A.fold(initialTitle)) reopened = true;
+    else if (initialTitle) {
+      const row = await this.locateRow({ title: initialTitle, dupIndex: 0 }, true);
+      if (row && !row.unread) {
+        A.clickLikeUser(row.el);
+        reopened = Boolean(await waitFor(() => A.fold(A.openChatTitle()) === A.fold(initialTitle), 4000));
       }
-    } else if (now) {
-      // nenhuma conversa estava aberta: fecha a última, para mensagens novas nela não
-      // serem marcadas como lidas enquanto ninguém olha
+    }
+    if (!reopened && A.openChatTitle()) {
+      // fecha a conversa que a extensão abriu, para mensagens novas nela não serem
+      // marcadas como lidas enquanto ninguém olha
       const target = document.activeElement instanceof HTMLElement ? document.activeElement : document.body;
       target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
     }
@@ -249,8 +295,8 @@ export class Reader {
     if (!first) throw new A.InterfaceChanged('mensagens');
     // linhas com hora mas sem a marca de mensagem: diz isso, antes de procurar a rolagem
     if (A.rowsLookLikeMessages(A.units())) throw new A.InterfaceChanged('mensagens');
-    const box = A.messageScroller();
-    if (!box) throw new A.InterfaceChanged('rolagem');
+    const firstBox = A.messageScroller();
+    if (!firstBox) throw new A.InterfaceChanged('rolagem');
 
     const L = labelsFor(req.locale);
     const slugs = MEDIA_SLUG[req.locale];
@@ -286,7 +332,8 @@ export class Reader {
         const n = String(++mediaCount).padStart(4, '0');
         const file = `${L.folderMedia}/${slugs[type] || 'midia'}-${n}.${extensionFor(blob.type, type === 'sticker' ? 'webp' : type === 'image' ? 'jpg' : 'bin')}`;
         const ok = await this.sendMedia(index, file, blob);
-        return ok ? { status: 'saved', file, mime: blob.type, bytes: blob.size, name: ref.name || undefined } : { status: 'unavailable', reason: 'transfer-failed' };
+        // o offscreen confirma que a mídia entrou no .zip; sem confirmação, não conta como salva
+        return ok ? { status: 'saved', file, mime: blob.type, bytes: blob.size, name: ref.name || undefined } : { status: 'unavailable', reason: 'not-in-zip' };
       }
       // sem arquivo na tela ainda: a imagem pode estar baixando; tenta de novo nas próximas leituras
       const n = (tries.get(key) || 0) + 1;
@@ -324,7 +371,9 @@ export class Reader {
         if (sent.has(m.key) || this.cancelled) continue;
         const order = orders.get(m.key)!;
         if (m.info) {
-          batch.push({ key: m.key, order, kind: m.info.kind, fromMe: false, author: '', time: '', prePlain: '', text: m.info.text, type: m.info.kind === 'system' ? 'system' : 'text', quoted: '' });
+          const rel = m.info.kind === 'divider' ? parseRelativeDivider(m.info.text, new Date()) : null;
+          const day = rel ? `${rel.y}-${String(rel.m).padStart(2, '0')}-${String(rel.d).padStart(2, '0')}` : undefined;
+          batch.push({ key: m.key, order, kind: m.info.kind, fromMe: false, author: '', time: '', prePlain: '', text: m.info.text, type: m.info.kind === 'system' ? 'system' : 'text', quoted: '', day });
           sent.add(m.key);
           continue;
         }
@@ -347,9 +396,16 @@ export class Reader {
           if (media) item.media = media;
         }
         pending.delete(m.key);
-        batch.push(item);
         sent.add(m.key);
         dataIds.push(m.key);
+        if (item.media && item.media.status === 'saved') {
+          // a mídia já está no .zip: a mensagem vai junto, na hora (se a aba fechar, não
+          // fica mídia sem mensagem)
+          all.push(item);
+          this.post({ t: 'items', index, items: [item] });
+        } else {
+          batch.push(item);
+        }
       }
       if (batch.length) {
         all.push(...batch);
@@ -369,24 +425,27 @@ export class Reader {
     };
 
     // começa do fim da conversa e sobe
+    let box = firstBox;
     box.scrollTop = box.scrollHeight;
     await this.pause(this.pace.step);
     let staleTop = 0;
+    let loadingWaits = 0;
     for (;;) {
       if (this.cancelled) {
         notes.stop = 'cancelled';
         break;
       }
       await this.waitVisible(index);
+      // o WhatsApp pode trocar o elemento que rola: busca de novo a cada volta
+      if (!A.q('main')) throw new A.InterfaceChanged('conversa');
+      box = A.messageScroller() || box;
       await scan();
       this.progress(index, 'reading', sent.size);
-      // datas sumiram da tela (sem data-pre-plain-text e sem separadores): para logo,
-      // em vez de ler a conversa inteira para exportar mensagens sem data
-      if (scans % 5 === 0 && all.length >= 40) {
-        const early = buildTimeline(all, { ...opts, from: null, to: null });
-        const n = early.messages.filter((m) => m.kind === 'msg').length;
-        if (n >= 40 && early.undated / n > 0.8) throw new A.InterfaceChanged('datas-das-mensagens');
-      }
+      // datas sumiram da tela: para logo, em vez de ler a conversa inteira para exportar
+      // mensagens sem data. Só conta mensagens de texto, que no WhatsApp trazem
+      // data-pre-plain-text (fotos e figurinhas acima do primeiro separador ainda não
+      // têm dia, e isso é normal)
+      if (scans % 5 === 0 && undatedTextRatio(all, opts, 30) > 0.8) throw new A.InterfaceChanged('datas-das-mensagens');
       if (req.from && reachedBefore(all, req.from, opts)) {
         notes.stop = 'period';
         break;
@@ -403,9 +462,17 @@ export class Reader {
         if (box.scrollHeight > before + 4) {
           notes.olderLoads++;
           staleTop = 0;
+          loadingWaits = 0;
           continue;
         }
-        if (A.isLoadingOlder()) continue;
+        if (A.isLoadingOlder()) {
+          // o WhatsApp diz que está carregando, mas não termina (ex.: celular sem internet)
+          if (++loadingWaits >= 20) {
+            notes.stop = 'stuck';
+            break;
+          }
+          continue;
+        }
         if (++staleTop >= 3) {
           notes.stop = 'top';
           break;
@@ -444,12 +511,12 @@ export class Reader {
     const phone = kind === 'group' ? '' : A.phoneFromDataIds(dataIds) || (looksLikePhone(chat.title) ? normalizePhone(chat.title) : '');
     this.post({ t: 'chat-meta', index, kind, phone });
 
-    // conferência de qualidade: muitas mensagens sem data = a tela mudou de formato
-    const tl = buildTimeline(all, { ...opts, from: null, to: null });
-    const msgs = tl.messages.filter((m) => m.kind === 'msg').length;
-    if (msgs >= 20 && tl.undated / msgs > 0.5) throw new A.InterfaceChanged('datas-das-mensagens');
-
     if (this.cancelled) return { status: all.length ? 'partial' : 'error', reason: 'cancelled', notes };
+    // conferência de qualidade (só com a conversa lida até o topo): mensagens de texto
+    // sem data = a tela mudou de formato
+    if (notes.stop === 'top' && undatedTextRatio(all, opts, 20) > 0.5) throw new A.InterfaceChanged('datas-das-mensagens');
+    // parou por limite de rolagens ou carregamento travado: o que foi lido sai marcado
+    if (notes.stop === 'limit' || notes.stop === 'stuck') return { status: 'partial', reason: notes.stop, notes };
     return { status: 'done', reason: '', notes };
   }
 
@@ -459,10 +526,10 @@ export class Reader {
         this.acks.delete(file);
         resolve(false);
       }, timeoutMs);
-      this.acks.set(file, () => {
+      this.acks.set(file, (ok: boolean) => {
         clearTimeout(timer);
         this.acks.delete(file);
-        resolve(true);
+        resolve(ok);
       });
     });
   }
@@ -564,6 +631,16 @@ export class Reader {
       if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2 && ++atEnd >= 2) break;
     }
   }
+}
+
+/** Fração das mensagens de texto sem data (só a partir de `min` mensagens de texto; antes disso, 0). */
+function undatedTextRatio(all: RawItem[], opts: { now: Date; langHint: string }, min: number): number {
+  const texts = all.filter((i) => i.kind === 'msg' && i.type === 'text');
+  if (texts.length < min) return 0;
+  const keys = new Set(texts.map((i) => i.key));
+  const tl = buildTimeline(all, { ...opts, from: null, to: null });
+  const undated = tl.messages.filter((m) => keys.has(m.key) && !m.date).length;
+  return undated / texts.length;
 }
 
 function emptyNotes(): ChatNotes {

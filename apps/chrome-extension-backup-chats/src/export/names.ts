@@ -16,7 +16,9 @@ export function safeName(input: string, fallback = 'conversa', max = 80): string
   if (RESERVED.test(s)) s = `_${s}`;
   // Corta por caracteres (não no meio de um emoji)
   const chars = Array.from(s);
-  if (chars.length > max) s = chars.slice(0, max).join('').trim();
+  // depois de cortar, tira de novo ponto e espaço do fim (o Windows os remove e
+  // duas pastas poderiam virar uma só)
+  if (chars.length > max) s = chars.slice(0, max).join('').replace(/[.\s]+$/g, '');
   return s || fallback;
 }
 

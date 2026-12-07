@@ -158,9 +158,9 @@ const daysAgo = (n, h = 0, m = 0) => {
 
   let wa = await openWa();
   await panel.reload();
-  const listed = await waitFor(async () => (await panel.locator('.chat-row').count()) >= 42, 30000);
+  const listed = await waitFor(async () => (await panel.locator('.chat-row').count()) >= 44, 30000);
   if (want('lista')) {
-    check('lista completa lida rolando a lista virtual (42 conversas)', listed, await panel.locator('.chat-row').count());
+    check('lista completa lida rolando a lista virtual (44 conversas)', listed, await panel.locator('.chat-row').count());
     const unread = panel.locator('.chat-row').filter({ has: panel.locator('.chat-name[title="Grupo Não Lido"]') });
     check('conversa não lida: caixa desativada e selo "não lida"', (await unread.locator('input').isDisabled()) && /não lida/.test(await unread.textContent()));
     check('explica por que a não lida fica bloqueada', /1 conversa tem mensagens não lidas e fica bloqueada: abri-la marcaria as mensagens como lidas/.test(await panel.textContent('#unread-note')), await panel.textContent('#unread-note'));
@@ -171,7 +171,7 @@ const daysAgo = (n, h = 0, m = 0) => {
     await panel.fill('#search', '');
     await panel.check('#select-all');
     const all = await panel.textContent('#selected-count');
-    check('selecionar todas não inclui a não lida', all === '41 de 42', all);
+    check('selecionar todas não inclui a não lida', all === '43 de 44', all);
     await panel.uncheck('#select-all');
     const shortcut = await sw.evaluate(() => chrome.commands.getAll().then((c) => c.find((x) => x.name === '_execute_action')));
     check('atalho Alt+Shift+E registrado', shortcut && shortcut.shortcut === 'Alt+Shift+E', shortcut);
@@ -194,10 +194,10 @@ const daysAgo = (n, h = 0, m = 0) => {
 
   // ── 2. Exportar conversas com mídias ──
   if (want('conversas')) {
-    await selectChats(panel, ['Ana Souza', '+55 11 91234-5678', 'Família Silva', ['Carlos', 1]]);
+    await selectChats(panel, ['Ana Souza', '+55 11 91234-5678', 'Família Silva', ['Carlos', 1], 'José Lima']);
     await setFormats(panel, 'data-format', ['html', 'xlsx', 'json']);
     await panel.selectOption('#pace', 'rapido');
-    check('botão diz quantas conversas', (await panel.textContent('#btn-export-label')) === 'Exportar 4 conversas', await panel.textContent('#btn-export-label'));
+    check('botão diz quantas conversas', (await panel.textContent('#btn-export-label')) === 'Exportar 5 conversas', await panel.textContent('#btn-export-label'));
     await wa.bringToFront();
     await panel.click('#btn-export');
     await panel.waitForSelector('#job-view:not([hidden])', { timeout: 10000 });
@@ -256,6 +256,8 @@ const daysAgo = (n, h = 0, m = 0) => {
     check('grupo: mídia sem nome herda o autor da sequência', famImg && famImg.author === 'Ana Souza', famImg && famImg.author);
     check('grupo: avisos do sistema entram', fam.messages.filter((m) => m.kind === 'system').length === 2);
     check('grupo: autor de cada mensagem', fam.messages.some((m) => m.author === 'Bruno Lima' && m.text === 'Levo a sobremesa.'));
+    const jose = JSON.parse(text(files, 'conversas/José Lima/conversa.json') || '{}');
+    check('nomes que só diferem no acento: abriu o José certo', jose.messages && jose.messages[0].text === 'Sou o José com acento', jose.messages && jose.messages[0]);
     const carlos = JSON.parse(text(files, 'conversas/Carlos/conversa.json'));
     check('com nomes repetidos, abriu o Carlos certo (o segundo)', carlos.messages[0] && carlos.messages[0].text === 'Sou o Carlos 2', carlos.messages[0]);
     const report = text(files, 'relatorio.txt');
@@ -360,7 +362,7 @@ const daysAgo = (n, h = 0, m = 0) => {
     await panel.click('#btn-new');
     wa = await openWa();
     await panel.reload();
-    await waitFor(async () => (await panel.locator('.chat-row').count()) >= 42, 30000);
+    await waitFor(async () => (await panel.locator('.chat-row').count()) >= 44, 30000);
   }
 
   // ── 7. Interface mudou no meio da exportação ──
@@ -368,7 +370,7 @@ const daysAgo = (n, h = 0, m = 0) => {
     await wa.close();
     wa = await openWa('?quebrar=mensagens');
     await panel.reload();
-    await waitFor(async () => (await panel.locator('.chat-row').count()) >= 42, 30000);
+    await waitFor(async () => (await panel.locator('.chat-row').count()) >= 44, 30000);
     await selectChats(panel, ['Ana Souza']);
     await wa.bringToFront();
     await panel.click('#btn-export');
@@ -381,7 +383,7 @@ const daysAgo = (n, h = 0, m = 0) => {
     await wa.close();
     wa = await openWa('?quebrar=datas');
     await panel.reload();
-    await waitFor(async () => (await panel.locator('.chat-row').count()) >= 42, 30000);
+    await waitFor(async () => (await panel.locator('.chat-row').count()) >= 44, 30000);
     await selectChats(panel, ['Arquivo Morto']);
     await wa.bringToFront();
     await panel.click('#btn-export');
@@ -393,7 +395,7 @@ const daysAgo = (n, h = 0, m = 0) => {
     await wa.close();
     wa = await openWa();
     await panel.reload();
-    await waitFor(async () => (await panel.locator('.chat-row').count()) >= 42, 30000);
+    await waitFor(async () => (await panel.locator('.chat-row').count()) >= 44, 30000);
   }
 
   // ── 8. Contatos ──
@@ -431,7 +433,7 @@ const daysAgo = (n, h = 0, m = 0) => {
     // (o TextDecoder tira o BOM ao decodificar: confere os bytes)
     const csvBytes = files['contatos.csv'];
     const csv = text(files, 'contatos.csv').replace(/^\uFEFF/, '');
-    check('CSV com BOM e cabeçalho', csvBytes[0] === 0xef && csvBytes[1] === 0xbb && csvBytes[2] === 0xbf && csv.startsWith('Nome,Telefone,Conversas de origem,Tipo de origem,Função no grupo'), csv.slice(0, 60));
+    check('CSV com BOM e cabeçalho', csvBytes[0] === 0xef && csvBytes[1] === 0xbb && csvBytes[2] === 0xbf && csv.startsWith('"Nome","Telefone","Conversas de origem","Tipo de origem","Função no grupo"'), csv.slice(0, 60));
     const wb = XLSX.read(files['contatos.xlsx'], { type: 'array' });
     check('XLSX de contatos', XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }).length === data.count + 1);
     const report = text(files, 'relatorio.txt');

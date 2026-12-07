@@ -110,7 +110,10 @@ Com a interface em inglês, os nomes ficam em inglês (`chats/`, `chat.html`, `m
 - **XLSX (SheetJS):** colunas Data, Hora, Data e hora (ISO), Autor, Enviada por você, Tipo, Mensagem, Resposta a, Arquivo de mídia e Situação da mídia.
   - Toda célula é texto: nada vira fórmula.
   - Texto acima de 32.767 caracteres (limite do Excel) é cortado com aviso; o completo fica no HTML e no JSON.
-- **CSV:** RFC 4180 com BOM UTF-8. Células que começam com `=`, `+`, `-` ou `@` ganham um apóstrofo, porque nomes vêm de outras pessoas e poderiam virar fórmula no Excel. Telefones (`+5511…`) ficam como estão.
+- **CSV:** RFC 4180 com BOM UTF-8 e vírgula como separador.
+  - Toda célula vai entre aspas. O Excel em português separa CSV por `;`, e sem aspas um nome como `x;=1+1` viraria duas células, a segunda uma fórmula.
+  - Células que começam com `=`, `+`, `-` ou `@` ganham um apóstrofo, porque nomes vêm de outras pessoas. Telefones (`+5511…`) ficam como estão.
+  - No Excel em português, o CSV abre numa coluna só: use o XLSX, ou Dados › De Texto/CSV.
 - **VCF:** vCard 3.0 gerado à mão (RFC 2426).
   - Escapa `\ , ;` e quebras de linha e dobra as linhas em 75 octetos sem partir caracteres UTF-8.
   - Contatos sem número ficam fora do VCF e são contados no relatório.
@@ -281,7 +284,7 @@ A página falsa (`tests/fixture/whatsapp-falso.html`) imita a **estrutura** do W
 - figurinha, vídeo só com miniatura, áudio e documento não carregados;
 - mensagem apagada, resposta, "Ler mais" e emoji em imagem;
 - grupo com autores e avisos, grupo com 230 membros ("Ver todos"), conversa com 5.200 mensagens;
-- conversa não lida, dois contatos com o mesmo nome;
+- conversa não lida, dois contatos com o mesmo nome e dois que só diferem no acento ("Jose Lima" e "José Lima");
 - modos com seletor quebrado de propósito (`?quebrar=itens|mensagens|datas`).
 
 Ela também registra quais conversas foram abertas, para o teste conferir que nenhuma não lida foi aberta.
@@ -320,9 +323,15 @@ Faça numa conta de teste, no Chrome com interface, com a extensão carregada de
 - **Números de contatos salvos em grupos.** Na lista de membros, o WhatsApp Web mostra o nome dos contatos salvos, não o número. Eles entram com o nome e o telefone em branco (fora do VCF), e o relatório conta quantos são. O número de quem tem conversa individual vem dessa conversa, e o mesmo número é juntado.
 - **Identificador privado (LID).** O telefone de uma conversa individual vem do título (contato não salvo), do `data-id` no formato antigo ou do painel de dados do contato. Se o WhatsApp não mostrar o número, ele fica em branco.
 - **Aba visível.** O Chrome desacelera abas escondidas, e o WhatsApp para de desenhar a conversa; por isso a exportação pausa quando a aba é escondida.
-- **Dois contatos com o mesmo nome:** a extensão abre o certo pela posição na lista. Se a lista mudar de ordem durante a exportação (mensagem nova), pode trocar um pelo outro; o nome no `.zip` é o mesmo.
+- **Dois contatos com o mesmo nome** (ou que só diferem no acento ou em maiúsculas):
+  - a extensão abre o certo pela ordem na lista e confere a troca de conversa pela primeira mensagem, não só pelo título;
+  - se a lista mudar de ordem durante a exportação (mensagem nova), pode trocar um pelo outro; o nome no `.zip` é o mesmo.
 - **Datas em outros idiomas.** Separadores de dia são lidos em português e inglês ("Hoje/Today", "Ontem/Yesterday", dias da semana, datas numéricas e por extenso), mais "hoy", "ayer" e os dias da semana em espanhol. Em outros idiomas, mensagens sem `data-pre-plain-text` podem ficar sem data; com mais de 80% sem data, a exportação para com "interface mudou".
-- **Tamanho.** Cada mídia tem limite de 256 MB. O `.zip` é montado em Blobs, que o Chrome guarda fora da memória do script, mas exportações muito grandes dependem do espaço em disco.
+- **Tamanho.**
+  - Cada mídia tem limite de 256 MB.
+  - O `.zip` é gravado sem ZIP64 (o fflate em fluxo não grava esse formato): o limite é 4 GB e 65.535 arquivos. Perto disso (3,8 GB ou 65 mil arquivos), as mídias seguintes ficam de fora e o relatório avisa para exportar menos conversas por vez.
+  - O `.zip` é montado em Blobs, que o Chrome guarda fora da memória do script, mas exportações muito grandes dependem do espaço em disco.
+- **Carregamento travado.** Se o WhatsApp Web mostrar "carregando" no topo da conversa por 20 esperas seguidas (ex.: celular sem internet), a leitura para e a conversa sai marcada como incompleta.
 
 ## Fase 2: o que exigiria
 

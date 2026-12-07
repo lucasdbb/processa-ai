@@ -14,6 +14,10 @@ export interface ChatSummary {
   kind: ChatKind;
   /** Texto de data/hora da última atividade, como a lista mostra ("14:05", "Ontem"). */
   lastActivity: string;
+  /** Posição vertical na lista quando ela foi lida (para achar a conversa sem rolar tudo). */
+  offset: number;
+  /** Quantas conversas da lista têm este mesmo nome (sem diferenciar acento e maiúscula). */
+  dupTotal: number;
 }
 
 export type ChatFormat = 'html' | 'xlsx' | 'json';
@@ -81,6 +85,12 @@ export interface RawItem {
   type: MessageType;
   quoted: string;
   media?: RawMedia;
+  /**
+   * Separador de dia relativo ("Hoje", "Ontem", dia da semana) já convertido em
+   * AAAA-MM-DD na hora em que foi lido, para a data não mudar se a exportação passar
+   * da meia-noite.
+   */
+  day?: string;
 }
 
 export type MemberRole = 'admin' | 'member';

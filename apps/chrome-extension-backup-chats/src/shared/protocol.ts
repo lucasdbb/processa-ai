@@ -18,7 +18,7 @@ export interface ChatNotes {
   /** Quantas vezes o WhatsApp carregou mensagens mais antigas. */
   olderLoads: number;
   /** Por que a leitura parou de subir: topo da conversa, início do período, limite ou cancelamento. */
-  stop: 'top' | 'period' | 'limit' | 'cancelled' | '';
+  stop: 'top' | 'period' | 'limit' | 'stuck' | 'cancelled' | '';
   scrolls: number;
 }
 
@@ -36,7 +36,7 @@ export type CsToOff =
   | { t: 'end'; reason: EndReason; detail: string };
 
 /** Documento offscreen → content script (pela porta). */
-export type OffToCs = { t: 'media-ok'; file: string } | { t: 'abort' };
+export type OffToCs = { t: 'media-ok'; file: string; ok: boolean; reason?: string } | { t: 'abort' };
 
 /** Mensagens de runtime (painel, service worker, offscreen). */
 export type RuntimeMsg =
@@ -47,6 +47,7 @@ export type RuntimeMsg =
   | { type: 'off-init'; jobId: string; tabId: number; request: ExportRequest }
   | { type: 'off-abort'; jobId: string; reason: EndReason; detail: string }
   | { type: 'off-revoke'; jobId: string }
+  | { type: 'off-discard'; jobId: string }
   | { type: 'job-snapshot'; snapshot: JobSnapshot }
   | { type: 'job-output'; jobId: string; url: string; filename: string; bytes: number; snapshot: JobSnapshot }
   | { type: 'job-failed'; jobId: string; error: string; snapshot: JobSnapshot | null };

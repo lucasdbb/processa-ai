@@ -454,6 +454,12 @@
   "reason_hidden": {
     "message": "the tab was hidden"
   },
+  "reason_stuck": {
+    "message": "incomplete: WhatsApp Web didn't finish loading older messages"
+  },
+  "reason_limit": {
+    "message": "incomplete: scroll safety limit"
+  },
   "reason_error": {
     "message": "unexpected error"
   },

@@ -22,6 +22,10 @@ import { buildTimeline, fillAuthors } from './timeline';
 import { ZipWriter } from './zip';
 import { BlobSink } from '../output/sink';
 
+/** Limites do .zip sem ZIP64, com folga para os arquivos de texto e o diretório final. */
+export const ZIP_MAX_BYTES = 3.8 * 1024 * 1024 * 1024;
+export const ZIP_MAX_ENTRIES = 65000;
+
 export function base64ToBytes(b64: string): Uint8Array {
   const bin = atob(b64);
   const out = new Uint8Array(bin.length);
@@ -67,7 +71,9 @@ export class ExportJob {
   private zip = new ZipWriter(this.sink);
   private names = new UniqueNames();
   private chats: ChatState[];
-  private media: { index: number; file: string; mime: string; chunks: Uint8Array[]; bytes: number; nextSeq: number } | null = null;
+  private media: { index: number; file: string; mime: string; chunks: Uint8Array[]; bytes: number; nextSeq: number; broken: boolean } | null = null;
+  /** O .zip chegou perto do limite sem ZIP64: mídias novas ficam de fora. */
+  zipLimit = false;
   private now: () => Date;
   private startedAt: Date;
   private langHint = '';
@@ -125,7 +131,7 @@ export class ExportJob {
 
   /** Processa uma mensagem do content script; devolve a resposta, se houver. */
   handle(msg: CsToOff): OffToCs | null {
-    if (this.finished) return msg.t === 'media' && msg.last ? { t: 'media-ok', file: msg.file } : null;
+    if (this.finished) return msg.t === 'media' && msg.last ? { t: 'media-ok', file: msg.file, ok: false, reason: 'finished' } : null;
     switch (msg.t) {
       case 'hello':
         this.langHint = msg.langHint || '';
@@ -183,36 +189,45 @@ export class ExportJob {
   private onMedia(msg: Extract<CsToOff, { t: 'media' }>): OffToCs | null {
     const c = this.chat(msg.index);
     if (!this.media || this.media.file !== msg.file || this.media.index !== msg.index) {
-      this.media = { index: msg.index, file: msg.file, mime: msg.mime, chunks: [], bytes: 0, nextSeq: 0 };
+      this.media = { index: msg.index, file: msg.file, mime: msg.mime, chunks: [], bytes: 0, nextSeq: 0, broken: false };
     }
     const m = this.media;
-    if (msg.seq !== m.nextSeq) {
-      // pedaço fora de ordem: descarta a mídia inteira (o content script registra a falha)
+    if (m.broken || msg.seq !== m.nextSeq) {
+      // pedaço fora de ordem: a mídia inteira é descartada e o leitor fica sabendo
+      m.broken = true;
+      if (!msg.last) return null;
       this.media = null;
-      return { t: 'media-ok', file: msg.file };
+      return { t: 'media-ok', file: msg.file, ok: false, reason: 'out-of-order' };
     }
     const bytes = msg.b64 ? base64ToBytes(msg.b64) : new Uint8Array(0);
     m.chunks.push(bytes);
     m.bytes += bytes.length;
     m.nextSeq++;
     if (!msg.last) return null;
+    this.media = null;
+    // limites do formato .zip sem ZIP64 (o fflate em fluxo não grava ZIP64): 4 GiB e
+    // 65.535 arquivos. Perto disso, a mídia fica de fora e o relatório explica.
+    if (this.sink.bytes + m.bytes > ZIP_MAX_BYTES || this.zip.paths.size >= ZIP_MAX_ENTRIES) {
+      this.zipLimit = true;
+      return { t: 'media-ok', file: msg.file, ok: false, reason: 'zip-limit' };
+    }
     const all = new Uint8Array(m.bytes);
     let at = 0;
     for (const part of m.chunks) {
       all.set(part, at);
       at += part.length;
     }
-    this.media = null;
+    m.chunks = [];
     const path = `${this.root}/${this.folderOf(c)}/${msg.file}`;
     try {
       this.zip.addBytes(path, all, false);
-      c.mediaSaved++;
-      c.mediaBytes += all.length;
     } catch {
-      // caminho repetido ou zip com erro: a mídia fica registrada como não salva
+      return { t: 'media-ok', file: msg.file, ok: false, reason: 'zip-error' };
     }
+    c.mediaSaved++;
+    c.mediaBytes += all.length;
     this.onChange();
-    return { t: 'media-ok', file: msg.file };
+    return { t: 'media-ok', file: msg.file, ok: true };
   }
 
   private endChat(index: number, status: ChatStatus, reason: string, notes: ChatNotes | null): void {
@@ -233,7 +248,7 @@ export class ExportJob {
 
   private baseReport(c: ChatState, contacts: number): ChatSummaryReport {
     return {
-      index: c.index, title: c.title, folder: '', kind: c.kind, status: c.status, reason: c.reason,
+      index: c.index, title: c.title, folder: c.folder, kind: c.kind, status: c.status, reason: c.reason,
       messages: 0, first: null, last: null, undated: 0, outOfRange: 0, mediaSaved: c.mediaSaved,
       missing: [], contacts, notes: c.notes,
     };
@@ -357,6 +372,7 @@ export class ExportJob {
       contactsTotal,
       contactsWithoutPhone,
       vcfSkipped,
+      zipLimit: this.zipLimit,
     };
     const filename = zipName(this.request.kind === 'chats' ? 'backup-chats' : 'contatos-chats', this.startedAt);
     this.zip.addText(`${this.L.fileReport}.txt`, renderReportText(report));

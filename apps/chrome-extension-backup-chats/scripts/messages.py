@@ -136,6 +136,8 @@ M = {
   'reason_cancelled': ('cancelada', 'cancelled'),
   'reason_tab_closed': ('a aba foi fechada', 'the tab was closed'),
   'reason_hidden': ('a aba ficou escondida', 'the tab was hidden'),
+  'reason_stuck': ('incompleta: o WhatsApp Web não terminou de carregar mensagens antigas', "incomplete: WhatsApp Web didn't finish loading older messages"),
+  'reason_limit': ('incompleta: limite de segurança de rolagens', 'incomplete: scroll safety limit'),
   'reason_error': ('erro inesperado', 'unexpected error'),
 
   # fim

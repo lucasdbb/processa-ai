@@ -62,9 +62,9 @@ function chatsRequest(overrides: Partial<ChatsRequest> = {}): ChatsRequest {
   return {
     kind: 'chats',
     chats: [
-      { key: 'Ana Souza@0', title: 'Ana Souza', dupIndex: 0, unread: false, kind: 'individual', lastActivity: '14:05' },
-      { key: 'Família@1', title: 'Família', dupIndex: 0, unread: true, kind: 'unknown', lastActivity: 'Ontem' },
-      { key: 'Trabalho/Escritório@2', title: 'Trabalho/Escritório', dupIndex: 0, unread: false, kind: 'unknown', lastActivity: 'Ontem' },
+      { key: 'Ana Souza@0', title: 'Ana Souza', dupIndex: 0, dupTotal: 1, unread: false, kind: 'individual', lastActivity: '14:05', offset: 0 },
+      { key: 'Família@1', title: 'Família', dupIndex: 0, dupTotal: 1, unread: true, kind: 'unknown', lastActivity: 'Ontem', offset: 72 },
+      { key: 'Trabalho/Escritório@2', title: 'Trabalho/Escritório', dupIndex: 0, dupTotal: 1, unread: false, kind: 'unknown', lastActivity: 'Ontem', offset: 144 },
     ],
     formats: ['html', 'xlsx', 'json'],
     includeMedia: true,
@@ -90,7 +90,7 @@ describe('ExportJob: conversas', () => {
     const png = new Uint8Array([137, 80, 78, 71, 1, 2, 3, 4, 5, 6]);
     expect(job.handle({ t: 'media', index: 0, file: 'midias/imagem-0001.jpg', mime: 'image/jpeg', seq: 0, last: false, b64: b64(png.subarray(0, 4)) })).toBeNull();
     expect(job.handle({ t: 'media', index: 0, file: 'midias/imagem-0001.jpg', mime: 'image/jpeg', seq: 1, last: true, b64: b64(png.subarray(4)) }))
-      .toEqual({ t: 'media-ok', file: 'midias/imagem-0001.jpg' });
+      .toEqual({ t: 'media-ok', file: 'midias/imagem-0001.jpg', ok: true });
     job.handle({ t: 'items', index: 0, items: [msg({ key: 'a0', order: -3, prePlain: '[08:00, 06/12/2026] Ana Souza: ', text: 'mais antiga' })] });
     job.handle({ t: 'chat-end', index: 0, status: 'done', reason: '', notes });
     job.handle({ t: 'chat-begin', index: 1 });
@@ -186,7 +186,9 @@ describe('ExportJob: conversas', () => {
     const job = new ExportJob(chatsRequest({ formats: ['json'] }), { id: 'j5', tabId: 7, now: () => NOW });
     job.handle({ t: 'hello', jobId: 'j5', langHint: 'pt-BR' });
     job.handle({ t: 'chat-begin', index: 0 });
-    job.handle({ t: 'media', index: 0, file: 'midias/imagem-0001.jpg', mime: 'image/jpeg', seq: 1, last: true, b64: b64(new Uint8Array([1])) });
+    // pedaço fora de ordem: a resposta diz que a mídia NÃO entrou no .zip
+    expect(job.handle({ t: 'media', index: 0, file: 'midias/imagem-0001.jpg', mime: 'image/jpeg', seq: 1, last: true, b64: b64(new Uint8Array([1])) }))
+      .toEqual({ t: 'media-ok', file: 'midias/imagem-0001.jpg', ok: false, reason: 'out-of-order' });
     job.handle({ t: 'chat-end', index: 0, status: 'done', reason: '', notes });
     const files = await unzipBlob((await job.finalize('done')).blob);
     expect(Object.keys(files).filter((f) => f.startsWith('conversas/'))).toEqual(['conversas/Ana Souza/conversa.json']);

@@ -30,6 +30,15 @@ describe('linha do tempo', () => {
     expect(tl.undated).toBe(0);
   });
 
+  it('separador relativo lido antes da meia-noite mantém o dia em que foi lido', () => {
+    // "HOJE" lido em 06/12 às 23:59; a exportação termina depois da meia-noite (NOW = 07/12)
+    const tl = buildTimeline([
+      { ...divider(1, 'HOJE'), day: '2026-12-06' },
+      msg({ order: 2, time: '23:58', type: 'image' }),
+    ], base);
+    expect(tl.messages[0].date!.getDate()).toBe(6);
+  });
+
   it('data-pre-plain-text vale mais que o separador e dá o autor', () => {
     const tl = buildTimeline([
       divider(1, 'HOJE'),

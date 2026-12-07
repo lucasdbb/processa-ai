@@ -74,6 +74,19 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMsg, sender, sendResponse) => 
       }
       sendResponse({ ok: true });
       return false;
+    case 'off-discard':
+      // a exportação nem começou: descarta sem gerar .zip
+      if (job && job.id === msg.jobId && !finishing) {
+        job = null;
+        try {
+          port?.disconnect();
+        } catch {
+          /* porta já fechada */
+        }
+        port = null;
+      }
+      sendResponse({ ok: true });
+      return false;
     case 'off-revoke':
       if (job && job.id === msg.jobId && currentUrl) {
         URL.revokeObjectURL(currentUrl);
