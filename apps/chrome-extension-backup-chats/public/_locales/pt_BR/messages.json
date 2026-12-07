@@ -1,0 +1,558 @@
+{
+  "extName": {
+    "message": "Backup de Chats para WA: conversas e contatos"
+  },
+  "extShortName": {
+    "message": "Backup de Chats"
+  },
+  "extDescription": {
+    "message": "Exporte em lote conversas, mídias e contatos do WhatsApp Web para o seu computador. Tudo local, nada é enviado."
+  },
+  "actionTitle": {
+    "message": "Backup de Chats para WA"
+  },
+  "commandOpen": {
+    "message": "Abrir o Backup de Chats"
+  },
+  "brandOverline": {
+    "message": "A Nova Advocacia"
+  },
+  "bannerReading": {
+    "message": "Backup de Chats: lendo a conversa $COUNT$ de $TOTAL$. Mantenha esta aba aberta e visível.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "bannerPaused": {
+    "message": "Backup de Chats pausado: volte para esta aba para continuar."
+  },
+  "state_no_tab_title": {
+    "message": "Abra o WhatsApp Web"
+  },
+  "state_no_tab_text": {
+    "message": "A exportação lê as conversas da aba do WhatsApp Web nesta janela."
+  },
+  "state_reload_title": {
+    "message": "Recarregue a aba do WhatsApp Web"
+  },
+  "state_reload_text": {
+    "message": "A extensão foi instalada ou atualizada com a aba já aberta. Recarregue a aba para ela poder ler as conversas."
+  },
+  "state_logged_out_title": {
+    "message": "Entre no WhatsApp Web"
+  },
+  "state_logged_out_text": {
+    "message": "Leia o QR code com o celular. Depois disso, a lista de conversas aparece aqui."
+  },
+  "state_loading_title": {
+    "message": "Carregando o WhatsApp Web…"
+  },
+  "state_loading_text": {
+    "message": "Assim que as conversas aparecerem na aba, a lista aparece aqui."
+  },
+  "state_interface_changed_title": {
+    "message": "O WhatsApp Web mudou"
+  },
+  "state_interface_changed_text": {
+    "message": "Esta versão da extensão não reconhece mais uma parte da tela. Para não gerar um backup incompleto, a exportação fica desligada até a extensão ser atualizada."
+  },
+  "state_busy_title": {
+    "message": "Exportação em andamento"
+  },
+  "state_busy_text": {
+    "message": "Aguarde o fim da exportação atual."
+  },
+  "stateDetail": {
+    "message": "Parte não reconhecida: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "openWhatsApp": {
+    "message": "Abrir o WhatsApp Web"
+  },
+  "reloadTab": {
+    "message": "Recarregar a aba"
+  },
+  "refreshList": {
+    "message": "Atualizar a lista de conversas"
+  },
+  "tabsLabel": {
+    "message": "O que exportar"
+  },
+  "tabChats": {
+    "message": "Conversas"
+  },
+  "tabContacts": {
+    "message": "Contatos"
+  },
+  "listHeading": {
+    "message": "Conversas do WhatsApp Web"
+  },
+  "searchLabel": {
+    "message": "Buscar conversa"
+  },
+  "searchPlaceholder": {
+    "message": "Buscar conversa"
+  },
+  "selectAll": {
+    "message": "Selecionar todas"
+  },
+  "selectedCount": {
+    "message": "$COUNT$ de $TOTAL$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "listLoading": {
+    "message": "Lendo a lista de conversas…"
+  },
+  "listLoaded": {
+    "message": "$COUNT$ conversas na lista.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "listEmpty": {
+    "message": "Nenhuma conversa encontrada na lista do WhatsApp Web."
+  },
+  "listError": {
+    "message": "Não deu para ler a lista. Tente atualizar."
+  },
+  "searchEmpty": {
+    "message": "Nenhuma conversa com esse nome."
+  },
+  "kindGroup": {
+    "message": "grupo"
+  },
+  "unreadBadge": {
+    "message": "não lida"
+  },
+  "unreadNoteOne": {
+    "message": "1 conversa tem mensagens não lidas e fica bloqueada: abri-la marcaria as mensagens como lidas no seu WhatsApp. Leia no WhatsApp e atualize a lista."
+  },
+  "unreadNote": {
+    "message": "$COUNT$ conversas têm mensagens não lidas e ficam bloqueadas: abri-las marcaria as mensagens como lidas no seu WhatsApp. Leia no WhatsApp e atualize a lista.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "periodLabel": {
+    "message": "Período"
+  },
+  "periodAll": {
+    "message": "Tudo"
+  },
+  "periodRange": {
+    "message": "Escolher datas"
+  },
+  "dateFrom": {
+    "message": "De"
+  },
+  "dateTo": {
+    "message": "Até"
+  },
+  "dateNeedOne": {
+    "message": "Escolha pelo menos uma das datas."
+  },
+  "dateOrder": {
+    "message": "A data inicial vem depois da final."
+  },
+  "formatsLabel": {
+    "message": "Formatos"
+  },
+  "formatsHint": {
+    "message": "HTML abre no navegador com visual de chat; XLSX, no Excel; JSON, em outros programas. Dá para marcar mais de um."
+  },
+  "includeMedia": {
+    "message": "Incluir mídias"
+  },
+  "includeMediaHint": {
+    "message": "Fotos, figurinhas, vídeos e áudios que o WhatsApp Web já carregou na tela vão numa pasta junto da conversa. O que não estiver disponível fica listado no relatório."
+  },
+  "contactsIntro": {
+    "message": "Exporta o número das conversas individuais e os membros dos grupos marcados na lista. Números repetidos viram um contato só."
+  },
+  "contactsHint": {
+    "message": "Campos: nome, telefone, conversa de origem, tipo (individual ou grupo) e função no grupo. O VCF entra direto na agenda."
+  },
+  "paceLabel": {
+    "message": "Ritmo de leitura"
+  },
+  "paceCalm": {
+    "message": "Calmo"
+  },
+  "paceNormal": {
+    "message": "Normal"
+  },
+  "paceFast": {
+    "message": "Rápido"
+  },
+  "paceHint": {
+    "message": "Rola a conversa com pausas, como uma pessoa: no máximo $COUNT$ buscas de mensagens antigas por minuto.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "exportChatsOne": {
+    "message": "Exportar 1 conversa"
+  },
+  "exportChatsMany": {
+    "message": "Exportar $COUNT$ conversas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "exportContactsOne": {
+    "message": "Exportar contatos de 1 conversa"
+  },
+  "exportContactsMany": {
+    "message": "Exportar contatos de $COUNT$ conversas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "startError_busy": {
+    "message": "Já existe uma exportação em andamento."
+  },
+  "startError_invalid": {
+    "message": "Escolha pelo menos uma conversa e um formato."
+  },
+  "startError_no_tab": {
+    "message": "A aba do WhatsApp Web não foi encontrada."
+  },
+  "startError_offscreen": {
+    "message": "Não deu para preparar o arquivo. Tente de novo."
+  },
+  "startError_content_script": {
+    "message": "A aba do WhatsApp Web não respondeu. Recarregue a aba e tente de novo."
+  },
+  "startError_unknown": {
+    "message": "Não deu para iniciar a exportação. Tente de novo."
+  },
+  "jobOverlineChats": {
+    "message": "Exportando conversas"
+  },
+  "jobOverlineContacts": {
+    "message": "Exportando contatos"
+  },
+  "jobTitleStarting": {
+    "message": "Preparando…"
+  },
+  "jobTitleProgress": {
+    "message": "Conversa $COUNT$ de $TOTAL$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "phaseStarting": {
+    "message": "Abrindo a primeira conversa…"
+  },
+  "phaseFinishing": {
+    "message": "Montando o arquivo .zip…"
+  },
+  "phaseOpen": {
+    "message": "$NAME$: abrindo a conversa",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "phaseReading": {
+    "message": "$NAME$: $COUNT$ itens lidos",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "phaseOlder": {
+    "message": "$NAME$: buscando mensagens antigas ($COUNT$ lidas)",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "phaseInfo": {
+    "message": "$NAME$: lendo os dados do contato ou do grupo",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "phaseMembers": {
+    "message": "$NAME$: $COUNT$ membros lidos",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "phasePausedShort": {
+    "message": "$NAME$: pausado",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "remainingOne": {
+    "message": "Falta 1 conversa"
+  },
+  "remainingMany": {
+    "message": "Faltam $COUNT$ conversas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "jobPaused": {
+    "message": "Pausado: a aba do WhatsApp Web está escondida. Volte para ela (o Chrome desacelera abas escondidas e o WhatsApp para de desenhar a conversa)."
+  },
+  "keepTabOpen": {
+    "message": "Mantenha a aba do WhatsApp Web aberta e visível e não mexa nela até o fim. Este painel pode ser fechado: a exportação continua."
+  },
+  "cancelExport": {
+    "message": "Cancelar exportação"
+  },
+  "cancelTitle": {
+    "message": "Cancelar a exportação?"
+  },
+  "cancelText": {
+    "message": "A leitura para agora e o que já foi lido é salvo no .zip, com a conversa do meio marcada como incompleta."
+  },
+  "keepExporting": {
+    "message": "Continuar exportando"
+  },
+  "jobListHeading": {
+    "message": "Conversas"
+  },
+  "detailPending": {
+    "message": "na fila"
+  },
+  "detailReading": {
+    "message": "lendo agora"
+  },
+  "detailDone": {
+    "message": "$COUNT$ mensagens · $MEDIA$ mídias salvas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "media": {
+        "content": "$2"
+      }
+    }
+  },
+  "detailMissing": {
+    "message": "$COUNT$ mídias não salvas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "detailPartial": {
+    "message": "incompleta: $COUNT$ mensagens salvas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "detailPartialContacts": {
+    "message": "incompleta: $COUNT$ contatos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "detailContactsOne": {
+    "message": "1 contato"
+  },
+  "detailContactsMany": {
+    "message": "$COUNT$ contatos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_unread": {
+    "message": "pulada: tem mensagens não lidas"
+  },
+  "reason_not_found": {
+    "message": "não encontrada na lista"
+  },
+  "reason_not_opened": {
+    "message": "a conversa não abriu"
+  },
+  "reason_interface_changed": {
+    "message": "a interface do WhatsApp Web mudou"
+  },
+  "reason_cancelled": {
+    "message": "cancelada"
+  },
+  "reason_tab_closed": {
+    "message": "a aba foi fechada"
+  },
+  "reason_hidden": {
+    "message": "a aba ficou escondida"
+  },
+  "reason_error": {
+    "message": "erro inesperado"
+  },
+  "jobEnd_done_overline": {
+    "message": "Concluída"
+  },
+  "jobEnd_done_title": {
+    "message": "Exportação concluída"
+  },
+  "jobEnd_cancelled_overline": {
+    "message": "Cancelada"
+  },
+  "jobEnd_cancelled_title": {
+    "message": "Exportação cancelada: o que foi lido está salvo"
+  },
+  "jobEnd_tab_closed_overline": {
+    "message": "Interrompida"
+  },
+  "jobEnd_tab_closed_title": {
+    "message": "A aba do WhatsApp Web foi fechada: o que foi lido está salvo"
+  },
+  "jobEnd_interface_changed_overline": {
+    "message": "Interrompida"
+  },
+  "jobEnd_interface_changed_title": {
+    "message": "O WhatsApp Web mudou: a exportação parou"
+  },
+  "jobEnd_error_overline": {
+    "message": "Interrompida"
+  },
+  "jobEnd_error_title": {
+    "message": "A exportação parou por um erro: o que foi lido está salvo"
+  },
+  "jobEnd_failed_overline": {
+    "message": "Falhou"
+  },
+  "jobEnd_failed_title": {
+    "message": "Não deu para montar o arquivo"
+  },
+  "interfaceChangedText": {
+    "message": "Uma parte da tela não foi reconhecida ($DETAIL$). As conversas completas até ali estão no .zip; nenhuma conversa pela metade foi exportada como se estivesse completa. Atualize a extensão e tente de novo.",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "outputSaving": {
+    "message": "salvando…"
+  },
+  "outputSaved": {
+    "message": "salvo em Downloads"
+  },
+  "outputFailed": {
+    "message": "não foi salvo ($ERROR$)",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "jobFailedText": {
+    "message": "Detalhe: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "jobSummary": {
+    "message": "$COUNT$ de $TOTAL$ conversas exportadas por completo. Veja o relatorio.txt dentro do .zip.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "showFile": {
+    "message": "Mostrar o arquivo"
+  },
+  "newExport": {
+    "message": "Nova exportação"
+  },
+  "noticeTitle": {
+    "message": "Use os contatos com responsabilidade"
+  },
+  "noticeText": {
+    "message": "Os números exportados são dados pessoais de outras pessoas. Guarde e use esses dados respeitando a privacidade de cada um e a LGPD. Não use a lista para disparo em massa de mensagens nem para contato sem consentimento."
+  },
+  "noticeAgree": {
+    "message": "Entendi e vou usar estes dados com responsabilidade."
+  },
+  "noticeContinue": {
+    "message": "Concordo e continuar"
+  },
+  "back": {
+    "message": "Voltar"
+  },
+  "footerPrivacy": {
+    "message": "Tudo é processado no seu computador. Nenhuma conversa, contato ou mídia é enviado."
+  },
+  "footerDisclaimer": {
+    "message": "Extensão independente, sem vínculo com o WhatsApp ou com a Meta."
+  },
+  "footerShortcut": {
+    "message": "Atalho: $KEYS$",
+    "placeholders": {
+      "keys": {
+        "content": "$1"
+      }
+    }
+  }
+}

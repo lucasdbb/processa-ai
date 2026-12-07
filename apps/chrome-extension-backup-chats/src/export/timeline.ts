@@ -1,0 +1,152 @@
+// Monta a linha do tempo de uma conversa a partir dos itens lidos da tela:
+// ordena, resolve a data de cada mensagem e aplica o período escolhido.
+//
+// De onde vem a data:
+// 1. data-pre-plain-text da própria mensagem ("[14:05, 07/12/2026] Ana: ");
+// 2. senão, o separador de dia acima dela ("Hoje", "Ontem", "07/12/2026") + a hora
+//    que aparece no balão.
+
+import type { MessageType, RawItem, RawMedia } from '../shared/types';
+import {
+  endOfDay, inferDateOrder, parseDivider, parseNumericDate, parseTime, splitPrePlain, startOfDay,
+  type DateOrder, type YMD,
+} from '../shared/parse';
+
+export interface Message {
+  key: string;
+  kind: 'msg' | 'system';
+  /** Data e hora local; null quando a tela não permitiu descobrir. */
+  date: Date | null;
+  /** Hora como exibida, quando não há data completa. */
+  timeText: string;
+  author: string;
+  fromMe: boolean;
+  type: MessageType;
+  text: string;
+  quoted: string;
+  media?: RawMedia;
+}
+
+export interface TimelineOptions {
+  now: Date;
+  /** Idioma da página do WhatsApp (document.documentElement.lang), para datas ambíguas. */
+  langHint: string;
+  from: string | null;
+  to: string | null;
+}
+
+export interface Timeline {
+  messages: Message[];
+  /** Mensagens fora do período escolhido (não exportadas). */
+  outOfRange: number;
+  /** Mensagens sem data descoberta. */
+  undated: number;
+  dateOrder: DateOrder;
+  first: Date | null;
+  last: Date | null;
+}
+
+function at(day: YMD, h: number, min: number): Date {
+  return new Date(day.y, day.m - 1, day.d, h, min);
+}
+
+export function buildTimeline(items: RawItem[], opts: TimelineOptions): Timeline {
+  const sorted = [...items].sort((a, b) => a.order - b.order);
+  const samples: string[] = [];
+  for (const item of sorted) {
+    if (item.kind === 'divider') samples.push(item.text);
+    const pre = item.prePlain ? splitPrePlain(item.prePlain) : null;
+    if (pre) samples.push(pre.date);
+  }
+  const order = inferDateOrder(samples, opts.langHint);
+
+  const out: Message[] = [];
+  let day: YMD | null = null;
+  let undated = 0;
+  for (const item of sorted) {
+    if (item.kind === 'divider') {
+      day = parseDivider(item.text, opts.now, order);
+      continue;
+    }
+    let date: Date | null = null;
+    let author = item.author;
+    const pre = item.prePlain ? splitPrePlain(item.prePlain) : null;
+    if (pre) {
+      const d = parseNumericDate(pre.date, order);
+      const t = parseTime(pre.time);
+      if (d && t) date = at(d, t.h, t.min);
+      if (!author && pre.author) author = pre.author;
+    }
+    if (!date && day) {
+      const t = parseTime(item.time || (pre ? pre.time : ''));
+      if (t) date = at(day, t.h, t.min);
+    }
+    if (!date && item.kind === 'msg') undated++;
+    out.push({
+      key: item.key,
+      kind: item.kind === 'system' ? 'system' : 'msg',
+      date,
+      timeText: item.time || (pre ? pre.time : ''),
+      author,
+      fromMe: item.fromMe,
+      type: item.type,
+      text: item.text,
+      quoted: item.quoted,
+      media: item.media,
+    });
+  }
+
+  const from = opts.from ? startOfDay(opts.from) : null;
+  const to = opts.to ? endOfDay(opts.to) : null;
+  let outOfRange = 0;
+  const kept = from || to
+    ? out.filter((m) => {
+        // Com período escolhido, mensagem sem data não tem como ser conferida: fica de fora.
+        const inside = m.date !== null && (!from || m.date >= from) && (!to || m.date <= to);
+        if (!inside && m.kind === 'msg') outOfRange++;
+        return inside;
+      })
+    : out;
+  const dated = kept.filter((m) => m.date);
+  return {
+    messages: kept,
+    outOfRange,
+    undated,
+    dateOrder: order,
+    first: dated.length ? dated[0].date : null,
+    last: dated.length ? dated[dated.length - 1].date : null,
+  };
+}
+
+/**
+ * A data mais antiga lida até agora já passou do início do período? Usado pelo
+ * leitor para parar de rolar a conversa.
+ */
+export function reachedBefore(items: RawItem[], from: string | null, opts: Omit<TimelineOptions, 'from' | 'to'>): boolean {
+  const start = from ? startOfDay(from) : null;
+  if (!start) return false;
+  const tl = buildTimeline(items, { ...opts, from: null, to: null });
+  return tl.first !== null && tl.first < start;
+}
+
+/**
+ * Autor das mensagens recebidas sem nome na tela. Em conversa individual é a
+ * própria conversa. Em grupo, o WhatsApp só mostra o nome na primeira mensagem de
+ * uma sequência da mesma pessoa: as seguintes herdam o autor da anterior.
+ */
+export function fillAuthors(messages: Message[], kind: 'individual' | 'group' | 'unknown', chatTitle: string): Message[] {
+  let previous = '';
+  for (const m of messages) {
+    if (m.kind !== 'msg') {
+      previous = '';
+      continue;
+    }
+    if (m.fromMe) {
+      previous = '';
+      continue;
+    }
+    if (!m.author) m.author = kind === 'group' ? previous : chatTitle;
+    previous = m.author;
+  }
+  return messages;
+}

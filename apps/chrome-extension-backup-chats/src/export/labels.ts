@@ -1,0 +1,230 @@
+// Textos dos arquivos exportados (HTML, planilhas, relatório). Ficam aqui, e não em
+// _locales, porque a exportação roda no documento offscreen, que só tem acesso a
+// chrome.runtime (sem chrome.i18n), e porque assim os testes rodam em Node.
+
+import type { Locale, MediaStatus, MessageType } from '../shared/types';
+
+export interface Labels {
+  appName: string;
+  disclaimer: string;
+  you: string;
+  folderChats: string;
+  folderMedia: string;
+  fileChat: string;
+  fileReport: string;
+  fileReadme: string;
+  fileContacts: string;
+  exportedAt: string;
+  period: string;
+  periodAll: string;
+  periodFrom: string;
+  periodTo: string;
+  messagesCount: string;
+  group: string;
+  individual: string;
+  unknownKind: string;
+  incomplete: string;
+  undated: string;
+  types: Record<MessageType, string>;
+  media: Record<MediaStatus, string>;
+  openFile: string;
+  deleted: string;
+  quoted: string;
+  sheetMessages: string;
+  sheetContacts: string;
+  colDate: string;
+  colTime: string;
+  colIso: string;
+  colAuthor: string;
+  colFromMe: string;
+  colType: string;
+  colText: string;
+  colQuoted: string;
+  colMediaFile: string;
+  colMediaStatus: string;
+  colName: string;
+  colPhone: string;
+  colSources: string;
+  colSourceKind: string;
+  colRole: string;
+  yes: string;
+  no: string;
+  roleAdmin: string;
+  roleMember: string;
+  kindBoth: string;
+  truncated: string;
+  readme: (zipName: string) => string;
+}
+
+const ptBR: Labels = {
+  appName: 'Backup de Chats para WA',
+  disclaimer: 'Extensão independente, sem vínculo com o WhatsApp ou com a Meta.',
+  you: 'Você',
+  folderChats: 'conversas',
+  folderMedia: 'midias',
+  fileChat: 'conversa',
+  fileReport: 'relatorio',
+  fileReadme: 'LEIA-ME.txt',
+  fileContacts: 'contatos',
+  exportedAt: 'Exportado em',
+  period: 'Período',
+  periodAll: 'todo o histórico carregado',
+  periodFrom: 'de',
+  periodTo: 'até',
+  messagesCount: 'mensagens',
+  group: 'Grupo',
+  individual: 'Conversa individual',
+  unknownKind: 'Conversa',
+  incomplete: 'Exportação interrompida: esta conversa está incompleta.',
+  undated: 'sem data',
+  types: {
+    text: 'Texto', image: 'Imagem', video: 'Vídeo', gif: 'GIF', audio: 'Áudio', voice: 'Mensagem de voz',
+    document: 'Documento', sticker: 'Figurinha', location: 'Localização', contact: 'Contato', poll: 'Enquete',
+    deleted: 'Mensagem apagada', system: 'Aviso', unknown: 'Outro',
+  },
+  media: {
+    saved: 'salva',
+    unavailable: 'indisponível (expirou ou foi apagada)',
+    'not-loaded': 'não carregada pelo WhatsApp Web',
+    'thumbnail-only': 'só a miniatura estava disponível',
+    skipped: 'não incluída (opção desligada)',
+  },
+  openFile: 'Abrir arquivo',
+  deleted: 'Mensagem apagada',
+  quoted: 'Resposta a',
+  sheetMessages: 'Mensagens',
+  sheetContacts: 'Contatos',
+  colDate: 'Data',
+  colTime: 'Hora',
+  colIso: 'Data e hora (ISO)',
+  colAuthor: 'Autor',
+  colFromMe: 'Enviada por você',
+  colType: 'Tipo',
+  colText: 'Mensagem',
+  colQuoted: 'Resposta a',
+  colMediaFile: 'Arquivo de mídia',
+  colMediaStatus: 'Situação da mídia',
+  colName: 'Nome',
+  colPhone: 'Telefone',
+  colSources: 'Conversas de origem',
+  colSourceKind: 'Tipo de origem',
+  colRole: 'Função no grupo',
+  yes: 'sim',
+  no: 'não',
+  roleAdmin: 'admin',
+  roleMember: 'membro',
+  kindBoth: 'individual e grupo',
+  truncated: '[texto cortado: o Excel aceita até 32.767 caracteres por célula; o texto completo está no HTML e no JSON]',
+  readme: (zipName) => [
+    `${zipName}`,
+    '',
+    'Backup feito pela extensão Backup de Chats para WA, no seu próprio computador.',
+    'Nada foi enviado para servidores.',
+    '',
+    'Como abrir:',
+    '- Extraia o .zip inteiro antes de abrir os arquivos (as mídias ficam ao lado das conversas).',
+    '- conversa.html: abre no navegador, com o visual de chat e as mídias.',
+    '- conversa.xlsx: abre no Excel, Google Planilhas ou LibreOffice.',
+    '- conversa.json: dados estruturados para outros programas.',
+    '- relatorio.txt: o que foi exportado, o que ficou de fora e por quê.',
+    '',
+    'Extensão independente, sem vínculo com o WhatsApp ou com a Meta.',
+    'Respeite a privacidade das pessoas nas conversas e a LGPD ao guardar ou compartilhar estes dados.',
+    '',
+  ].join('\r\n'),
+};
+
+const en: Labels = {
+  appName: 'Chat Backup for WA',
+  disclaimer: 'Independent extension, not affiliated with WhatsApp or Meta.',
+  you: 'You',
+  folderChats: 'chats',
+  folderMedia: 'media',
+  fileChat: 'chat',
+  fileReport: 'report',
+  fileReadme: 'README.txt',
+  fileContacts: 'contacts',
+  exportedAt: 'Exported on',
+  period: 'Period',
+  periodAll: 'all loaded history',
+  periodFrom: 'from',
+  periodTo: 'to',
+  messagesCount: 'messages',
+  group: 'Group',
+  individual: 'Individual chat',
+  unknownKind: 'Chat',
+  incomplete: 'Export interrupted: this chat is incomplete.',
+  undated: 'no date',
+  types: {
+    text: 'Text', image: 'Image', video: 'Video', gif: 'GIF', audio: 'Audio', voice: 'Voice message',
+    document: 'Document', sticker: 'Sticker', location: 'Location', contact: 'Contact', poll: 'Poll',
+    deleted: 'Deleted message', system: 'Notice', unknown: 'Other',
+  },
+  media: {
+    saved: 'saved',
+    unavailable: 'unavailable (expired or deleted)',
+    'not-loaded': 'not loaded by WhatsApp Web',
+    'thumbnail-only': 'only the thumbnail was available',
+    skipped: 'not included (option off)',
+  },
+  openFile: 'Open file',
+  deleted: 'Deleted message',
+  quoted: 'Reply to',
+  sheetMessages: 'Messages',
+  sheetContacts: 'Contacts',
+  colDate: 'Date',
+  colTime: 'Time',
+  colIso: 'Date and time (ISO)',
+  colAuthor: 'Author',
+  colFromMe: 'Sent by you',
+  colType: 'Type',
+  colText: 'Message',
+  colQuoted: 'Reply to',
+  colMediaFile: 'Media file',
+  colMediaStatus: 'Media status',
+  colName: 'Name',
+  colPhone: 'Phone',
+  colSources: 'Source chats',
+  colSourceKind: 'Source type',
+  colRole: 'Group role',
+  yes: 'yes',
+  no: 'no',
+  roleAdmin: 'admin',
+  roleMember: 'member',
+  kindBoth: 'individual and group',
+  truncated: '[text cut: Excel takes up to 32,767 characters per cell; the full text is in the HTML and JSON]',
+  readme: (zipName) => [
+    `${zipName}`,
+    '',
+    'Backup made by the Chat Backup for WA extension, on your own computer.',
+    'Nothing was sent to any server.',
+    '',
+    'How to open:',
+    '- Extract the whole .zip before opening the files (media sits next to each chat).',
+    '- chat.html: opens in the browser, with a chat look and the media.',
+    '- chat.xlsx: opens in Excel, Google Sheets or LibreOffice.',
+    '- chat.json: structured data for other programs.',
+    '- report.txt: what was exported, what was left out and why.',
+    '',
+    'Independent extension, not affiliated with WhatsApp or Meta.',
+    'Respect the privacy of the people in these chats and data protection laws when storing or sharing this data.',
+    '',
+  ].join('\r\n'),
+};
+
+export function labelsFor(locale: Locale): Labels {
+  return locale === 'en' ? en : ptBR;
+}
+
+/** Data e hora no idioma da exportação. */
+export function formatDateTime(date: Date, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(date);
+}
+
+export function formatDate(date: Date, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
+}
+
+export function formatTime(date: Date, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date);
+}
