@@ -173,7 +173,8 @@ export async function captureVisible(queue: CaptureQueue, windowId: number): Pro
   throw new CaptureError('capture', last);
 }
 
-function thumbFrom(c: OffscreenCanvas): Promise<Blob> {
+/** Miniatura JPEG (360 px de largura, topo da imagem) para a grade e o histórico. */
+export function thumbFrom(c: OffscreenCanvas): Promise<Blob> {
   const tw = 360;
   const scale = tw / c.width;
   const th = Math.max(1, Math.min(450, Math.round(c.height * scale)));

@@ -49,8 +49,13 @@ export async function toJpeg(blob: Blob, quality: number): Promise<Blob> {
 }
 
 export function failText(it: CaptureItem): string {
-  const reason = t(`fail_${it.reason || 'capture'}`);
-  return it.detail && (it.reason === 'http' || it.reason === 'other-site' || it.reason === 'timeout') ? `${reason} (${it.detail})` : reason;
+  // nomes de mensagem do chrome.i18n só aceitam letras, números, _ e @
+  const reason = t(`fail_${(it.reason || 'capture').replace(/-/g, '_')}`);
+  if (!it.detail) return reason;
+  if (it.reason === 'http' || it.reason === 'other-site' || it.reason === 'timeout') return `${reason} (${it.detail})`;
+  // erro técnico: mostra o começo da mensagem, ajuda a entender o que houve
+  if (it.reason === 'capture' || it.reason === 'blocked') return `${reason}: ${it.detail.slice(0, 120)}`;
+  return reason;
 }
 
 function hostOf(batch: Batch): string {

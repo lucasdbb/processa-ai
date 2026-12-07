@@ -1,0 +1,1299 @@
+{
+  "extName": {
+    "message": "Whole Page Shot: page and site to PNG and PDF",
+    "description": "Nome na Chrome Web Store (até 75 caracteres)."
+  },
+  "extShortName": {
+    "message": "Whole Page Shot",
+    "description": "Nome curto."
+  },
+  "extDescription": {
+    "message": "Capture the full scrolling page and chosen subpages of the same site in a batch. Save as PNG, JPEG, ZIP or PDF and edit. All local.",
+    "description": "Resumo da ficha (até 132 caracteres)."
+  },
+  "actionTitle": {
+    "message": "Whole Page Shot: capture the full page"
+  },
+  "commandCapture": {
+    "message": "Capture the full page"
+  },
+  "skipToContent": {
+    "message": "Skip to content"
+  },
+  "navLabel": {
+    "message": "Navigation"
+  },
+  "navHome": {
+    "message": "Captures"
+  },
+  "notFound": {
+    "message": "Capture not found. It may have been deleted."
+  },
+  "errorTitle": {
+    "message": "Something went wrong"
+  },
+  "errorText": {
+    "message": "Couldn't open this screen."
+  },
+  "backHome": {
+    "message": "Back to captures"
+  },
+  "untitled": {
+    "message": "Untitled"
+  },
+  "privacyWarning": {
+    "message": "Captures stay on this computer only. They may show your account data (name, email, orders): review them before sharing."
+  },
+  "durSeconds": {
+    "message": "$P1$ s",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "durMinutes": {
+    "message": "$P1$ min",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "durHours": {
+    "message": "$P1$ h $P2$ min",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "homeTitle": {
+    "message": "Full-page screenshots of a page and its site"
+  },
+  "homeLead": {
+    "message": "Capture the whole page, from top to footer, and then, if you want, other pages of the same site in one go."
+  },
+  "homeStep1": {
+    "message": "Open the page and click the Whole Page Shot icon (or use the shortcut)."
+  },
+  "homeStep2": {
+    "message": "Download as PNG, JPEG or PDF, or open the editor to crop, blur and annotate."
+  },
+  "homeStep3": {
+    "message": "To capture the site, use \"Capture subpages\", pick the pages and export as ZIP or PDF."
+  },
+  "homeShortcut": {
+    "message": "Shortcut:"
+  },
+  "homeNoShortcut": {
+    "message": "No keyboard shortcut set."
+  },
+  "homeChangeShortcut": {
+    "message": "Change shortcut"
+  },
+  "defaultsTitle": {
+    "message": "When you click the icon"
+  },
+  "defaultsText": {
+    "message": "These apply to capturing the current page. Site batches have their own settings."
+  },
+  "optHideFixed": {
+    "message": "Hide repeated fixed headers and bars"
+  },
+  "optCloseCookies": {
+    "message": "Try to close the cookie banner"
+  },
+  "optCloseCookiesHint": {
+    "message": "The extension clicks \"reject\", \"close\" or, if that is the only option, \"accept\" on banners it recognizes. Accepting counts as you accepting that site's cookies."
+  },
+  "savedDefaults": {
+    "message": "Setting saved."
+  },
+  "historyTitle": {
+    "message": "Saved captures"
+  },
+  "historyEmpty": {
+    "message": "No captures yet. Click the extension icon on a page to start."
+  },
+  "storageUsed": {
+    "message": "Using $P1$ on this computer.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "deleteAll": {
+    "message": "Delete all"
+  },
+  "delete": {
+    "message": "Delete"
+  },
+  "deleteBatchAria": {
+    "message": "Delete $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirmDeleteBatch": {
+    "message": "Delete this capture from this computer? This cannot be undone."
+  },
+  "confirmDeleteAll": {
+    "message": "Delete all captures from this computer? This cannot be undone."
+  },
+  "deleted": {
+    "message": "Deleted."
+  },
+  "kindSingle": {
+    "message": "page"
+  },
+  "kindSite": {
+    "message": "batch of $P1$ pages",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "okCount": {
+    "message": "$P1$ captured",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "stateInterrupted": {
+    "message": "interrupted"
+  },
+  "stateCancelled": {
+    "message": "cancelled"
+  },
+  "resultOverline": {
+    "message": "Page capture"
+  },
+  "resultFailed": {
+    "message": "Couldn't capture this page:"
+  },
+  "resultNoAccessHint": {
+    "message": "Chrome doesn't let extensions capture some pages (Chrome's own pages and the Chrome Web Store)."
+  },
+  "resultRetryHint": {
+    "message": "Go back to the page and click the icon again."
+  },
+  "capturedAt": {
+    "message": "Captured on $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sizePx": {
+    "message": "$P1$ × $P2$ px",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "partsCount": {
+    "message": "$P1$ parts",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "downloadPng": {
+    "message": "Download PNG"
+  },
+  "downloadJpeg": {
+    "message": "Download JPEG"
+  },
+  "downloadPdf": {
+    "message": "Download PDF"
+  },
+  "downloadZip": {
+    "message": "Download ZIP"
+  },
+  "downloadStarted": {
+    "message": "Download started."
+  },
+  "preparing": {
+    "message": "Preparing…"
+  },
+  "exportError": {
+    "message": "Couldn't create the file:"
+  },
+  "edit": {
+    "message": "Edit"
+  },
+  "siteCtaTitle": {
+    "message": "Capture more pages of this site"
+  },
+  "siteCtaText": {
+    "message": "Find the subpages of $P1$ (links, sitemap and a light crawl) and capture the ones you pick.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "captureSubpages": {
+    "message": "Capture subpages"
+  },
+  "previewLabel": {
+    "message": "Capture preview"
+  },
+  "previewAlt": {
+    "message": "Full-page capture: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "previewAltPart": {
+    "message": "Full-page capture: $P1$, part $P2$ of $P3$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "noteVisibleOnly": {
+    "message": "Chrome doesn't let extensions scroll this page: only the visible part was captured."
+  },
+  "notePdfVisible": {
+    "message": "PDF open in Chrome's viewer: only the visible part was captured. For the whole document, download the original PDF."
+  },
+  "noteTruncatedHeight": {
+    "message": "The page kept growing (infinite scroll or very long): the capture stopped at the limit."
+  },
+  "noteTruncatedWidth": {
+    "message": "The page is wider than 4 screens: the right side was left out."
+  },
+  "noteInnerScroll": {
+    "message": "The page scrolls inside an area: that area was captured in full; what sits beside it only shows on the first screen."
+  },
+  "noteCookieNotFound": {
+    "message": "No recognized cookie banner."
+  },
+  "noteCookieClicked": {
+    "message": "Cookie banner closed ($P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteRedirected": {
+    "message": "The page redirected to $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fail_timeout": {
+    "message": "timed out while loading"
+  },
+  "fail_http": {
+    "message": "site error"
+  },
+  "fail_login": {
+    "message": "requires login"
+  },
+  "fail_other_site": {
+    "message": "went to another site"
+  },
+  "fail_not_html": {
+    "message": "not a page (file)"
+  },
+  "fail_blocked": {
+    "message": "didn't open (offline or blocked)"
+  },
+  "fail_no_access": {
+    "message": "Chrome didn't allow the capture"
+  },
+  "fail_capture": {
+    "message": "capture error"
+  },
+  "fail_cancelled": {
+    "message": "cancelled"
+  },
+  "fail_closed": {
+    "message": "the capture window was closed"
+  },
+  "discoverOverline": {
+    "message": "Site subpages"
+  },
+  "discoverTitle": {
+    "message": "Subpages of $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "discoverLead": {
+    "message": "Find pages of the same site, choose which to capture and adjust the batch."
+  },
+  "backToCapture": {
+    "message": "Back to the capture"
+  },
+  "findTitle": {
+    "message": "Find pages"
+  },
+  "depthLabel": {
+    "message": "Crawl depth"
+  },
+  "depthOne": {
+    "message": "1: only the links on this page"
+  },
+  "depthN": {
+    "message": "$P1$ levels of links",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "subdomainsLabel": {
+    "message": "Include subdomains (e.g. blog.site.com)"
+  },
+  "subdomainsHint": {
+    "message": "With subdomains, the capture uses a new tab and Chrome asks for access to all sites during the batch (given back at the end)."
+  },
+  "permSiteExplain": {
+    "message": "To read the sitemap and follow links, Chrome will ask for access to $P1$, and only that site. Without it, the list uses only the links on this page. The search never uses your session (cookies) and never opens action links such as \"log out\" or \"delete\".",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "permSiteGranted": {
+    "message": "Access to $P1$ granted: the sitemap can be read and links followed.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "findSubpages": {
+    "message": "Find subpages"
+  },
+  "useLinksOnly": {
+    "message": "Use only the links on this page"
+  },
+  "stop": {
+    "message": "Stop"
+  },
+  "discoverStarting": {
+    "message": "Starting…"
+  },
+  "discoverFound": {
+    "message": "$P1$ pages in the list…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "discoverSitemap": {
+    "message": "Reading the sitemap ($P1$ read, $P2$ pages)…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "discoverCrawl": {
+    "message": "Following links ($P1$ pages read, $P2$ in the list)…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "discoverDone": {
+    "message": "Done: $P1$ pages found.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "discoverError": {
+    "message": "The search stopped with an error:"
+  },
+  "pagesTitle": {
+    "message": "Pages found"
+  },
+  "pagesFound": {
+    "message": "$P1$ pages found",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "excludedDanger": {
+    "message": "$P1$ action links (log out, delete, cancel, cart…) were left out and are never opened",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "excludedFile": {
+    "message": "$P1$ files (PDF, ZIP, images, documents) were left out",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "excludedExternal": {
+    "message": "$P1$ links to other sites were left out",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "excludedScheme": {
+    "message": "$P1$ links that are not pages (email, phone, javascript) were left out",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dangerSamplesTitle": {
+    "message": "See examples of ignored action links"
+  },
+  "sitemapsRead": {
+    "message": "$P1$ sitemap files read, $P2$ pages crawled.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "crawledOnly": {
+    "message": "No sitemap; $P1$ pages crawled.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteNoPermission": {
+    "message": "No access to the site: the list only has the links from the captured page."
+  },
+  "noteRobotsBlocked": {
+    "message": "$P1$ pages were not read while crawling because the site's robots.txt asks robots to stay out (they stay in the list if found).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteRobotsUnavailable": {
+    "message": "The site's robots.txt didn't respond: as a courtesy, the crawl was skipped (sitemap and links still count)."
+  },
+  "noteCrawlLimit": {
+    "message": "The crawl stopped at its limit of pages read."
+  },
+  "notePageLimit": {
+    "message": "The list stopped at its limit of 2,000 pages."
+  },
+  "noteSitemapLimit": {
+    "message": "There are more sitemap files than the reading limit."
+  },
+  "noteDiscoveryStopped": {
+    "message": "Search stopped: the list has what was found until then."
+  },
+  "noteSitemapOther": {
+    "message": "A sitemap is at another address ($P1$) and was not read.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteSitemapGzBad": {
+    "message": "A compressed sitemap (.gz) was corrupted and skipped."
+  },
+  "searchLabel": {
+    "message": "Search the list"
+  },
+  "searchPlaceholder": {
+    "message": "Search by title or address"
+  },
+  "searchEmpty": {
+    "message": "No page matches that search."
+  },
+  "noPages": {
+    "message": "No pages found."
+  },
+  "selectVisible": {
+    "message": "Select all visible"
+  },
+  "selectNone": {
+    "message": "Deselect all"
+  },
+  "selectedCount": {
+    "message": "$P1$ selected",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "selectedNone": {
+    "message": "No page selected"
+  },
+  "groupRoot": {
+    "message": "Site pages"
+  },
+  "groupCount": {
+    "message": "($P1$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toggleGroup": {
+    "message": "Show or hide $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "srcPage": {
+    "message": "link"
+  },
+  "srcSitemap": {
+    "message": "sitemap"
+  },
+  "srcCrawl": {
+    "message": "crawl"
+  },
+  "settingsTitle": {
+    "message": "Batch settings"
+  },
+  "formatLegend": {
+    "message": "Format"
+  },
+  "formatPng": {
+    "message": "PNG (lossless)"
+  },
+  "formatJpeg": {
+    "message": "JPEG (smaller)"
+  },
+  "formatPdf": {
+    "message": "PDF (one file)"
+  },
+  "formatHint": {
+    "message": "After capturing, you can download as ZIP and as PDF either way."
+  },
+  "jpegQuality": {
+    "message": "JPEG quality"
+  },
+  "widthLegend": {
+    "message": "Window width"
+  },
+  "widthDesktop": {
+    "message": "Desktop ($P1$ px)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "widthTablet": {
+    "message": "Tablet ($P1$ px)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "widthMobile": {
+    "message": "Mobile ($P1$ px)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "widthHint": {
+    "message": "Changes the page width (responsive layout). The site isn't told it's a phone: menus that depend on that may look like on desktop."
+  },
+  "waitLabel": {
+    "message": "Extra wait on each page"
+  },
+  "secondsUnit": {
+    "message": "seconds"
+  },
+  "waitShort": {
+    "message": "wait $P1$ s",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "limitLabel": {
+    "message": "Batch page limit"
+  },
+  "limitHint": {
+    "message": "up to $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "estimate": {
+    "message": "about $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "overLimit": {
+    "message": "Over the batch limit ($P1$). Deselect some or raise the limit (up to $P2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "bigBatch": {
+    "message": "Batch with more than $P1$ pages: it will take a while and use a lot of disk space.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "keepFirst": {
+    "message": "Keep the first $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "modeOwnTab": {
+    "message": "The $P1$ tab moves to a capture window and comes back at the end.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "modeNewTabSubdomains": {
+    "message": "There are subdomain pages: the capture uses a new tab and Chrome will ask for access to all sites during the batch. The extension gives it back at the end."
+  },
+  "modeNewTabSource": {
+    "message": "The tab you started from was closed or changed site: the capture uses a new tab and Chrome will ask for access to all sites during the batch. The extension gives it back at the end."
+  },
+  "modeAllUrlsAlready": {
+    "message": "(That access is already granted.)"
+  },
+  "captureN": {
+    "message": "Capture $P1$ pages",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "captureNone": {
+    "message": "Choose pages"
+  },
+  "anotherRunning": {
+    "message": "A batch is already running: wait for it to finish."
+  },
+  "allUrlsDenied": {
+    "message": "Without access, these pages can't be captured. Remove subdomain pages or try again and allow."
+  },
+  "siteBatchTitle": {
+    "message": "Batch of $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "batchOverline": {
+    "message": "Site batch"
+  },
+  "batchTitle": {
+    "message": "Captures of $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "backToSubpages": {
+    "message": "Back to the subpage list"
+  },
+  "runTitle": {
+    "message": "Capturing"
+  },
+  "runProgressLabel": {
+    "message": "Batch progress"
+  },
+  "runCounts": {
+    "message": "$P1$ captured, $P2$ failed, $P3$ left",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "runCountsShort": {
+    "message": "$P1$ of $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "eta": {
+    "message": "about $P1$ to go",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "runKeepVisible": {
+    "message": "Keep the capture window visible (it can sit beside this one). If it's covered or minimized, the batch waits."
+  },
+  "phaseStarting": {
+    "message": "Opening the capture window…"
+  },
+  "phaseChecking": {
+    "message": "Page $P1$ of $P2$: checking the address…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "phaseLoading": {
+    "message": "Page $P1$ of $P2$: loading…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "phaseCapturing": {
+    "message": "Page $P1$ of $P2$: capturing…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "phaseCapturingBlocks": {
+    "message": "Page $P1$ of $P2$: capturing screen $P3$ of $P4$…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      },
+      "p4": {
+        "content": "$4"
+      }
+    }
+  },
+  "phaseWaiting": {
+    "message": "Pause between pages…"
+  },
+  "phasePaused": {
+    "message": "Paused. The batch continues where it stopped."
+  },
+  "phaseHidden": {
+    "message": "The capture window got hidden: make it visible to continue."
+  },
+  "phaseNeedPermission": {
+    "message": "The batch needs your click to continue."
+  },
+  "phaseFinishing": {
+    "message": "Finishing and giving the tab back…"
+  },
+  "runFatal": {
+    "message": "The batch stopped: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "pause": {
+    "message": "Pause"
+  },
+  "resume": {
+    "message": "Resume"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "cancelling": {
+    "message": "Cancelling: pages already captured stay available."
+  },
+  "confirmCancel": {
+    "message": "Cancel the batch? Pages already captured stay available."
+  },
+  "showCaptureWindow": {
+    "message": "Show the capture window"
+  },
+  "lostAccessText": {
+    "message": "A page went outside $P1$ and Chrome removed the extension's access to the tab. To continue the batch, allow access to all sites during the capture.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "allUrlsExplain": {
+    "message": "The extension uses this access only to open and capture the pages you chose, and gives it back at the end of the batch."
+  },
+  "grantAndContinue": {
+    "message": "Allow and continue"
+  },
+  "stopBatch": {
+    "message": "Stop the batch"
+  },
+  "exportTitle": {
+    "message": "Export"
+  },
+  "zipImagesLegend": {
+    "message": "ZIP images"
+  },
+  "exportHint": {
+    "message": "The ZIP has one image per page (very tall pages become parts) and index.csv with number, title, address and date. The PDF has a clickable table of contents, one page per capture and bookmarks."
+  },
+  "exportProgress": {
+    "message": "Building the ZIP: $P1$ of $P2$…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "exportPdfProgress": {
+    "message": "Building the PDF: image $P1$ of $P2$…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "exportDoneVolumes": {
+    "message": "The batch went over 3.9 GB and was split into $P1$ ZIP files.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "retryFailed": {
+    "message": "Retry the failed ones ($P1$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reviewTitle": {
+    "message": "Review"
+  },
+  "reviewLabel": {
+    "message": "Batch pages"
+  },
+  "reviewSummary": {
+    "message": "$P1$ pages: $P2$ captured, $P3$ failed.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "statusOk": {
+    "message": "captured"
+  },
+  "statusPending": {
+    "message": "queued"
+  },
+  "statusCapturing": {
+    "message": "capturing…"
+  },
+  "openEditor": {
+    "message": "Open"
+  },
+  "openEditorAria": {
+    "message": "Open $P1$ in the editor",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "recapture": {
+    "message": "Recapture"
+  },
+  "tryAgain": {
+    "message": "Try again"
+  },
+  "recaptureAria": {
+    "message": "Capture again: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "remove": {
+    "message": "Remove"
+  },
+  "removeAria": {
+    "message": "Remove from batch: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirmRemove": {
+    "message": "Remove \"$P1$\" from the batch?",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "removed": {
+    "message": "Removed from the batch."
+  },
+  "csvN": {
+    "message": "no."
+  },
+  "csvTitle": {
+    "message": "title"
+  },
+  "csvUrl": {
+    "message": "URL"
+  },
+  "csvDate": {
+    "message": "date"
+  },
+  "csvStatus": {
+    "message": "status"
+  },
+  "csvFiles": {
+    "message": "files"
+  },
+  "pdfDocTitle": {
+    "message": "Captures of $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "pdfToc": {
+    "message": "Contents"
+  },
+  "pdfTocMore": {
+    "message": "Contents (continued)"
+  },
+  "pdfCount": {
+    "message": "$P1$ pages captured",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "pdfFailedCount": {
+    "message": "$P1$ not captured",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "pdfCaptured": {
+    "message": "Captured on $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "pdfPart": {
+    "message": "part $P1$ of $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "pdfPage": {
+    "message": "p. $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "editorTitle": {
+    "message": "Editor"
+  },
+  "editorToolbar": {
+    "message": "Editor tools"
+  },
+  "toolsLabel": {
+    "message": "Tool"
+  },
+  "tool_crop": {
+    "message": "Crop"
+  },
+  "tool_blur": {
+    "message": "Blur"
+  },
+  "tool_pixelate": {
+    "message": "Pixelate"
+  },
+  "tool_arrow": {
+    "message": "Arrow"
+  },
+  "tool_rect": {
+    "message": "Rectangle"
+  },
+  "tool_ellipse": {
+    "message": "Ellipse"
+  },
+  "tool_line": {
+    "message": "Line"
+  },
+  "tool_text": {
+    "message": "Text"
+  },
+  "colorLabel": {
+    "message": "Color"
+  },
+  "colorCustom": {
+    "message": "Other color"
+  },
+  "color_ef4444": {
+    "message": "Red"
+  },
+  "color_f59e0b": {
+    "message": "Orange"
+  },
+  "color_22c55e": {
+    "message": "Green"
+  },
+  "color_06b6d4": {
+    "message": "Cyan"
+  },
+  "color_6366f1": {
+    "message": "Purple"
+  },
+  "color_111827": {
+    "message": "Black"
+  },
+  "color_ffffff": {
+    "message": "White"
+  },
+  "thicknessLabel": {
+    "message": "Thickness"
+  },
+  "thin": {
+    "message": "Thin"
+  },
+  "medium": {
+    "message": "Medium"
+  },
+  "thick": {
+    "message": "Thick"
+  },
+  "undo": {
+    "message": "Undo"
+  },
+  "redo": {
+    "message": "Redo"
+  },
+  "zoomLabel": {
+    "message": "Zoom"
+  },
+  "zoomFit": {
+    "message": "Fit width"
+  },
+  "restoreOriginal": {
+    "message": "Restore original"
+  },
+  "confirmRestore": {
+    "message": "Restore the original capture? Saved edits to this page will be discarded."
+  },
+  "restored": {
+    "message": "Original capture restored."
+  },
+  "downloadEdited": {
+    "message": "Download"
+  },
+  "saveToBatch": {
+    "message": "Save"
+  },
+  "savedEdit": {
+    "message": "Edit saved."
+  },
+  "close": {
+    "message": "Close"
+  },
+  "confirmDiscard": {
+    "message": "Leave without saving the edits?"
+  },
+  "stageLabel": {
+    "message": "Image being edited: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "textInputLabel": {
+    "message": "Annotation text"
+  },
+  "editorHelp": {
+    "message": "Drag over the image to draw. With the keyboard: Tab to the image, arrows move the cursor (Shift moves more), Enter marks start and end, Esc cancels. Shortcuts: C crop, B blur, P pixelate, A arrow, R rectangle, E ellipse, L line, T text, Ctrl+Z undo, Ctrl+Shift+Z redo."
+  },
+  "editorReady": {
+    "message": "Image of $P1$ × $P2$ px.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "editorError": {
+    "message": "Editor error:"
+  },
+  "toolSelected": {
+    "message": "Tool: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "opAdded": {
+    "message": "$P1$ applied.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "firstPointSet": {
+    "message": "First point set. Move the cursor and press Enter again."
+  },
+  "cropTooSmall": {
+    "message": "Crop area too small."
+  },
+  "renderingPart": {
+    "message": "Rendering part $P1$ of $P2$…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  }
+}

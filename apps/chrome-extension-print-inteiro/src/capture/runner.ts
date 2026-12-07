@@ -21,7 +21,7 @@ import { CaptureError, captureTab, pageInfo, scriptFailReason, type PageInfo } f
 import { CaptureQueue } from './throttle';
 import { fitWidth, navigate, openCaptureWindow, restoreContext, saveContext } from './window';
 
-export type RunnerPhase = 'starting' | 'checking' | 'loading' | 'capturing' | 'waiting' | 'paused' | 'need-permission' | 'hidden' | 'finishing' | 'done' | 'cancelled';
+export type RunnerPhase = 'starting' | 'checking' | 'loading' | 'capturing' | 'waiting' | 'paused' | 'need-permission' | 'hidden' | 'finishing' | 'done' | 'cancelled' | 'error';
 
 export interface RunnerProgress {
   phase: RunnerPhase;
@@ -33,6 +33,8 @@ export interface RunnerProgress {
   current?: CaptureItem;
   blocks?: { done: number; total: number };
   etaMs: number | null;
+  /** Erro que parou o lote inteiro (ex.: a janela de captura não abriu). */
+  error?: string;
 }
 
 export interface RunnerHooks {
@@ -127,6 +129,7 @@ export class BatchRunner {
   private current?: CaptureItem;
   private blocks?: { done: number; total: number };
   private hasAllUrls = false;
+  private fatal: string | undefined;
 
   constructor(private o: RunnerOptions) {
     this.hasAllUrls = o.mode === 'new-tab' || o.removeAllUrls;
@@ -157,8 +160,9 @@ export class BatchRunner {
     if (phase) this.phase = phase;
     const remaining = this.o.items.length - this.ok - this.failed;
     const avg = this.durations.length ? this.durations.reduce((a, b) => a + b, 0) / this.durations.length : 0;
+    const final = this.phase === 'done' || this.phase === 'cancelled' || this.phase === 'error';
     this.o.hooks.progress({
-      phase: this.paused && this.phase !== 'done' && this.phase !== 'cancelled' ? 'paused' : this.phase,
+      phase: this.paused && !final ? 'paused' : this.phase,
       index: this.index,
       total: this.o.items.length,
       ok: this.ok,
@@ -166,6 +170,7 @@ export class BatchRunner {
       current: this.current,
       blocks: this.blocks,
       etaMs: avg ? Math.round(avg * Math.max(0, remaining)) : null,
+      error: this.fatal,
     });
   }
 
@@ -216,15 +221,20 @@ export class BatchRunner {
     this.emit('starting');
     const fit = { resized: false };
     try {
-      this.ctx = await openCaptureWindow({
+      try {
+        this.ctx = await openCaptureWindow({
         batchId: batch.id,
         mode: this.o.mode,
         cssWidth: target,
         sourceTabId: batch.sourceTabId,
         appTabId: this.o.appTabId,
         removeAllUrls: this.o.removeAllUrls,
-        screen: this.o.screen,
-      });
+          screen: this.o.screen,
+        });
+      } catch (e) {
+        this.fatal = errText(e);
+        return;
+      }
       for (this.index = 0; this.index < this.o.items.length; this.index++) {
         await this.waitIfPaused();
         const it = this.o.items[this.index];
@@ -248,20 +258,21 @@ export class BatchRunner {
       }
     } finally {
       this.emit('finishing');
-      // o que não foi capturado (cancelado no meio) fica marcado
+      // o que não foi capturado (cancelado no meio, ou o lote parou com erro) fica marcado
       for (const it of this.o.items) {
         if (it.status === 'pending' || it.status === 'capturing') {
           it.status = 'failed';
-          it.reason = 'cancelled';
+          it.reason = this.fatal ? 'capture' : 'cancelled';
+          if (this.fatal) it.detail = this.fatal.slice(0, 300);
           this.failed++;
           await this.save(it);
         }
       }
       if (this.ctx) await restoreContext(this.ctx).catch(() => undefined);
-      batch.state = this.cancelled ? 'cancelled' : 'done';
+      batch.state = this.cancelled || this.fatal ? 'cancelled' : 'done';
       await putBatch(batch);
       this.current = undefined;
-      this.emit(this.cancelled ? 'cancelled' : 'done');
+      this.emit(this.fatal ? 'error' : this.cancelled ? 'cancelled' : 'done');
     }
   }
 

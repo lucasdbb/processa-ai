@@ -62,6 +62,29 @@ export interface OpenOptions {
   screen: { availWidth: number; availHeight: number; availLeft?: number; availTop?: number };
 }
 
+/**
+ * Cria a janela popup. A posição calculada pela tela da página pode não valer para o
+ * sistema (vários monitores, tela virtual): o Chrome recusa janelas mais de 50% fora da
+ * área visível. Então tenta com posição e tamanho, depois só com o tamanho, depois sem nada.
+ */
+async function createPopup(base: chrome.windows.CreateData, b: { width: number; height: number; left: number; top: number }): Promise<chrome.windows.Window> {
+  const tries: chrome.windows.CreateData[] = [
+    { ...base, ...b },
+    { ...base, width: b.width, height: b.height },
+    { ...base },
+  ];
+  let last: unknown;
+  for (const data of tries) {
+    try {
+      const w = await chrome.windows.create(data);
+      if (w) return w;
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last instanceof Error ? last : new Error(String(last ?? 'janela'));
+}
+
 /** Abre a janela de captura e devolve o contexto (já salvo). */
 export async function openCaptureWindow(o: OpenOptions): Promise<CaptureContext> {
   const b = initialBounds(o.cssWidth, o.screen);
@@ -88,14 +111,21 @@ export async function openCaptureWindow(o: OpenOptions): Promise<CaptureContext>
     // salva antes de mexer: se algo der errado no meio, a arrumação sabe de onde a aba veio
     await saveContext(ctx);
     if (tab.pinned) await chrome.tabs.update(tab.id!, { pinned: false });
-    const win = await chrome.windows.create({ tabId: tab.id!, type: 'popup', focused: true, ...b });
-    ctx.windowId = win!.id!;
+    try {
+      const win = await createPopup({ tabId: tab.id!, type: 'popup', focused: true }, b);
+      ctx.windowId = win.id!;
+    } catch (e) {
+      // nada mudou na aba (além de desafixar): desfaz e avisa
+      if (tab.pinned) await chrome.tabs.update(tab.id!, { pinned: true }).catch(() => undefined);
+      await dropContext(o.batchId);
+      throw e;
+    }
     await saveContext(ctx);
     return ctx;
   }
-  const win = await chrome.windows.create({ url: 'about:blank', type: 'popup', focused: true, ...b });
-  const tabId = win!.tabs?.[0]?.id ?? (await chrome.tabs.query({ windowId: win!.id! }))[0].id!;
-  const ctx: CaptureContext = { batchId: o.batchId, mode: 'new-tab', tabId, windowId: win!.id!, removeAllUrls: o.removeAllUrls, appTabId: o.appTabId };
+  const win = await createPopup({ url: 'about:blank', type: 'popup', focused: true }, b);
+  const tabId = win.tabs?.[0]?.id ?? (await chrome.tabs.query({ windowId: win.id! }))[0].id!;
+  const ctx: CaptureContext = { batchId: o.batchId, mode: 'new-tab', tabId, windowId: win.id!, removeAllUrls: o.removeAllUrls, appTabId: o.appTabId };
   await saveContext(ctx);
   return ctx;
 }
