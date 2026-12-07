@@ -1,0 +1,120 @@
+$ npm run build && CHROME_PATH=<Chrome for Testing 153.0.8010.12> NODE_PATH=<playwright> node tests/e2e/run-e2e.cjs
+# 07/12/2026 · Linux · Node v22.23.5 · sem interface (headless) · página falsa servida em https://web.whatsapp.com/
+
+extensão <id> v1.0.0 · Chrome 153.0.8010.12
+PASS  sem aba do WhatsApp: pede para abrir  — Abra o WhatsApp Web
+PASS  design system ANA: fundo Deep Space, Sora e Inter, assinatura  — {"bg":"rgb(5, 11, 17)","sora":true,"inter":true,"title":"Sora, Inter, sans-serif","sub":"A Nova Advocacia"}
+PASS  aviso de independência no rodapé
+PASS  WhatsApp sem login: pede o QR code  — Entre no WhatsApp Web
+PASS  lista com seletor quebrado de propósito: aviso "O WhatsApp Web mudou"  — 
+    O WhatsApp Web mudou
+    Esta versão da extensão não reconhece mais uma parte da tela. Para não gerar um backup incompleto, a exportação fica desligada até a extensão ser atualizada.
+    Parte não reconhecida: itens-da-lista
+    Recarregar a aba
+  
+PASS  aviso diz qual parte não foi reconhecida  — Parte não reconhecida: itens-da-lista
+PASS  com a interface mudada, o formulário de exportação fica escondido
+PASS  lista completa lida rolando a lista virtual (44 conversas)  — 44
+PASS  conversa não lida: caixa desativada e selo "não lida"
+PASS  explica por que a não lida fica bloqueada  — 1 conversa tem mensagens não lidas e fica bloqueada: abri-la marcaria as mensagens como lidas no seu WhatsApp. Leia no WhatsApp e atualize a lista.
+PASS  dois contatos com o mesmo nome aparecem separados
+PASS  grupo reconhecido na lista (ícone)
+PASS  busca filtra a lista (sem acento)
+PASS  selecionar todas não inclui a não lida  — 43 de 44
+PASS  atalho Alt+Shift+E registrado  — {"description":"","name":"_execute_action","shortcut":"Alt+Shift+E"}
+PASS  rodapé mostra o atalho  — Atalho: Alt+Shift+E
+PASS  teclado: seta para a direita abre a aba Contatos
+PASS  teclado: foco visível (contorno)  — solid
+PASS  todo campo e botão visível tem nome acessível  — []
+PASS  botão diz quantas conversas  — Exportar 5 conversas
+PASS  progresso aparece no painel
+PASS  aviso "mantenha esta aba aberta" na aba do WhatsApp
+PASS  exportação termina e o .zip é salvo pelo chrome.downloads  — {"bytes":61245,"downloadId":1,"error":"","filename":"backup-chats-2026-12-07_07-26.zip","state":"saved"}
+PASS  painel mostra "Exportação concluída"  — Exportação concluída
+PASS  nome do arquivo  — backup-chats-2026-12-07_07-26.zip
+PASS  download concluído (chrome.downloads.search)  — {"state":"complete","mime":"application/zip"}
+PASS  uma pasta por conversa + relatório + LEIA-ME  — ["LEIA-ME.txt","conversas/+55 11 91234-5678/conversa.html","conversas/+55 11 91234-5678/conversa.json","conversas/+55 11 91234-5678/conversa.xlsx","conversas/Ana Souza/conversa.html","conversas/Ana Souza/conversa.json","conversas/Ana Souza/conversa.xlsx","…
+PASS  mídias salvas na pasta da conversa, byte a byte (2 imagens e 1 figurinha)  — {"media":["conversas/Ana Souza/midias/figurinha-0003.webp","conversas/Ana Souza/midias/imagem-0001.jpg","conversas/Ana Souza/midias/imagem-0002.png"],"sizes":[674,1663,1754],"expected":[674,1663,1754]}
+PASS  figurinha em .webp, imagens em .jpg e .png  — ["conversas/Ana Souza/midias/figurinha-0003.webp","conversas/Ana Souza/midias/imagem-0001.jpg","conversas/Ana Souza/midias/imagem-0002.png"]
+PASS  todas as mensagens da conversa (16 + 1 aviso)  — 17
+PASS  conversa individual reconhecida (sem nomes de autor nas recebidas)  — individual
+PASS  ordem cronológica
+PASS  data e hora pela data-pre-plain-text  — 2026-11-28T09:00:00+00:00
+PASS  mídia sem data no balão pega o dia do separador ("ONTEM") e a hora da tela  — 2026-12-06T18:31:00+00:00
+PASS  emoji da tela vira o caractere
+PASS  enviadas por você reconhecidas (formato de nov/2026)  — ["Tudo certo 😀 até amanhã.","Recebido, obrigado.","voice","Combinado <b>sem HTML</b> & \"aspas\""]
+PASS  "Ler mais" expandido: texto longo completo
+PASS  resposta guarda o texto citado  — {"id":"3EB00000000000000006","kind":"msg","timestamp":"2026-12-04T10:05:00+00:00","from_me":true,"author":"Você","type":"text","text":"Recebido, obrigado.","quoted_text":"Ana Souza\nSegue o contrato."}
+PASS  mensagem apagada
+PASS  áudio não carregado fica registrado (não trava)  — ["not-loaded"]
+PASS  documento: nome guardado e situação "não carregada"
+PASS  vídeo só com miniatura  — ["thumbnail-only"]
+PASS  mídia expirada e mídia apagada (URL revogada) ficam como indisponíveis  — ["expired","fetch-failed"]
+PASS  HTML aponta as mídias por caminho local
+PASS  HTML escapa o texto da conversa
+PASS  HTML com visual ANA e sem scripts
+PASS  XLSX com uma linha por mensagem  — 18
+PASS  formato antigo de data-id: telefone e "enviada por você"  — {"phone":"5511912345678"}
+PASS  grupo reconhecido  — group
+PASS  grupo: mídia sem nome herda o autor da sequência  — Ana Souza
+PASS  grupo: avisos do sistema entram
+PASS  grupo: autor de cada mensagem
+PASS  nomes que só diferem no acento: abriu o José certo  — {"id":"3EB00000000000001475","kind":"msg","timestamp":"2026-11-14T10:00:00+00:00","from_me":false,"author":"José Lima","type":"text","text":"Sou o José com acento"}
+PASS  com nomes repetidos, abriu o Carlos certo (o segundo)  — {"id":"3EB00000000000001473","kind":"msg","timestamp":"2026-11-16T10:00:00+00:00","from_me":false,"author":"Carlos","type":"text","text":"Sou o Carlos 2"}
+PASS  relatório: situação, conversas e mídias não salvas  — Backup de Chats para WA: relatório da exportação
+
+Exportado em: 07/12/2026, 07:26
+Terminado em: 07/12/2026, 07:26
+Situação: concluída
+Formatos: HTML, XLSX, JSON
+Mídias: incluídas
+Período: todo o histórico que o WhatsApp Web carregou
+Ritmo de leitur…
+PASS  nenhuma conversa não lida foi aberta  — []
+PASS  no fim, a conversa aberta pela extensão é fechada
+PASS  aviso da aba some no fim
+PASS  conversa com 5.200 mensagens exportada  — done
+PASS  todas as 5.200 mensagens, sem repetir  — 5200
+PASS  em ordem (1 → 5.200)
+PASS  todas com data
+PASS  leitura subiu até o início da conversa, em ritmo de pausas  — {"unrendered":0,"olderLoads":13,"stop":"top","scrolls":401,"segundos":148}
+PASS  nenhuma mensagem ficou sem desenhar  — 0
+PASS  período: só mensagens entre as datas (8 dias × 26)  — {"n":208,"days":8}
+PASS  período: a leitura para no início do período, sem ler a conversa inteira  — {"unrendered":0,"olderLoads":1,"stop":"period","scrolls":19}
+PASS  período: nada lido ficou sem desenhar (as acima do período não contam)  — 0
+PASS  cancelar: para de forma limpa  — cancelled
+PASS  cancelar: painel avisa que o que foi lido está salvo  — Exportação cancelada: o que foi lido está salvo
+PASS  cancelar: entrega a conversa do meio, marcada como incompleta  — 356
+PASS  cancelar: conversa que ainda não tinha começado fica de fora
+PASS  cancelar: a conversa seguinte aparece como "não lida (a exportação parou antes)"
+PASS  cancelar: relatório explica
+PASS  aba fechada: o .zip sai com o que já foi lido  — {"end":"tab-closed","out":"saved"}
+PASS  aba fechada: conversa marcada como incompleta  — 223
+PASS  aba fechada: painel explica  — A aba do WhatsApp Web foi fechada: o que foi lido está salvo
+PASS  mensagens com seletor quebrado: a exportação para com "interface mudou"  — {"end":"interface-changed","part":"mensagens"}
+PASS  painel mostra o aviso claro  — Uma parte da tela não foi reconhecida (mensagens). As conversas completas até ali estão no .zip; nenhuma conversa pela metade foi exportada como se estivesse completa. Atualize a extensão e tente de novo.
+PASS  nenhuma conversa pela metade foi exportada  — ["relatorio.txt","relatorio.json","LEIA-ME.txt"]
+PASS  datas sumiram da tela: para cedo com "interface mudou"  — {"end":"interface-changed","part":"datas-das-mensagens"}
+PASS  datas: painel mostra o aviso com a parte  — Uma parte da tela não foi reconhecida (datas-das-mensagens). As conversas completas até ali estão no .zip; nenhuma conversa pela metade foi exportada como se estivesse completa. Atualize a extensão e tente de novo.
+PASS  relatório registra a parte não reconhecida
+PASS  datas: a conversa lida pela metade não entra no .zip  — ["relatorio.txt","relatorio.json","LEIA-ME.txt"]
+PASS  primeira exportação de contatos: aviso de uso responsável (LGPD)
+PASS  aviso: só continua depois de marcar "Entendi"
+PASS  contatos exportados  — done
+PASS  contatos em XLSX, CSV, JSON e VCF  — ["contatos.csv","contatos.json","contatos.vcf","contatos.xlsx","relatorio.json","relatorio.txt"]
+PASS  número repetido vira um contato só, com as duas origens  — [{"name":"Ana Souza","phone":"+5511987654321","source_kind":"both","sources":[{"chat":"Ana Souza","kind":"individual","role":null},{"chat":"Família Silva","kind":"group","role":"member"}]}]
+PASS  origem individual e de grupo
+PASS  contato não salvo: número pelo título
+PASS  membro não salvo: número e nome do perfil  — {"name":"Zé","phone":"+5521999990000","source_kind":"group","sources":[{"chat":"Família Silva","kind":"group","role":"member"}]}
+PASS  grupo com 230 membros lido inteiro pelo "Ver todos" (229 sem você)  — 229
+PASS  você não entra na lista
+PASS  função no grupo (admin)  — ["Ana Souza","Síndica","Vizinho Salvo 0030"]
+PASS  VCF 3.0 com um cartão por número (155)  — 155
+PASS  CSV com BOM e cabeçalho  — "Nome","Telefone","Conversas de origem","Tipo de origem","Fu
+PASS  XLSX de contatos
+PASS  relatório conta os sem número visível  —   79 sem número visível (o WhatsApp Web não mostra o número de contatos salvos na lista de membros)
+PASS  contatos: nenhuma conversa não lida aberta e conversa fechada no fim
+PASS  aviso de uso responsável aparece só uma vez
+PASS  sem erros de console no painel  — []
+
+101/101 verificações passaram

@@ -176,7 +176,7 @@ apps/chrome-extension-backup-chats/
 ├── tests/
 │   ├── unit/       formatos, datas, contatos, VCF, ZIP, trabalho de exportação (Vitest)
 │   ├── fixture/    whatsapp-falso.html (página falsa com a estrutura do WhatsApp Web)
-│   ├── e2e/        run-e2e.cjs (Chrome de verdade + página falsa)
+│   ├── e2e/        run-e2e.cjs (Chrome de verdade + página falsa) e run-pacote.cjs (o .zip da loja)
 │   └── resultados/ saída real da última execução
 ├── store/          ficha, práticas de privacidade, política, imagens
 └── scripts/        build.mjs, build-zip.sh, messages.py, icons.py, contrast.py, store-images.cjs
@@ -267,10 +267,14 @@ npm test                 # unitários (Vitest): formatos, datas, contatos, VCF, 
 npm run typecheck        # TypeScript sem erros
 python3 scripts/contrast.py   # contraste AA do painel e do HTML exportado
 
-# ponta a ponta (Chrome de verdade + página falsa no endereço do WhatsApp Web), ~8 minutos
+# ponta a ponta (Chrome de verdade + página falsa no endereço do WhatsApp Web), ~10 minutos
 npm run build
 npm i playwright   # em qualquer pasta; use o Chrome/Chromium da máquina
 CHROME_PATH=/caminho/do/chrome NODE_PATH=/pasta/node_modules node tests/e2e/run-e2e.cjs
+
+# o pacote da loja: descompacta o .zip num perfil limpo e faz uma exportação curta
+sh scripts/build-zip.sh
+CHROME_PATH=/caminho/do/chrome NODE_PATH=/pasta/node_modules node tests/e2e/run-pacote.cjs
 ```
 
 **Última execução** (saída completa em [`tests/resultados/`](tests/resultados/)): ver a seção [Resultados](#resultados).
@@ -291,7 +295,32 @@ Ela também registra quais conversas foram abertas, para o teste conferir que ne
 
 ## Resultados
 
-Preenchido com a saída real em `tests/resultados/`.
+Execução de 07/12/2026, em Linux, com Node 22.23.5. A saída completa de cada comando está em [`tests/resultados/`](tests/resultados/).
+
+| Verificação | Resultado | Saída |
+|---|---|---|
+| Unitários (Vitest 5.1.2): formatos, datas, contatos, VCF, ZIP e trabalho de exportação | **62/62** | [`unitarios.txt`](tests/resultados/unitarios.txt) |
+| TypeScript (`tsc --noEmit`, 7.0.2) | **sem erros** | [`typecheck.txt`](tests/resultados/typecheck.txt) |
+| Contraste do painel e do HTML exportado (`scripts/contrast.py`) | **42/42 pares dentro do AA** | [`contraste.txt`](tests/resultados/contraste.txt) |
+| Ponta a ponta: Chrome for Testing 153.0.8010.12 sem interface, extensão de `dist/`, página falsa no endereço do WhatsApp Web | **101/101** | [`ponta-a-ponta.txt`](tests/resultados/ponta-a-ponta.txt) |
+| Pacote: o `.zip` de `scripts/build-zip.sh` (30 arquivos) carregado num perfil limpo, com uma exportação | **8/8** | [`pacote.txt`](tests/resultados/pacote.txt) |
+
+Medidas da execução de ponta a ponta, todas na página falsa e no ritmo Rápido:
+
+- **Conversa de 5.200 mensagens:** 148 s, com 13 cargas de mensagens antigas e 401 rolagens. Saíram as 5.200 mensagens, sem repetir, em ordem e com data.
+- **Período de 8 dias:** 208 mensagens (8 × 26). A leitura parou no início do período, com 1 carga de mensagens antigas.
+- **Cancelamento no meio:** o `.zip` saiu com 356 mensagens da conversa em andamento, marcada como incompleta. A conversa seguinte ficou como "não lida (a exportação parou antes)".
+- **Aba fechada no meio:** o `.zip` saiu com as 223 mensagens já lidas, e a conversa ficou marcada como incompleta.
+- **Seletor quebrado de propósito** (`itens-da-lista`, `mensagens` e `datas-das-mensagens`):
+  - o aviso "O WhatsApp Web mudou" apareceu no painel, com a parte não reconhecida;
+  - nos dois casos que acontecem durante a exportação (`mensagens` e `datas-das-mensagens`), nenhuma conversa pela metade entrou no `.zip`.
+- **Contatos:**
+  - 229 membros do grupo de 230 (você fica de fora) e 155 cartões VCF;
+  - repetidos juntados, admins marcados;
+  - 79 membros sem número visível, contados no relatório.
+- **Regra de leitura:** nenhuma conversa não lida foi aberta, e a conversa aberta pela extensão foi fechada no fim.
+
+Os tempos valem para a página falsa. No WhatsApp Web real, dependem de quanto histórico o WhatsApp entrega e da conexão. O ritmo Normal e o Calmo são mais lentos de propósito.
 
 ## Roteiro manual (conta de teste)
 

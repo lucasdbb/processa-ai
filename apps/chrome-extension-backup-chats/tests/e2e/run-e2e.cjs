@@ -118,7 +118,10 @@ const daysAgo = (n, h = 0, m = 0) => {
     await panel.click('#btn-new');
     await panel.waitForSelector('#form-view:not([hidden])', { timeout: 20000 });
     await panel.waitForFunction(() => document.querySelectorAll('.chat-row').length > 30, null, { timeout: 30000 });
+    // cada parte do teste começa sem nada marcado (a seleção fica entre exportações)
+    await panel.evaluate(() => document.querySelectorAll('#chat-list input:checked').forEach((i) => i.click()));
   }
+  const reportChat = (files, title) => JSON.parse(text(files, 'relatorio.json')).chats.find((c) => c.title === title);
   async function closeOthers(keep) {
     for (const p of ctx.pages()) if (!keep.includes(p)) await p.close();
   }
@@ -286,8 +289,7 @@ const daysAgo = (n, h = 0, m = 0) => {
     check('todas as 5.200 mensagens, sem repetir', big.messages.length === 5200 && new Set(nums).size === 5200, big.messages.length);
     check('em ordem (1 → 5.200)', nums.every((n, i) => n === i + 1));
     check('todas com data', big.messages.every((m) => m.timestamp));
-    const reportJson = JSON.parse(text(files, 'relatorio.json'));
-    const notes = reportJson.chats[0].notes;
+    const notes = reportChat(files, 'Arquivo Morto').notes;
     check('leitura subiu até o início da conversa, em ritmo de pausas', notes.stop === 'top' && notes.olderLoads >= 12, { ...notes, segundos: secs });
     check('nenhuma mensagem ficou sem desenhar', notes.unrendered === 0, notes.unrendered);
     await newExport(panel);
@@ -308,7 +310,7 @@ const daysAgo = (n, h = 0, m = 0) => {
     const part = JSON.parse(text(files, 'conversas/Arquivo Morto/conversa.json'));
     const days = new Set(part.messages.map((m) => m.timestamp.slice(0, 10)));
     check('período: só mensagens entre as datas (8 dias × 26)', part.messages.length === 208 && days.size === 8, { n: part.messages.length, days: days.size });
-    const notes = JSON.parse(text(files, 'relatorio.json')).chats[0].notes;
+    const notes = reportChat(files, 'Arquivo Morto').notes;
     check('período: a leitura para no início do período, sem ler a conversa inteira', notes.stop === 'period' && notes.olderLoads <= 2, notes);
     check('período: nada lido ficou sem desenhar (as acima do período não contam)', notes.unrendered === 0, notes.unrendered);
     await newExport(panel);
@@ -389,8 +391,10 @@ const daysAgo = (n, h = 0, m = 0) => {
     await panel.click('#btn-export');
     job = await waitJobEnd(panel, 120000);
     check('datas sumiram da tela: para cedo com "interface mudou"', job && job.endReason === 'interface-changed' && job.interfaceChanged === 'datas-das-mensagens', job && { end: job.endReason, part: job.interfaceChanged });
+    check('datas: painel mostra o aviso com a parte', /não foi reconhecida \(datas-das-mensagens\)/.test(await panel.textContent('#job-warning')), await panel.textContent('#job-warning'));
     z = await zipOf(job);
     check('relatório registra a parte não reconhecida', /Detalhe técnico: datas-das-mensagens/.test(text(z.files, 'relatorio.txt')));
+    check('datas: a conversa lida pela metade não entra no .zip', !Object.keys(z.files).some((n) => n.startsWith('conversas/')), Object.keys(z.files));
     await panel.click('#btn-new');
     await wa.close();
     wa = await openWa();

@@ -53,10 +53,10 @@ The .zip is built in an offscreen document (reason BLOBS) because it needs Blob 
 ### storage
 
 ```
-chrome.storage.local keeps only preferences (formats, media option, reading pace, selected tab) and the date the user accepted the responsible-use notice for contact export. chrome.storage.session keeps the progress of the current export (chat names, counts, status) so the side panel can show it after being reopened; it is cleared when the browser closes. No message content, contact data or media is stored in either.
+chrome.storage.local keeps only preferences (formats, media option, reading pace, selected tab) and the date the user accepted the responsible-use notice for contact export. chrome.storage.session keeps the progress of the current export (chat titles as shown in the chat list, which may be a contact's name or number, plus counts and status) so the side panel can show it after being reopened; it is cleared when the browser closes. No message text, exported contact list or media is stored in either.
 ```
 
-> O chrome.storage.local guarda só preferências e a data em que o usuário aceitou o aviso de uso responsável. O chrome.storage.session guarda o progresso da exportação em andamento (nomes das conversas, contagens, situação) para o painel mostrar depois de reaberto; ele some quando o navegador fecha. Nenhuma mensagem, contato ou mídia fica guardado.
+> O chrome.storage.local guarda só preferências e a data em que o usuário aceitou o aviso de uso responsável. O chrome.storage.session guarda o progresso da exportação em andamento (os títulos das conversas como aparecem na lista, que podem ser o nome ou o número do contato, mais contagens e situação) para o painel mostrar depois de reaberto; ele some quando o navegador fecha. Nenhum texto de mensagem, lista de contatos exportada ou mídia fica guardado.
 
 ### Atalho de teclado (não é permissão)
 

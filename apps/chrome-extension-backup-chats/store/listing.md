@@ -17,7 +17,7 @@ Os textos falam em "WhatsApp Web" só para dizer com o que a extensão funciona,
 **Nome (45 caracteres):**
 Backup de Chats para WA: conversas e contatos
 
-**Resumo (115 caracteres):**
+**Resumo (111 caracteres):**
 Exporte em lote conversas, mídias e contatos do WhatsApp Web para o seu computador. Tudo local, nada é enviado.
 
 **Descrição:**
