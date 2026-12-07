@@ -62,9 +62,9 @@ function chatsRequest(overrides: Partial<ChatsRequest> = {}): ChatsRequest {
   return {
     kind: 'chats',
     chats: [
-      { key: 'Ana Souza@0', title: 'Ana Souza', dupIndex: 0, dupTotal: 1, unread: false, kind: 'individual', lastActivity: '14:05', offset: 0 },
-      { key: 'Família@1', title: 'Família', dupIndex: 0, dupTotal: 1, unread: true, kind: 'unknown', lastActivity: 'Ontem', offset: 72 },
-      { key: 'Trabalho/Escritório@2', title: 'Trabalho/Escritório', dupIndex: 0, dupTotal: 1, unread: false, kind: 'unknown', lastActivity: 'Ontem', offset: 144 },
+      { key: 'Ana Souza@0', title: 'Ana Souza', dupIndex: 0, dupTotal: 1, unread: false, kind: 'individual', lastActivity: '14:05', offset: 0, source: 'dom' },
+      { key: 'Família@1', title: 'Família', dupIndex: 0, dupTotal: 1, unread: true, kind: 'unknown', lastActivity: 'Ontem', offset: 72, source: 'dom' },
+      { key: 'Trabalho/Escritório@2', title: 'Trabalho/Escritório', dupIndex: 0, dupTotal: 1, unread: false, kind: 'unknown', lastActivity: 'Ontem', offset: 144, source: 'dom' },
     ],
     formats: ['html', 'xlsx', 'json'],
     includeMedia: true,
@@ -226,5 +226,69 @@ describe('ExportJob: contatos', () => {
     expect(report).toContain('Contatos exportados (repetidos juntados): 2');
     expect(report).toContain('1 sem número visível');
     expect(report).toContain('1 ficaram fora do VCF');
+  });
+});
+
+describe('ExportJob: nada exportado, origem da leitura e detalhe técnico', () => {
+  it('todas as conversas puladas ou com erro: resultado vazio, sem .zip para baixar', async () => {
+    const job = new ExportJob(chatsRequest(), { id: 'e1', tabId: 7, now: () => NOW });
+    job.handle({ t: 'hello', jobId: 'e1', langHint: 'pt-BR' });
+    job.handle({ t: 'chat-begin', index: 0 });
+    job.handle({ t: 'chat-end', index: 0, status: 'skipped', reason: 'became-unread', notes });
+    job.handle({ t: 'chat-begin', index: 1 });
+    job.handle({ t: 'chat-end', index: 1, status: 'error', reason: 'not-opened', notes, detail: 'tela:clique-sem-efeito' });
+    const result = await job.finalize('done');
+    expect(result.empty).toBe(true);
+    expect(result.snapshot.empty).toBe(true);
+    expect(result.snapshot.chats[1].detail).toBe('tela:clique-sem-efeito');
+  });
+
+  it('uma conversa exportada: não está vazio', async () => {
+    const job = new ExportJob(chatsRequest(), { id: 'e2', tabId: 7, now: () => NOW });
+    job.handle({ t: 'chat-begin', index: 0 });
+    job.handle({ t: 'items', index: 0, items: [msg({ key: 'x', order: 1, ts: NOW.getTime(), text: 'oi' })] });
+    job.handle({ t: 'chat-end', index: 0, status: 'done', reason: '', notes });
+    const result = await job.finalize('done');
+    expect(result.empty).toBe(false);
+    expect(result.snapshot.empty).toBeUndefined();
+  });
+
+  it('relatório diz como cada conversa foi lida e o detalhe técnico dos erros', async () => {
+    const request = chatsRequest();
+    request.chats = request.chats.map((c, i) => ({ ...c, source: i === 2 ? 'dom' : 'store', id: i === 2 ? undefined : `55119${i}@c.us` }));
+    const job = new ExportJob(request, { id: 'e3', tabId: 7, now: () => NOW });
+    job.handle({ t: 'chat-begin', index: 0 });
+    job.handle({ t: 'chat-meta', index: 0, kind: 'individual', phone: '5511987654321', source: 'store' });
+    job.handle({ t: 'items', index: 0, items: [msg({ key: 'a', order: 1, ts: NOW.getTime(), text: 'oi', authorPhone: '5511987654321' })] });
+    job.handle({ t: 'chat-end', index: 0, status: 'done', reason: '', notes });
+    job.handle({ t: 'chat-begin', index: 1 });
+    job.handle({ t: 'chat-end', index: 1, status: 'error', reason: 'error', notes, detail: 'sem-resposta:load' });
+    job.handle({ t: 'chat-begin', index: 2 });
+    job.handle({ t: 'chat-meta', index: 2, kind: 'group', phone: '', source: 'dom' });
+    job.handle({ t: 'items', index: 2, items: [msg({ key: 'g', order: 1, prePlain: '[10:00, 07/12/2026] Bruno: ', text: 'Bom dia' })] });
+    job.handle({ t: 'chat-end', index: 2, status: 'done', reason: '', notes, detail: 'dados-internos:sem-carregador' });
+    const { blob } = await job.finalize('done');
+    const files = await unzipBlob(blob);
+    const report = strFromU8(files['relatorio.txt']);
+    expect(report).toContain('Leitura: pelos dados do WhatsApp Web e, nas conversas indicadas, pela tela');
+    expect(report).toContain('3. Trabalho/Escritório (exportada · lida pela tela)');
+    expect(report).toContain('   Detalhe técnico: dados-internos:sem-carregador');
+    expect(report).toContain('   Detalhe técnico: sem-resposta:load');
+    const json = JSON.parse(strFromU8(files['relatorio.json']));
+    expect(json.chats.map((c: { source: string }) => c.source)).toEqual(['store', 'store', 'dom']);
+    const ana = JSON.parse(strFromU8(files['conversas/Ana Souza/conversa.json']));
+    expect(ana.messages[0].author_phone).toBe('5511987654321');
+  });
+
+  it('só dados internos: relatório diz que as conversas não foram abertas', async () => {
+    const request = chatsRequest();
+    request.chats = request.chats.map((c, i) => ({ ...c, source: 'store', id: `55119${i}@c.us` }));
+    const job = new ExportJob(request, { id: 'e4', tabId: 7, now: () => NOW });
+    job.handle({ t: 'chat-begin', index: 0 });
+    job.handle({ t: 'items', index: 0, items: [msg({ key: 'a', order: 1, ts: NOW.getTime(), text: 'oi' })] });
+    job.handle({ t: 'chat-end', index: 0, status: 'done', reason: '', notes });
+    const { blob } = await job.finalize('done');
+    const report = strFromU8((await unzipBlob(blob))['relatorio.txt']);
+    expect(report).toContain('Leitura: pelos dados do WhatsApp Web, sem abrir as conversas');
   });
 });

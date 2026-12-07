@@ -18,6 +18,18 @@ export interface ChatSummary {
   offset: number;
   /** Quantas conversas da lista têm este mesmo nome (sem diferenciar acento e maiúscula). */
   dupTotal: number;
+  /**
+   * De onde a conversa veio: dos dados internos do WhatsApp Web (lidos sem abrir a
+   * conversa) ou da tela (modo de reserva, que precisa abrir a conversa).
+   */
+  source: 'store' | 'dom';
+  /** Identificador interno da conversa (só quando source = store). */
+  id?: string;
+  /** Mensagens não lidas (-1 = marcada como não lida à mão). */
+  unreadCount?: number;
+  archived?: boolean;
+  /** Última atividade, em segundos (só quando source = store). */
+  lastTs?: number;
 }
 
 export type ChatFormat = 'html' | 'xlsx' | 'json';
@@ -66,6 +78,7 @@ export interface RawMedia {
   /** Nome original do documento, quando a tela mostra. */
   name?: string;
   bytes?: number;
+  /** Por que a mídia não veio (view-once, too-large, expired, fetch-failed...). */
   reason?: string;
 }
 
@@ -91,6 +104,12 @@ export interface RawItem {
    * da meia-noite.
    */
   day?: string;
+  /** Data e hora exatas em milissegundos (dados internos do WhatsApp Web). Vale mais que a tela. */
+  ts?: number;
+  /** Número de quem mandou (só dígitos), quando conhecido. */
+  authorPhone?: string;
+  forwarded?: boolean;
+  edited?: boolean;
 }
 
 export type MemberRole = 'admin' | 'member';
@@ -117,6 +136,10 @@ export interface ChatProgress {
   contacts: number;
   /** Código do motivo (pulada, erro ou incompleta). */
   reason: string;
+  /** Detalhe técnico do erro, sem conteúdo das conversas (vai para o relatório e o diagnóstico). */
+  detail?: string;
+  /** Como a conversa foi lida: dados internos (sem abrir) ou tela. */
+  source?: 'store' | 'dom';
 }
 
 export type JobState = 'starting' | 'running' | 'paused' | 'finishing' | 'done' | 'failed';
@@ -138,4 +161,6 @@ export interface JobSnapshot {
   interfaceChanged: string;
   error: string;
   output: { filename: string; bytes: number; downloadId: number | null; state: 'pending' | 'saving' | 'saved' | 'failed'; error: string } | null;
+  /** Terminou sem nada para salvar (nenhuma conversa ou contato exportado): não há .zip. */
+  empty?: boolean;
 }

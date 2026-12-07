@@ -17,46 +17,68 @@ Sexta extensão da família, com o design system da A Nova Advocacia:
 
 A referência de funcionalidade foi a ficha do SaveMyChat na Chrome Web Store. Nenhum código, nome, ícone ou texto dele (nem de outra extensão de terceiros) foi copiado: código, nome, textos e visual são próprios.
 
-## O que a versão 1.0.0 faz
+## O que a extensão faz (v1.1.0)
 
 1. **Backup de conversas em lote**
-   - lista as conversas individuais e os grupos, com busca e "selecionar todas";
+   - lista as conversas individuais e os grupos, inclusive as arquivadas, com busca e "selecionar todas";
    - período: tudo, ou de/até;
    - formatos: HTML para leitura offline com visual de chat, XLSX ou JSON. Dá para marcar vários;
-   - "incluir mídias": fotos, figurinhas, vídeos e áudios que o WhatsApp Web já carregou vão para a pasta `midias/` da conversa, e o HTML aponta para eles por caminho local;
-   - saída: um `.zip` por exportação, com uma pasta por conversa e um relatório.
+   - "incluir mídias": fotos, figurinhas, vídeos, áudios e documentos vão para a pasta `midias/` da conversa, e o HTML aponta para eles por caminho local;
+   - saída: um `.zip` por exportação, com uma pasta por conversa e um relatório. Se nada puder ser exportado, não sai `.zip` vazio: o painel diz o motivo de cada conversa.
 2. **Exportação de contatos**
    - números das conversas individuais e membros dos grupos, em XLSX, CSV, JSON e VCF (vCard 3.0);
    - campos: nome disponível, telefone, conversa de origem, tipo (individual ou grupo) e função no grupo (admin ou membro);
    - números repetidos são juntados automaticamente.
 3. **Progresso em tempo real**
    - mostra a conversa sendo lida, quantas faltam e o resultado ou erro de cada uma;
-   - "Cancelar exportação" para de forma limpa e entrega o que já foi feito.
+   - "Cancelar exportação" para de forma limpa e entrega o que já foi feito;
+   - no fim, "Copiar diagnóstico" gera um texto só com versões e contagens para mandar a quem mantém a extensão.
 
 Fase 2 (nuvem, sincronização e link) não está implementada. A seção [Fase 2](#fase-2-o-que-exigiria) diz o que ela exigiria.
 
+### Novidades da 1.1.0
+
+A 1.0.0 lia tudo pela tela. No WhatsApp Web real, a primeira exportação de um usuário saiu sem a conversa: o `.zip` trazia só o `LEIA-ME.txt`, o `relatorio.txt` e o `relatorio.json`. O tamanho dos três arquivos (702, 659 e 918 bytes) bate com os relatórios que a 1.0.0 gera para uma conversa **pulada como "não lida" na hora de abrir**, com as opções padrão. A 1.1.0 muda a forma de ler:
+
+- **Os dados internos do WhatsApp Web são a fonte principal.** Uma ponte (`src/page/bridge.ts`, no mundo da própria página) lê as conversas, mensagens, contatos e mídias que o WhatsApp Web já guarda na memória do navegador. Ela:
+  - não abre conversas;
+  - não depende da tela;
+  - traz a data e a hora exatas, o número de quem mandou e todos os membros dos grupos.
+- **Conversas não lidas podem ser exportadas.** Como não são abertas, devem continuar não lidas. É o comportamento das duas bibliotecas de referência, mas ainda **não foi conferido numa conta real** (caso 8 do roteiro manual).
+- **A leitura pela tela vira reserva**, conversa a conversa, quando os dados internos não estão disponíveis. Ela também ficou mais robusta:
+  - o clique vai no nome dentro da linha, porque o WhatsApp escuta num elemento interno (o clique na linha de fora podia não abrir a conversa);
+  - a conversa que recebe mensagem nova durante a exportação tem motivo próprio no painel;
+  - duas listagens ao mesmo tempo não se atrapalham mais.
+- **Sem `.zip` vazio.** Quando nada é exportado, o painel mostra "Nenhuma conversa foi exportada" e o motivo de cada uma.
+- **Copiar diagnóstico.** Só a estrutura da página, as versões e as contagens; nenhum nome, número ou mensagem.
+- **Relatório.** Diz como cada conversa foi lida e traz o detalhe técnico de cada erro.
+- **Mídias.** Pelos dados internos, o nome do arquivo começa pela data da mensagem. As que não vêm têm motivo específico (visualização única, grande demais, expirada).
+
 ## Regras de produto (como foram aplicadas)
 
-- **Só leitura.** A extensão só clica para:
-  - abrir uma conversa;
-  - abrir o painel de dados do contato ou do grupo;
-  - abrir "Ver todos" da lista de membros;
-  - expandir "Ler mais".
+- **Só leitura.**
+  - Pelos dados internos, a extensão não clica em nada e não abre conversas. No próprio WhatsApp Web ela só chama as funções que a tela usa para mostrar o que já é do usuário:
+    - carregar mensagens antigas;
+    - baixar o arquivo de uma mídia;
+    - buscar a lista de membros de um grupo, se ela não estiver na memória (o mesmo que abrir "Dados do grupo").
+  - Pela tela (modo de reserva), ela só clica para abrir uma conversa, o painel de dados do contato ou do grupo, "Ver todos" da lista de membros e "Ler mais".
+  - Ela nunca digita, envia, apaga, encaminha ou marca mensagens, e nunca entra nem sai de grupos. Os testes armam essas funções na página falsa e conferem que nenhuma é chamada.
+- **Mensagens não lidas.** Abrir uma conversa com mensagens não lidas as marcaria como lidas.
+  - Pelos dados internos, a conversa não é aberta: ela é exportada e continua não lida.
+  - Pela tela, essas conversas ficam bloqueadas na lista, com o selo "não lida" e uma explicação. Se ficarem não lidas durante a exportação, são puladas.
+- **Visualização única.** Fotos e vídeos de visualização única nunca são baixados. Abrir contaria como visto, e o WhatsApp não guarda o arquivo para salvar. Eles ficam registrados no relatório.
+- **Estado da tela.** Pelos dados internos, nada na tela muda. Pela tela, no fim, a extensão volta para a conversa que estava aberta; se nenhuma estava, fecha a que abriu.
+- **Ritmo humano.** A velocidade é configurável, com pausas variadas (±20%):
 
-  Ela nunca digita, envia, apaga, encaminha ou marca mensagens, e nunca entra nem sai de grupos.
-- **Mensagens não lidas.** Abrir uma conversa com mensagens não lidas as marcaria como lidas no WhatsApp. Por isso, essas conversas aparecem bloqueadas na lista, com o selo "não lida" e uma explicação, e são puladas se ficarem não lidas durante a exportação.
-- **Estado da tela.** No fim, a extensão volta para a conversa que estava aberta. Se nenhuma estava, ela fecha a que abriu, para mensagens novas não serem marcadas como lidas sem ninguém olhando.
-- **Ritmo humano.** O histórico é carregado rolando a conversa para cima, com pausas variadas (±20%). A velocidade é configurável:
-
-  | Ritmo | Pausa entre rolagens | Espera no topo (busca de mensagens antigas) | Máximo de buscas por minuto | Pausa entre conversas |
+  | Ritmo | Pausa entre cargas de mensagens antigas | Pausa entre mídias (e entre rolagens, pela tela) | Máximo de cargas por minuto | Pausa entre conversas |
   |---|---|---|---|---|
-  | Calmo | 0,9 s | 3,5 s | 17 | 4 s |
-  | Normal | 0,55 s | 2,2 s | 27 | 2,5 s |
-  | Rápido | 0,3 s | 1,3 s | 46 | 1,5 s |
+  | Calmo | 3,5 s | 0,9 s | 17 | 4 s |
+  | Normal | 2,2 s | 0,55 s | 27 | 2,5 s |
+  | Rápido | 1,3 s | 0,3 s | 46 | 1,5 s |
 
-  Nada é pedido em massa aos servidores: quem busca as mensagens antigas é o próprio WhatsApp Web, quando a conversa chega ao topo, uma busca por vez.
+  Nada é pedido em massa: um pedido por vez, sempre com pausa. Pelos dados internos, cada carga de mensagens antigas é o mesmo pedido que a tela faz quando você chega ao topo da conversa, e cada mídia é baixada pelo próprio WhatsApp Web, uma por vez.
 - **Privacidade.**
-  - Tudo é processado no navegador: leitura no content script, montagem do `.zip` num documento offscreen da própria extensão, gravação com `chrome.downloads`.
+  - Tudo é processado no navegador: leitura no content script e na ponte, montagem do `.zip` num documento offscreen da própria extensão, gravação com `chrome.downloads`.
   - Nenhum dado sai do computador. Não há analytics, telemetria nem código remoto.
 - **Marca.** O nome é "Backup de Chats para WA" ("Chat Backup for WA"). O ícone é próprio: um balão com seta de download, no gradiente da ANA. O aviso de independência aparece no painel, no HTML exportado, no LEIA-ME, na ficha e na política.
 - **Uso responsável.** Antes da primeira exportação de contatos, um aviso curto pede respeito à privacidade de terceiros e à LGPD, sem uso para disparo em massa. O usuário marca "Entendi" e confirma uma vez; a data fica salva.
@@ -79,9 +101,10 @@ Depois de mudar o código: `npm run build` e ↻ no cartão da extensão. Se o W
 
 1. **Conversas**: marque as conversas (busca e "selecionar todas"), escolha período, formatos, "incluir mídias" e o ritmo, e clique em **Exportar N conversas**.
 2. Mantenha a aba do WhatsApp Web **aberta e visível**:
-   - o Chrome desacelera abas escondidas e o WhatsApp para de desenhar a conversa;
+   - o Chrome desacelera abas escondidas (e, pela tela, o WhatsApp para de desenhar a conversa);
    - se a aba for escondida, a exportação pausa e avisa;
    - o painel pode ser fechado: a exportação continua e o progresso volta ao reabrir.
+   - O painel diz de onde a lista veio: "Lendo pelos dados do WhatsApp Web" (as conversas não são abertas) ou "Lendo pela tela (modo de reserva)".
 3. No fim, o `.zip` vai para a pasta Downloads. **Mostrar o arquivo** abre a pasta.
 4. **Contatos**: na aba Contatos, marque as conversas e os grupos, escolha os formatos e exporte. Na primeira vez aparece o aviso de uso responsável.
 
@@ -96,7 +119,7 @@ backup-chats-2026-12-07_15-30.zip
         ├── conversa.html                leitura offline, visual de chat (ANA), mídias por caminho local
         ├── conversa.xlsx                uma linha por mensagem
         ├── conversa.json                dados estruturados (formato "chat-backup/1")
-        └── midias/imagem-0001.jpg, figurinha-0002.webp, ...
+        └── midias/2026-12-06_18-30-00-imagem-0004.jpg, ...   (pela tela: imagem-0001.jpg, ...)
 
 contatos-chats-2026-12-07_15-40.zip
 ├── contatos.xlsx / contatos.csv / contatos.json / contatos.vcf
@@ -106,7 +129,7 @@ contatos-chats-2026-12-07_15-40.zip
 Com a interface em inglês, os nomes ficam em inglês (`chats/`, `chat.html`, `media/`, `report.txt`, `README.txt`).
 
 - **HTML:** todo texto da conversa é escapado, e a política de segurança do arquivo (`script-src 'none'`) impede scripts. Mostra separadores de dia, autor colorido nos grupos, respostas, mensagens apagadas e a situação de cada mídia que não veio.
-- **JSON:** as chaves são em inglês, estáveis em qualquer idioma: `timestamp` (ISO com fuso), `from_me`, `author`, `type`, `text`, `quoted_text` e `media` (`status`, `file`, `mime`, `name`, `bytes`).
+- **JSON:** as chaves são em inglês, estáveis em qualquer idioma: `timestamp` (ISO com fuso; com segundos pelos dados internos), `from_me`, `author`, `author_phone` (quando conhecido), `forwarded`, `edited`, `type`, `text`, `quoted_text` e `media` (`status`, `file`, `mime`, `name`, `bytes`, `reason`).
 - **XLSX (SheetJS):** colunas Data, Hora, Data e hora (ISO), Autor, Enviada por você, Tipo, Mensagem, Resposta a, Arquivo de mídia e Situação da mídia.
   - Toda célula é texto: nada vira fórmula.
   - Texto acima de 32.767 caracteres (limite do Excel) é cortado com aviso; o completo fica no HTML e no JSON.
@@ -119,19 +142,24 @@ Com a interface em inglês, os nomes ficam em inglês (`chats/`, `chat.html`, `m
   - Contatos sem número ficam fora do VCF e são contados no relatório.
 - **Situação das mídias:**
   - `saved`: salva;
-  - `unavailable`: a tela mostrava, mas o arquivo expirou, foi apagado ou a URL foi revogada;
-  - `not-loaded`: o WhatsApp Web nunca carregou o arquivo (ex.: áudio não tocado, documento não baixado);
+  - `unavailable`: o arquivo expirou, foi apagado, a URL foi revogada, ou é de visualização única (`reason: view-once`);
+  - `not-loaded`: o WhatsApp Web não carregou o arquivo (pela tela: áudio não tocado, documento não baixado) ou ele passa de 256 MB (`reason: too-large`);
   - `thumbnail-only`: só havia a miniatura;
-  - `skipped`: opção desligada.
+  - `skipped`: opção desligada, ou fora do período.
 
 ## Arquitetura
 
 ```
 painel lateral ──(runtime)──▶ service worker ──(tabs.sendMessage)──▶ content script (aba do WhatsApp Web)
- (src/sidepanel)            (src/background)                          src/content: adapter + leitor
-                                   │  cria e coordena                         │ porta "job:<id>" (dados lidos,
-                                   ▼                                          │ mídias em pedaços base64)
-                          documento offscreen ◀───────────────────────────────┘
+ (src/sidepanel)            (src/background)                          src/content: leitor + adapter da tela
+                                   │                                     │  ▲  MessageChannel privado
+                                   │                                     ▼  │
+                                   │                          ponte no mundo MAIN da página
+                                   │                          (src/page/bridge.ts): lê os dados
+                                   │                          internos do WhatsApp Web, sem abrir nada
+                                   │ cria e coordena                     │ porta "job:<id>" (dados lidos,
+                                   ▼                                     │ mídias em pedaços base64)
+                          documento offscreen ◀──────────────────────────┘
                           (src/offscreen)  → camada de exportação (src/export): linha do tempo,
                                              HTML/JSON/XLSX/CSV/VCF, relatório, .zip em fluxo
                                            → camada de saída (src/output): ByteSink → Blob
@@ -139,12 +167,21 @@ painel lateral ──(runtime)──▶ service worker ──(tabs.sendMessage)�
                     service worker ┘ chrome.downloads.download(blob: URL do offscreen)
 ```
 
-- **Leitura (`src/content/`).**
-  - `adapter.ts` é o **único** arquivo com seletores e regras da tela do WhatsApp.
-  - `reader.ts` faz o trabalho: lista as conversas rolando a lista virtual, abre uma por vez, sobe o histórico em ritmo humano, lê as mídias pelas URLs `blob:` que a própria tela criou e manda tudo ao offscreen em lotes.
+- **Leitura.**
+  - `src/page/bridge.ts`, a **ponte com os dados internos**, roda no mundo MAIN (junto do JavaScript do WhatsApp Web). Todos os nomes internos do WhatsApp ficam na tabela `WA` no início do arquivo. Só lê.
+  - `src/content/store.ts` é o cliente da ponte. Ele conversa por um `MessageChannel` privado, que o resto da página não vê, e cada pedido tem prazo.
+  - `src/shared/wa-map.ts` converte as mensagens internas no formato da exportação. É puro e testado em Node.
+  - `src/content/adapter.ts` é o **único** arquivo com seletores e regras da tela (modo de reserva).
+  - `src/content/reader.ts` faz o trabalho:
+    - lista as conversas pelos dados internos ou, sem eles, rolando a lista da tela;
+    - em cada conversa, lê pelos dados internos: o que já está na memória e depois uma carga de mensagens antigas por pausa;
+    - manda cada lote ao offscreen assim que chega, por isso cancelar ou fechar a aba entrega o parcial;
+    - baixa as mídias uma por vez;
+    - se os dados internos não servirem para uma conversa antes de qualquer envio, ela vai pela tela.
 - **Exportação (`src/export/`).** Código puro, sem nenhuma API do Chrome, testado em Node.
   - `ExportJob` recebe os eventos da leitura, monta a linha do tempo de cada conversa e escreve os formatos.
   - `ZipWriter` grava o `.zip` em fluxo com o fflate, um arquivo por vez. Cada mídia entra no `.zip` só quando está inteira.
+  - Se nenhuma conversa (ou nenhum contato) foi exportada, o resultado é marcado como vazio e não vira download.
 - **Saída (`src/output/sink.ts` + service worker).**
   - A exportação só conhece `ByteSink`. Na v1, `BlobSink` junta os pedaços em Blobs de ~8 MB, que o Chrome tira da memória do script.
   - O service worker entrega o arquivo com `chrome.downloads`.
@@ -165,18 +202,20 @@ apps/chrome-extension-backup-chats/
 │   ├── fonts/                          Sora, Inter e licenças OFL
 │   └── licenses/                       licenças do SheetJS (Apache 2.0) e do fflate (MIT)
 ├── src/
-│   ├── content/    adapter.ts (seletores), reader.ts (leitura), media.ts, banner.ts, index.ts
+│   ├── page/       bridge.ts (ponte com os dados internos, mundo MAIN → dist/bridge.js)
+│   ├── content/    adapter.ts (seletores da tela), reader.ts (leitura), store.ts (cliente da ponte),
+│   │               media.ts, banner.ts, index.ts
 │   ├── export/     job.ts, timeline.ts, html.ts, json.ts, tables.ts (XLSX/CSV/VCF), contacts.ts,
 │   │               report.ts, names.ts, labels.ts, zip.ts
 │   ├── output/     sink.ts (camada de saída)
 │   ├── offscreen/  offscreen.html, offscreen.ts
 │   ├── background/ service-worker.ts
 │   ├── sidepanel/  sidepanel.html, sidepanel.ts, sidepanel.css, base.css (design system ANA)
-│   └── shared/     types.ts, protocol.ts, parse.ts, pace.ts, i18n.ts
+│   └── shared/     types.ts, protocol.ts, store-types.ts, wa-map.ts, parse.ts, pace.ts, i18n.ts
 ├── tests/
-│   ├── unit/       formatos, datas, contatos, VCF, ZIP, trabalho de exportação (Vitest)
-│   ├── fixture/    whatsapp-falso.html (página falsa com a estrutura do WhatsApp Web)
-│   ├── e2e/        run-e2e.cjs (Chrome de verdade + página falsa) e run-pacote.cjs (o .zip da loja)
+│   ├── unit/       formatos, datas, contatos, VCF, ZIP, trabalho de exportação, mensagens internas (Vitest)
+│   ├── fixture/    whatsapp-falso.html (página falsa: estrutura da tela e dados internos do WhatsApp Web)
+│   ├── e2e/        run-e2e-dados.cjs (dados internos), run-e2e.cjs (tela) e run-pacote.cjs (o .zip da loja)
 │   └── resultados/ saída real da última execução
 ├── store/          ficha, práticas de privacidade, política, imagens
 └── scripts/        build.mjs, build-zip.sh, messages.py, icons.py, contrast.py, store-images.cjs
@@ -184,13 +223,17 @@ apps/chrome-extension-backup-chats/
 
 ## Permissões
 
+Nenhuma permissão nova na 1.1.0.
+
 | Permissão | Para quê | Aviso na instalação |
 |---|---|---|
-| `host_permissions: https://web.whatsapp.com/*` | O content script roda só nesse endereço e lê a página. Também permite achar a aba pelo endereço (`tabs.query` com `url`). Não há `<all_urls>` nem a permissão `tabs`. | "Ler e alterar seus dados em web.whatsapp.com" |
+| `host_permissions: https://web.whatsapp.com/*` | O content script e a ponte rodam só nesse endereço. Também permite achar a aba pelo endereço (`tabs.query` com `url`). Não há `<all_urls>` nem a permissão `tabs`. | "Ler e alterar seus dados em web.whatsapp.com" |
 | `sidePanel` | Interface no painel lateral, ao lado do WhatsApp Web | nenhum |
 | `downloads` | Salvar o `.zip` em Downloads e mostrá-lo na pasta | "Gerenciar seus downloads" |
 | `offscreen` | Montar o `.zip` com Blob e `URL.createObjectURL` | nenhum |
 | `storage` | Preferências e a data do aviso (`local`); progresso da exportação (`session`, some ao fechar o Chrome) | nenhum |
+
+A ponte é um segundo content script do mesmo endereço, declarado no manifest com `"world": "MAIN"`. A documentação diz: "Choosing the "MAIN" world means the script will share the execution environment with the host page's JavaScript" ([content scripts](https://developer.chrome.com/docs/extensions/reference/manifest/content-scripts)). Ela vem no pacote, como todo o código.
 
 Justificativas no formato do painel: [`store/privacy-practices.md`](store/privacy-practices.md).
 
@@ -208,9 +251,45 @@ Base na documentação oficial:
   - [commands](https://developer.chrome.com/docs/extensions/reference/api/commands)
 - **Dados locais também são declarados** na Web Store (FAQ de dados do usuário, pergunta 3). Veja `store/privacy-practices.md`.
 
-## O adapter: o que foi conferido na página real
+## O adapter: de onde vem cada nome
 
-Sem uma conta real conectada, não dá para ver a tela de conversas do WhatsApp Web daqui. O que foi feito:
+O adapter do WhatsApp Web tem duas partes: os **dados internos** (`src/page/bridge.ts`, tabela `WA`) e a **tela** (`src/content/adapter.ts`, tabela `SEL`). Sem uma conta real conectada, nenhuma das duas foi vista numa conta real.
+
+### Dados internos (fonte principal)
+
+Os nomes foram conferidos no código atual (dez/2026) de dois projetos abertos e mantidos que leem os mesmos dados:
+- o **whatsapp-web.js 1.34.8**:
+  - `src/util/Injected/Utils.js`: `getChat`, `getChatModel`, `getContactModel` e `resolveMediaBlob`;
+  - `src/structures/Chat.js`: `fetchMessages`;
+  - `src/structures/Message.js`: campos da mensagem e `downloadMedia`;
+  - `src/Client.js`: a conta conectada e a versão;
+  - `src/util/Constants.js`: tipos de mensagem e de aviso de grupo;
+- o **wa-js 4.8.6** (wppconnect):
+  - `src/chat/functions/downloadMedia.ts`: caches de mídia e opções do download;
+  - `src/whatsapp/misc/MediaBlobCache.ts`.
+
+| O quê | Nome usado | Onde foi conferido |
+|---|---|---|
+| Coleções em memória | `window.require('WAWebCollections')` → `Chat`, `Msg`, `Contact`, `GroupMetadata` | whatsapp-web.js `Utils.js` (`getChats`, `getChat`, `getChatModel`) |
+| Lista de conversas | `Chat.getModelsArray()`; `formattedTitle`, `unreadCount`, `archive`, `pin`, `t`, `groupMetadata.participants` (`id`, `isAdmin`, `isSuperAdmin`) | whatsapp-web.js `Utils.js`, `Chat.js`, `GroupChat.js` |
+| Mensagens da conversa | `chat.msgs.getModelsArray()` | whatsapp-web.js `Chat.js` (`fetchMessages`) |
+| Mensagens mais antigas | `window.require('WAWebChatLoadMessages').loadEarlierMsgs({ chat })` (e a forma antiga, `(chat)`) | whatsapp-web.js `Chat.js` (`fetchMessages`) |
+| Identificador da mensagem | `id._serialized` ou, desde jul/2026, `id.$1` | whatsapp-web.js `Utils.js` (`getMessageModel`, comentário "2026-07 update") |
+| Campos da mensagem | `t`, `type`, `subtype`, `body`, `caption`, `author`, `recipients`, `quotedMsg`, `quotedParticipant`, `mimetype`, `filename`, `size`, `duration`, `isViewOnce`, `isGif`, `loc`, `lat`, `lng`, `vcardList`, `pollName`, `pollOptions`, `isVideoCall`, `isForwarded`, `directPath`, `mediaData` | whatsapp-web.js `Message.js` (`_patch`) e `Constants.js` |
+| Mensagem respondida | `window.require('WAWebQuotedMsgModelUtils').getQuotedMsgObj(msg)` | whatsapp-web.js `Message.js` (`getQuotedMessage`) |
+| Número de um LID | `window.require('WAWebLidMigrationUtils').toPn(wid)` | whatsapp-web.js `Utils.js` (`getChatModel`) |
+| Você | `window.require('WAWebUserPrefsMeUser').getMaybeMePnUser()` / `getMaybeMeLidUser()` | whatsapp-web.js `Client.js` |
+| Mídia já na memória | `window.require('WAWebMediaInMemoryBlobCache').InMemoryMediaBlobCache.get(filehash)`; `mediaBlob.forceToBlob()` | whatsapp-web.js `Utils.js` (`resolveMediaBlob`); wa-js `downloadMedia.ts` |
+| Baixar a mídia | `msg.downloadMedia({ downloadEvenIfExpensive: true, rmrReason: 1, isUserInitiated: true })` e `mediaData.mediaStage` (`ERROR…` = indisponível) | whatsapp-web.js `Utils.js` e wa-js `downloadMedia.ts` (as mesmas opções) |
+| Versão do WhatsApp Web | `window.Debug.VERSION` | whatsapp-web.js `Client.js` |
+
+O acesso é defensivo:
+- cada atributo é procurado como `atributo`, `__x_atributo` e `attributes.atributo`;
+- cada chamada tem prazo;
+- o carregador de mensagens antigas é tentado nas três formas conhecidas, e a que funcionar é reaproveitada;
+- o que ele devolve conta mesmo que não entre na lista da conversa, que é como o whatsapp-web.js monta a lista.
+
+### Tela (modo de reserva)
 
 1. **Código de produção do WhatsApp Web (07/12/2026).** A página pública (`https://web.whatsapp.com/`, sem login) foi aberta no Chromium sem interface. O WhatsApp mostrou "atualize o Chrome", mas já tinha baixado 9 scripts (13,6 MB, pacote `pt_BR`). Neles aparecem, em uso:
    - no módulo `WAWebCopyPasteCopyable.react`: a classe `copyable-text` e os atributos `data-pre-plain-text`, `data-plain-text` e `data-app-text-template`;
@@ -221,9 +300,8 @@ Sem uma conta real conectada, não dá para ver a tela de conversas do WhatsApp 
    - `#pane-side`, `#main`, linhas `role="row"`, `data-id`;
    - `data-testid` `conversation-info-header-chat-title`, `tail-out`, `msg-meta`, `author` e `quoted-message`;
    - mensagens longe da tela vazias.
-
-   **Não foi conferida numa conta real nesta versão.**
-3. **Alternativas genéricas** (marcadas `[reserva]`): atributos de acessibilidade e a estrutura antiga.
+3. **Extensão de exportação mantida em set/2026** (whatsapp-chat-downloader, `content.js`): o clique para abrir a conversa vai no nome (`span[title]`) dentro da linha, porque "React attaches its handler to an inner element". A 1.1.0 passou a clicar assim (`rowTarget`).
+4. **Alternativas genéricas** (marcadas `[reserva]`): atributos de acessibilidade e a estrutura antiga.
 
 O que não apareceu nos scripts baixados, porque a tela de conversas só carrega depois do login, ficou sem conferência:
 - a lista de conversas e as linhas de mensagem;
@@ -235,9 +313,18 @@ Uma tentativa de abrir a página com outro identificador de navegador, para pass
 
 ## Como atualizar o adapter quando o WhatsApp Web mudar
 
-O WhatsApp Web muda com frequência. A extensão foi feita para **parar com um aviso claro em vez de exportar dados incompletos**. Quando isso acontecer:
+O WhatsApp Web muda com frequência. A extensão foi feita para **usar a outra fonte ou parar com um aviso claro, em vez de exportar dados incompletos**:
+- se os dados internos não servirem para uma conversa, ela vai pela tela;
+- se a tela também mudar, a exportação para com "O WhatsApp Web mudou".
 
-1. **Veja qual parte quebrou.** O painel mostra "O WhatsApp Web mudou" e a parte não reconhecida; o `relatorio.txt` traz o "Detalhe técnico". As partes possíveis:
+1. **Peça o diagnóstico ao usuário.** No painel, "Copiar diagnóstico" aparece no fim de cada exportação e no aviso "O WhatsApp Web mudou". Ele gera um texto só com versões, partes encontradas e contagens: nenhum nome, número ou mensagem. O texto traz:
+   - `page.store.modules`: quais partes internas a ponte achou (`collections`, `chat`, `msg`, `contact`, `loader`, `lid`, `me`, `quoted`, `mediaCache`);
+   - `page.store.chatIdFormat` e `msgIdFormat`: `_serialized` ou `$1`; `msgFields`: quais campos a mensagem tem;
+   - `page.store.errors`: os códigos de erro da ponte;
+   - `page.screen`: linhas da lista e da conversa, `data-id`, `data-pre-plain-text`, `role="application"` e os seletores que funcionaram;
+   - `job.chats`: situação, motivo, detalhe técnico e fonte de cada conversa, sem os nomes.
+2. **Dados internos:** atualize a tabela `WA` no início de `src/page/bridge.ts`. As funções só usam essa tabela e o acesso defensivo `get()`.
+3. **Tela:** o relatório traz o "Detalhe técnico" com a parte não reconhecida. As partes possíveis:
 
    | Parte | Quando aparece |
    |---|---|
@@ -250,27 +337,27 @@ O WhatsApp Web muda com frequência. A extensão foi feita para **parar com um a
    | `datas-das-mensagens` | mais de 80% das mensagens sem data (nem `data-pre-plain-text`, nem separador de dia + hora) |
    | `dados-do-contato` | o painel de dados não abriu ou não mostra telefone/membros |
 
-2. **Abra o WhatsApp Web, inspecione** (F12) a parte e compare com `SEL` no início de `src/content/adapter.ts`. Cada parte tem uma lista de seletores em ordem de preferência. Acrescente o novo no começo da lista, sem apagar os antigos, para continuar funcionando com contas que ainda não receberam a mudança.
-3. **Regras que não estão em seletores** também ficam no adapter:
-   - expressões de texto: mensagem apagada, mídia expirada, "Ler mais", "N membros", "Admin do grupo";
-   - a detecção de mídia por `data-icon`/`data-testid` (`detectMedia`);
+   Inspecione (F12) a parte e compare com `SEL` no início de `src/content/adapter.ts`. Cada parte tem uma lista de seletores em ordem de preferência. Acrescente o novo no começo da lista, sem apagar os antigos, para continuar funcionando com contas que ainda não receberam a mudança. Regras que não são seletores também ficam no adapter:
+   - expressões de texto (mensagem apagada, mídia expirada, "Ler mais", "N membros", "Admin do grupo");
+   - a detecção de mídia (`detectMedia`);
    - a leitura das linhas de membro (`readMemberRows`).
-4. **Atualize a página falsa** (`tests/fixture/whatsapp-falso.html`) para imitar a estrutura nova e rode `npm test` e o teste de ponta a ponta.
-5. Aumente `ADAPTER_VERSION` e a versão do `manifest.json`, gere o pacote e publique.
+4. **Atualize a página falsa** (`tests/fixture/whatsapp-falso.html`: dados internos e/ou tela) e rode `npm test` e os dois testes de ponta a ponta.
+5. Aumente `ADAPTER_VERSION`, a versão do `manifest.json` e `BRIDGE_VERSION` (em `src/shared/store-types.ts`, igual à do manifest). Depois gere o pacote e publique.
 
 ## Testes
 
 ```bash
 cd apps/chrome-extension-backup-chats
 npm ci
-npm test                 # unitários (Vitest): formatos, datas, contatos, VCF, ZIP, trabalho de exportação
+npm test                 # unitários (Vitest): formatos, datas, contatos, VCF, ZIP, trabalho de exportação, mensagens internas
 npm run typecheck        # TypeScript sem erros
 python3 scripts/contrast.py   # contraste AA do painel e do HTML exportado
 
-# ponta a ponta (Chrome de verdade + página falsa no endereço do WhatsApp Web), ~10 minutos
+# ponta a ponta (Chrome de verdade + página falsa no endereço do WhatsApp Web)
 npm run build
 npm i playwright   # em qualquer pasta; use o Chrome/Chromium da máquina
-CHROME_PATH=/caminho/do/chrome NODE_PATH=/pasta/node_modules node tests/e2e/run-e2e.cjs
+CHROME_PATH=/caminho/do/chrome NODE_PATH=/pasta/node_modules node tests/e2e/run-e2e-dados.cjs   # dados internos, ~6 minutos
+CHROME_PATH=/caminho/do/chrome NODE_PATH=/pasta/node_modules node tests/e2e/run-e2e.cjs         # tela, ~10 minutos
 
 # o pacote da loja: descompacta o .zip num perfil limpo e faz uma exportação curta
 sh scripts/build-zip.sh
@@ -279,7 +366,9 @@ CHROME_PATH=/caminho/do/chrome NODE_PATH=/pasta/node_modules node tests/e2e/run-
 
 **Última execução** (saída completa em [`tests/resultados/`](tests/resultados/)): ver a seção [Resultados](#resultados).
 
-A página falsa (`tests/fixture/whatsapp-falso.html`) imita a **estrutura** do WhatsApp Web, não o visual. Ela tem:
+A página falsa (`tests/fixture/whatsapp-falso.html`) imita a **estrutura** do WhatsApp Web, não o visual, e os **dados internos** com as mesmas conversas.
+
+Na tela, ela tem:
 - lista e mensagens que só são desenhadas perto da tela (as mensagens longe ficam vazias);
 - mensagens antigas carregadas ao chegar no topo, com espera;
 - separadores "HOJE", "ONTEM", dia da semana e data;
@@ -291,7 +380,21 @@ A página falsa (`tests/fixture/whatsapp-falso.html`) imita a **estrutura** do W
 - conversa não lida, dois contatos com o mesmo nome e dois que só diferem no acento ("Jose Lima" e "José Lima");
 - modos com seletor quebrado de propósito (`?quebrar=itens|mensagens|datas`).
 
-Ela também registra quais conversas foram abertas, para o teste conferir que nenhuma não lida foi aberta.
+Nos dados internos (`window.require` falso, nas formas da tabela acima), ela tem:
+- só as 10 mensagens mais recentes de cada conversa na memória (o resto vem pelo carregador, 100 por vez);
+- identificadores de mensagem com `$1` no lugar de `_serialized` (mudança de jul/2026);
+- mídias no cache e mídias que precisam de download;
+- mídia expirada, vídeo de 300 MB e uma foto de visualização única;
+- um contato com identificador privado (LID) e um membro de grupo com LID sem número;
+- uma conversa arquivada e uma fixada;
+- avisos de grupo (`gp2`) e o aviso de criptografia.
+
+Modos: `?sem-dados-internos=1` (só a tela), `?dados=quebrados` e `?dados=sem-carregador`.
+
+Ela também registra:
+- quais conversas foram abertas;
+- os downloads de mídia, com as opções usadas;
+- as chamadas a funções proibidas (`sendSeen`, `markUnread`, enviar, apagar), que ficam armadas como armadilhas.
 
 ## Resultados
 
@@ -328,39 +431,50 @@ Faça numa conta de teste, no Chrome com interface, com a extensão carregada de
 
 | # | Caso | Passos | Esperado | Status |
 |---|---|---|---|---|
-| 1 | Conversa curta | Exporte uma conversa com ~20 mensagens, HTML+XLSX+JSON, com mídias | Pasta da conversa com os três arquivos e `midias/`; HTML abre offline com as fotos | Verificado na página falsa. **Não verificado** numa conta real. |
-| 2 | Conversa com 5 mil mensagens ou mais | Exporte uma conversa longa no ritmo Normal | Todas as mensagens que o WhatsApp Web carregar, em ordem, com data; relatório diz "chegou ao início da conversa" | Verificado na página falsa (5.200 mensagens, ritmo Rápido). **Não verificado** numa conta real. |
-| 3 | Grupo com 200 membros ou mais | Aba Contatos, marque o grupo, exporte | Todos os membros pelo "Ver todos"; admins marcados; você fora da lista | Verificado na página falsa (230 membros). **Não verificado** numa conta real. |
-| 4 | Mídia apagada ou expirada | Exporte uma conversa antiga com fotos que o WhatsApp mostra como indisponíveis | A exportação não trava; a mídia aparece como "indisponível" no HTML e no relatório | Verificado na página falsa (URL revogada e aviso "não está mais disponível"). **Não verificado** numa conta real. |
-| 5 | Cancelar no meio | Comece a exportar várias conversas e clique em Cancelar exportação | Para em segundos; o `.zip` sai com as conversas prontas e a do meio marcada como incompleta | Verificado na página falsa. |
-| 6 | Seletor quebrado de propósito | Mude um seletor em `SEL` (ex.: `messageNode` para `'[data-x]'`), faça o build e exporte | Painel: "O WhatsApp Web mudou" com a parte; nenhuma conversa pela metade no `.zip` | Verificado na página falsa com `?quebrar=itens`, `mensagens` e `datas`. |
-| 7 | Fechar a aba durante a exportação | Comece a exportar uma conversa longa e feche a aba do WhatsApp Web | O `.zip` sai com o que já foi lido; painel: "a aba do WhatsApp Web foi fechada" | Verificado na página falsa. |
-| 8 | Conversa não lida | Deixe uma conversa com mensagem não lida e abra o painel | Bloqueada na lista, com explicação; nunca é aberta | Verificado na página falsa. **Não verificado** numa conta real (inclusive se o selo de não lida é reconhecido). |
+| 1 | Conversa curta | Exporte uma conversa com ~20 mensagens, HTML+XLSX+JSON, com mídias | Pasta da conversa com os três arquivos e `midias/`; HTML abre offline com as fotos | Verificado na página falsa, pelos dados internos e pela tela. **Não verificado** numa conta real. |
+| 2 | Conversa com 5 mil mensagens ou mais | Exporte uma conversa longa no ritmo Normal | Todas as mensagens que o WhatsApp Web carregar, em ordem, com data; relatório diz "chegou ao início da conversa" | Verificado na página falsa (5.200 mensagens, ritmo Rápido, pelos dois caminhos). **Não verificado** numa conta real. |
+| 3 | Grupo com 200 membros ou mais | Aba Contatos, marque o grupo, exporte | Todos os membros, com número; admins marcados; você fora da lista | Verificado na página falsa (230 membros, pelos dois caminhos). **Não verificado** numa conta real. |
+| 4 | Mídia apagada ou expirada | Exporte uma conversa antiga com fotos que o WhatsApp mostra como indisponíveis | A exportação não trava; a mídia aparece como "indisponível" no HTML e no relatório | Verificado na página falsa (download com erro, URL revogada e aviso "não está mais disponível"). **Não verificado** numa conta real. |
+| 5 | Cancelar no meio | Comece a exportar várias conversas e clique em Cancelar exportação | Para em segundos; o `.zip` sai com as conversas prontas e a do meio marcada como incompleta | Verificado na página falsa, pelos dois caminhos. |
+| 6 | Seletor quebrado de propósito | Mude um seletor em `SEL` (ex.: `messageNode` para `'[data-x]'`), faça o build e exporte com os dados internos indisponíveis | Painel: "O WhatsApp Web mudou" com a parte; nenhuma conversa pela metade no `.zip` | Verificado na página falsa com `?quebrar=itens`, `mensagens` e `datas`. |
+| 7 | Fechar a aba durante a exportação | Comece a exportar uma conversa longa e feche a aba do WhatsApp Web | O `.zip` sai com o que já foi lido; painel: "a aba do WhatsApp Web foi fechada" | Verificado na página falsa, pelos dois caminhos. |
+| 8 | Conversa não lida | Deixe uma conversa com mensagem não lida, exporte e depois veja o celular | Pelos dados internos: exportada e continua não lida (sem visto azul para quem mandou). Pela tela: bloqueada, nunca aberta | Verificado na página falsa. **Não verificado numa conta real**, e é o caso mais importante de conferir: que carregar mensagens antigas e baixar mídias sem abrir a conversa não marca nada como lido. |
 | 9 | Aba escondida | Durante a exportação, troque de aba | A exportação pausa e avisa; volta ao reabrir a aba | **Não verificado:** o Chrome sem interface não esconde abas como o Chrome normal. |
 | 10 | Atalho | `Alt+Shift+E` com o WhatsApp Web aberto | O painel lateral abre | **Não verificado:** só o registro do atalho foi conferido. |
 | 11 | Leitor de tela | Navegue pelo painel com NVDA/VoiceOver | Abas, caixas e progresso anunciados | **Não verificado.** Foram conferidos teclado, foco visível, nomes acessíveis e contraste. |
+| 12 | Visualização única | Exporte uma conversa com foto de visualização única | Não é baixada nem aberta; aparece como "visualização única" | Verificado na página falsa. **Não verificado** numa conta real. |
+| 13 | Diagnóstico | Depois de uma exportação, clique em "Copiar diagnóstico" | Texto só com versões, partes e contagens; nenhum nome, número ou mensagem | Verificado na página falsa (o teste procura nomes, números e textos no diagnóstico). |
+| 14 | Nada exportado | Exporte só conversas que não possam ser lidas | Nenhum download; painel: "Nenhuma conversa foi exportada" e o motivo de cada uma | Verificado na página falsa. |
 
 ## Limites conhecidos
 
-- **Só o que o WhatsApp Web mostra.**
-  - Histórico antigo que só está no celular não entra; o relatório diz até onde a leitura chegou.
-  - Mídias que o WhatsApp Web nunca carregou ficam listadas como "não carregada": a extensão não toca áudios nem baixa documentos para isso. Tocar um áudio marcaria a mensagem de voz como ouvida.
-  - Vídeos entram só se já tiverem sido carregados (tocados).
-- **Conversas não lidas ficam de fora**, até serem lidas no WhatsApp.
-- **Mensagem nova durante a exportação**, na conversa que está aberta, é marcada como lida pelo próprio WhatsApp, como aconteceria com você olhando a conversa.
-- **Conversas arquivadas e canais** não aparecem na lista desta versão (ela lê a lista principal).
-- **Números de contatos salvos em grupos.** Na lista de membros, o WhatsApp Web mostra o nome dos contatos salvos, não o número. Eles entram com o nome e o telefone em branco (fora do VCF), e o relatório conta quantos são. O número de quem tem conversa individual vem dessa conversa, e o mesmo número é juntado.
-- **Identificador privado (LID).** O telefone de uma conversa individual vem do título (contato não salvo), do `data-id` no formato antigo ou do painel de dados do contato. Se o WhatsApp não mostrar o número, ele fica em branco.
-- **Aba visível.** O Chrome desacelera abas escondidas, e o WhatsApp para de desenhar a conversa; por isso a exportação pausa quando a aba é escondida.
-- **Dois contatos com o mesmo nome** (ou que só diferem no acento ou em maiúsculas):
-  - a extensão abre o certo pela ordem na lista e confere a troca de conversa pela primeira mensagem, não só pelo título;
-  - se a lista mudar de ordem durante a exportação (mensagem nova), pode trocar um pelo outro; o nome no `.zip` é o mesmo.
-- **Datas em outros idiomas.** Separadores de dia são lidos em português e inglês ("Hoje/Today", "Ontem/Yesterday", dias da semana, datas numéricas e por extenso), mais "hoy", "ayer" e os dias da semana em espanhol. Em outros idiomas, mensagens sem `data-pre-plain-text` podem ficar sem data; com mais de 80% sem data, a exportação para com "interface mudou".
+- **Só o que o WhatsApp Web tem neste computador.**
+  - Histórico antigo que só está no celular não entra. O relatório diz até onde a leitura chegou.
+  - Mídias:
+    - pelos dados internos, cada uma é baixada pelo próprio WhatsApp Web (como ao abrir a mídia); as expiradas no servidor ficam registradas como indisponíveis;
+    - pela tela, entram só as que a tela já carregou: a extensão não toca áudios nem baixa documentos, porque tocar um áudio marcaria a mensagem de voz como ouvida.
+  - Visualização única nunca entra.
+- **Nomes internos do WhatsApp mudam sem aviso.** Quando a ponte não acha uma parte, a conversa vai pela tela e o relatório traz o detalhe técnico. Se a tela também mudar, a exportação para com o aviso.
+- **Conversas não lidas.** Pelos dados internos, são exportadas sem abrir. Pela tela, ficam de fora até serem lidas no WhatsApp.
+- **Mensagem nova durante a exportação.** Pela tela, na conversa que está aberta, ela é marcada como lida pelo próprio WhatsApp, como aconteceria com você olhando a conversa. Pelos dados internos, nenhuma conversa é aberta.
+- **Canais e listas de transmissão** não aparecem. Conversas arquivadas aparecem pelos dados internos, no fim da lista, mas não pela tela.
+- **Números de contatos salvos em grupos.**
+  - Pelos dados internos, todos os membros saem com número, inclusive os salvos. A exceção é quem tem identificador privado (LID) sem correspondência no computador.
+  - Pela tela, a lista de membros mostra o nome dos contatos salvos, não o número. Eles entram com o telefone em branco (fora do VCF), e o relatório conta quantos são.
+- **Identificador privado (LID).** O número vem da correspondência que o WhatsApp Web guarda no computador (`toPn`). Se ela não existir, o telefone fica em branco.
+- **Aba visível.** O Chrome desacelera abas escondidas, e o WhatsApp para de desenhar a conversa. Por isso a exportação pausa quando a aba é escondida.
+- **Dois contatos com o mesmo nome.**
+  - Pelos dados internos, cada conversa tem identificador próprio: não há confusão.
+  - Pela tela, a extensão abre a conversa certa pela ordem na lista e confere a troca pela primeira mensagem. Se a lista mudar de ordem durante a exportação, pode trocar uma pela outra.
+  - Se os dados internos falharem numa conversa com nome repetido, ela não vai pela tela e fica com erro, para não arriscar a conversa errada.
+- **Datas, pela tela, em outros idiomas.** Separadores de dia são lidos em português e inglês ("Hoje/Today", "Ontem/Yesterday", dias da semana, datas numéricas e por extenso), mais "hoy", "ayer" e os dias da semana em espanhol. Em outros idiomas, mensagens sem `data-pre-plain-text` podem ficar sem data; com mais de 80% sem data, a exportação para com "interface mudou". Pelos dados internos, a data é sempre a exata.
 - **Tamanho.**
   - Cada mídia tem limite de 256 MB.
   - O `.zip` é gravado sem ZIP64 (o fflate em fluxo não grava esse formato): o limite é 4 GB e 65.535 arquivos. Perto disso (3,8 GB ou 65 mil arquivos), as mídias seguintes ficam de fora e o relatório avisa para exportar menos conversas por vez.
   - O `.zip` é montado em Blobs, que o Chrome guarda fora da memória do script, mas exportações muito grandes dependem do espaço em disco.
-- **Carregamento travado.** Se o WhatsApp Web mostrar "carregando" no topo da conversa por 20 esperas seguidas (ex.: celular sem internet), a leitura para e a conversa sai marcada como incompleta.
+- **Carregamento travado.**
+  - Pela tela, se o WhatsApp Web mostrar "carregando" no topo da conversa por 20 esperas seguidas (ex.: celular sem internet), a leitura para e a conversa sai marcada como incompleta.
+  - Pelos dados internos, vale o mesmo para 20 esperas do carregador interno.
 
 ## Fase 2: o que exigiria
 
@@ -390,7 +504,7 @@ Não implementada. A arquitetura já separa a exportação (`src/export`, que s�
 
 O dono da conta publica. Nada foi publicado e nenhuma conta foi criada.
 
-1. `sh scripts/build-zip.sh` gera `pacote/backup-chats-1.0.0.zip`. O script recusa o pacote se houver:
+1. `sh scripts/build-zip.sh` gera `pacote/backup-chats-1.1.0.zip`. O script recusa o pacote se houver:
    - campo `key`;
    - `<all_urls>`;
    - host além de `web.whatsapp.com`;
@@ -403,19 +517,25 @@ O dono da conta publica. Nada foi publicado e nenhuma conta foi criada.
 
 ## Não verificado
 
-- **Conta real do WhatsApp Web.** Toda a leitura foi testada só na página falsa. Ficaram sem conferência:
-  - a lista de conversas e as mensagens;
-  - mídias, o painel de dados e a lista de membros;
-  - o selo de não lida;
-  - abrir uma conversa por clique (o adapter dispara `pointerdown`, `mousedown`, `pointerup`, `mouseup` e `click`).
+- **Conta real do WhatsApp Web.** Tudo foi testado só na página falsa. Ela imita os dados internos e a tela conforme o código de duas bibliotecas mantidas (whatsapp-web.js e wa-js) e de uma extensão mantida. Numa conta real, ficaram sem conferência:
+  - os nomes internos (`WAWebCollections`, `loadEarlierMsgs({ chat })`, `downloadMedia`, `InMemoryMediaBlobCache`, `toPn`, `getMaybeMePnUser`) e os atributos das conversas e mensagens;
+  - **que carregar mensagens antigas e baixar mídias sem abrir a conversa não marca nada como lido.** É o que as duas bibliotecas fazem (elas marcam como lido só com uma chamada própria, `sendSeen`, que a extensão nunca chama), mas não foi visto numa conta;
+  - o que `downloadMedia` faz com mídia expirada no servidor: as opções são as mesmas das duas bibliotecas;
+  - a leitura pela tela: lista, mensagens, mídias, painel de dados, membros, selo de não lida e o clique para abrir.
 - **Conversas muito grandes de verdade** (dezenas de milhares de mensagens) e mídias grandes (vídeos de centenas de MB).
-- **Marcação como lida.** A regra de nunca abrir conversas não lidas foi testada na página falsa. Não foi verificado numa conta real se o selo é reconhecido em todas as variações (conversa marcada manualmente como não lida, grupos silenciados).
-- **Chrome com interface.** Painel lateral aberto pelo ícone, atalho, aba escondida pausando a exportação e diálogo de salvar arquivo. Os testes abriram o painel como uma aba comum no Chromium sem interface.
+- **Chrome com interface.** Painel lateral aberto pelo ícone, atalho, aba escondida pausando a exportação, diálogo de salvar arquivo e cópia do diagnóstico para a área de transferência. Os testes abriram o painel como uma aba comum no Chromium sem interface.
 - **Windows e macOS.** Só Linux. Nomes de arquivo foram tratados para Windows (caracteres e nomes reservados), mas não testados lá.
 - **Abrir os arquivos no Excel, Google Contatos e iOS/Android.** O XLSX foi relido com SheetJS e o VCF conferido pela estrutura, mas não importados nesses programas.
 - **Leitor de tela.**
 - **Painel da Web Store e revisão da Google.**
 
 ## Versões
+
+**1.1.0** (7 de dezembro de 2026):
+- leitura pelos dados internos do WhatsApp Web, sem abrir as conversas: datas exatas, não lidas e arquivadas, membros com número e mídias baixadas pelo próprio WhatsApp;
+- a leitura pela tela vira reserva e foi corrigida (clique no nome dentro da linha, conversa que ficou não lida, listagens simultâneas);
+- não gera `.zip` vazio e explica o motivo de cada conversa;
+- "Copiar diagnóstico";
+- relatório com a fonte da leitura e o detalhe técnico dos erros.
 
 **1.0.0** (7 de dezembro de 2026): primeira versão.

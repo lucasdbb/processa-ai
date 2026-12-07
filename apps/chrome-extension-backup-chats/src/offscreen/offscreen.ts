@@ -30,6 +30,11 @@ async function finish(reason?: EndReason, detail = ''): Promise<void> {
   const current = job;
   try {
     const result = await current.finalize(reason, detail);
+    if (result.empty) {
+      // nada foi exportado: sem .zip vazio; o painel mostra os motivos de cada conversa
+      await chrome.runtime.sendMessage({ type: 'job-empty', jobId: current.id, snapshot: result.snapshot } satisfies RuntimeMsg);
+      return;
+    }
     currentUrl = URL.createObjectURL(result.blob);
     await chrome.runtime.sendMessage({
       type: 'job-output', jobId: current.id, url: currentUrl, filename: result.filename, bytes: result.blob.size, snapshot: result.snapshot,

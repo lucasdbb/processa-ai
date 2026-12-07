@@ -5,8 +5,9 @@
 //                                       ▼ (runtime)                │ porta "job:<id>"
 //                                 documento offscreen ◀────────────┘
 //
-// O content script lê a tela e manda os dados direto ao documento offscreen, que monta
-// o .zip. O service worker coordena e entrega o arquivo com chrome.downloads.
+// O content script lê o WhatsApp Web (pelos dados internos, com a ponte src/page/bridge.ts,
+// ou pela tela) e manda os dados direto ao documento offscreen, que monta o .zip. O
+// service worker coordena e entrega o arquivo com chrome.downloads.
 
 import type { ChatKind, ChatSummary, EndReason, ExportRequest, JobSnapshot, RawContact, RawItem } from './types';
 
@@ -26,12 +27,12 @@ export interface ChatNotes {
 export type CsToOff =
   | { t: 'hello'; jobId: string; langHint: string }
   | { t: 'chat-begin'; index: number }
-  | { t: 'chat-meta'; index: number; kind: ChatKind; phone: string }
+  | { t: 'chat-meta'; index: number; kind: ChatKind; phone: string; source?: 'store' | 'dom' }
   | { t: 'items'; index: number; items: RawItem[] }
   | { t: 'media'; index: number; file: string; mime: string; seq: number; last: boolean; b64: string }
   | { t: 'media-failed'; index: number; file: string }
   | { t: 'contacts'; index: number; contacts: RawContact[] }
-  | { t: 'chat-end'; index: number; status: 'done' | 'partial' | 'skipped' | 'error'; reason: string; notes: ChatNotes }
+  | { t: 'chat-end'; index: number; status: 'done' | 'partial' | 'skipped' | 'error'; reason: string; notes: ChatNotes; detail?: string }
   | { t: 'progress'; index: number; phase: string; read: number; paused: boolean }
   | { t: 'end'; reason: EndReason; detail: string };
 
@@ -50,6 +51,7 @@ export type RuntimeMsg =
   | { type: 'off-discard'; jobId: string }
   | { type: 'job-snapshot'; snapshot: JobSnapshot }
   | { type: 'job-output'; jobId: string; url: string; filename: string; bytes: number; snapshot: JobSnapshot }
+  | { type: 'job-empty'; jobId: string; snapshot: JobSnapshot }
   | { type: 'job-failed'; jobId: string; error: string; snapshot: JobSnapshot | null };
 
 /** Painel lateral ou service worker → content script (chrome.tabs.sendMessage). */
@@ -57,7 +59,8 @@ export type TabMsg =
   | { type: 'cs-status' }
   | { type: 'cs-list-chats' }
   | { type: 'cs-run'; jobId: string; request: ExportRequest }
-  | { type: 'cs-cancel'; jobId: string };
+  | { type: 'cs-cancel'; jobId: string }
+  | { type: 'cs-diag' };
 
 export type AppState = 'ready' | 'logged-out' | 'loading' | 'interface-changed' | 'busy';
 
@@ -75,5 +78,7 @@ export interface ListReply {
   state: AppState;
   missing: string[];
   chats: ChatSummary[];
+  /** De onde a lista veio: dados internos do WhatsApp Web ou tela (modo de reserva). */
+  source?: 'store' | 'dom';
   error?: string;
 }

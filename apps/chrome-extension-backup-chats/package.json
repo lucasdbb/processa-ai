@@ -1,6 +1,6 @@
 {
   "name": "backup-chats",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Extensão do Chrome que exporta em lote, para o computador, conversas, mídias e contatos do WhatsApp Web. Este arquivo serve para o build e os testes; não vai no pacote da Web Store.",
   "type": "module",

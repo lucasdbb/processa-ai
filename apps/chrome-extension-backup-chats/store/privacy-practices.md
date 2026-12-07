@@ -11,20 +11,20 @@ Referência: https://developer.chrome.com/docs/webstore/cws-dashboard-privacy. O
 ## Single purpose (propósito único)
 
 ```
-Chat Backup for WA exports, to the user's own computer, the chats, media and contacts the user already accesses in their own WhatsApp Web account. It reads the WhatsApp Web page in the user's browser and saves local files (HTML, XLSX, JSON, CSV, VCF) inside a .zip. It never sends, deletes, forwards or marks messages, and never sends data anywhere.
+Chat Backup for WA exports, to the user's own computer, the chats, media and contacts the user already accesses in their own WhatsApp Web account. It reads the WhatsApp Web page (and the data that page already holds) in the user's browser and saves local files (HTML, XLSX, JSON, CSV, VCF) inside a .zip. It never sends, deletes, forwards or marks messages, and never sends data anywhere.
 ```
 
-> Exporta para o computador do usuário as conversas, mídias e contatos que ele já acessa na própria conta do WhatsApp Web. Lê a página do WhatsApp Web no navegador e salva arquivos locais num .zip. Nunca envia, apaga, encaminha ou marca mensagens e nunca envia dados para lugar nenhum.
+> Exporta para o computador do usuário as conversas, mídias e contatos que ele já acessa na própria conta do WhatsApp Web. Lê a página do WhatsApp Web (e os dados que ela já guarda) no navegador e salva arquivos locais num .zip. Nunca envia, apaga, encaminha ou marca mensagens e nunca envia dados para lugar nenhum.
 
 ## Permission justification (justificativa de cada permissão)
 
-### Host permission: `https://web.whatsapp.com/*` (e o content script restrito a esse endereço)
+### Host permission: `https://web.whatsapp.com/*` (e os dois content scripts restritos a esse endereço)
 
 ```
-The content script runs only on https://web.whatsapp.com/* and reads the page the user has open: the chat list, the messages of the chats the user selects (scrolling the chat with pauses to load history) and the contact/group info panel (for contact export). It only clicks to open a chat, its info panel, "View all" members and "Read more". It never types, sends, deletes or marks anything. Host access to this single site is also needed to find the WhatsApp Web tab (tabs.query by URL). No other site is accessed.
+Two bundled content scripts run only on https://web.whatsapp.com/*. One of them is declared with "world": "MAIN" so it can read, without changing anything, the data the WhatsApp Web page already holds in the browser: the chat list, the messages and media of the chats the user selects (loading older messages one batch at a time, with pauses, as scrolling to the top would), and group members for contact export. It never opens chats and never calls functions that send, delete, forward or mark messages as read. If that data is not available, the other content script reads the page itself (it only clicks to open a chat, its info panel, "View all" members and "Read more"). Host access to this single site is also needed to find the WhatsApp Web tab (tabs.query by URL). No other site is accessed.
 ```
 
-> O content script roda só em web.whatsapp.com e lê a página aberta: a lista de conversas, as mensagens das conversas escolhidas e o painel de dados do contato ou do grupo. Só clica para abrir uma conversa, o painel de dados, "Ver todos" e "Ler mais". Nunca digita, envia, apaga ou marca nada. O acesso a esse único site também serve para achar a aba do WhatsApp Web. Nenhum outro site é acessado.
+> Dois content scripts do pacote rodam só em web.whatsapp.com. Um deles, declarado com "world": "MAIN", lê sem alterar nada os dados que a página do WhatsApp Web já guarda no navegador: a lista de conversas, as mensagens e mídias das conversas escolhidas (mensagens antigas uma carga por vez, com pausas, como quem rola até o topo) e os membros dos grupos, para a exportação de contatos. Ele nunca abre conversas nem chama funções que enviam, apagam, encaminham ou marcam mensagens como lidas. Se esses dados não estiverem disponíveis, o outro content script lê a própria página: só clica para abrir uma conversa, o painel de dados, "Ver todos" e "Ler mais". O acesso a esse único site também serve para achar a aba do WhatsApp Web. Nenhum outro site é acessado.
 
 ### sidePanel
 

@@ -54,8 +54,9 @@ const check = (name, ok, detail = '') => {
   panel.on('pageerror', (e) => errors.push(String(e)));
   await panel.setViewportSize({ width: 400, height: 1000 });
   await panel.goto(`chrome-extension://${extId}/sidepanel/sidepanel.html`);
-  await panel.waitForFunction(() => document.querySelectorAll('.chat-row').length >= 44, null, { timeout: 60000 }).catch(() => {});
-  check('painel lê a lista pelo content script do pacote (44 conversas)', (await panel.locator('.chat-row').count()) === 44, await panel.locator('.chat-row').count());
+  await panel.waitForFunction(() => document.querySelectorAll('.chat-row').length >= 45, null, { timeout: 60000 }).catch(() => {});
+  check('painel lê a lista pelos dados internos, com a ponte do pacote (44 + 1 arquivada)', (await panel.locator('.chat-row').count()) === 45, await panel.locator('.chat-row').count());
+  check('painel diz que lê pelos dados do WhatsApp Web', /dados do WhatsApp Web/.test(await panel.textContent('#list-source')), await panel.textContent('#list-source'));
   const fonts = await panel.evaluate(async () => { await document.fonts.ready; return { sora: document.fonts.check('600 16px Sora'), inter: document.fonts.check('16px Inter') }; });
   check('fontes Sora e Inter do pacote carregadas', fonts.sora && fonts.inter, fonts);
 
@@ -71,6 +72,8 @@ const check = (name, ok, detail = '') => {
   check('exportação de uma conversa termina e o .zip é salvo', job && job.endReason === 'done' && job.output.state === 'saved', job && { end: job.endReason, out: job.output && job.output.state });
   const item = job && job.output ? await sw.evaluate((id) => chrome.downloads.search({ id }).then((r) => r[0] || null), job.output.downloadId) : null;
   const list = item && item.filename && fs.existsSync(item.filename) ? execFileSync('unzip', ['-Z1', item.filename], { encoding: 'utf8' }).trim().split('\n') : [];
+  const fx = await wa.evaluate(() => ({ opened: window.__fixture.opened, forbidden: window.__fixture.forbidden }));
+  check('nenhuma conversa aberta e nada marcado', fx.opened.length === 0 && fx.forbidden.length === 0, fx);
   check('o .zip baixado tem a conversa, as mídias e o relatório',
     list.includes('conversas/Ana Souza/conversa.html') && list.some((n) => n.startsWith('conversas/Ana Souza/midias/')) && list.includes('relatorio.txt'), list.length);
   check('sem erros de console no painel', errors.length === 0, errors.slice(0, 3));

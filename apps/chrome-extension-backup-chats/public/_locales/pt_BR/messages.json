@@ -59,7 +59,7 @@
     "message": "O WhatsApp Web mudou"
   },
   "state_interface_changed_text": {
-    "message": "Esta versão da extensão não reconhece mais uma parte da tela. Para não gerar um backup incompleto, a exportação fica desligada até a extensão ser atualizada."
+    "message": "Esta versão da extensão não reconhece mais a tela nem os dados do WhatsApp Web. Para não gerar um backup incompleto, a exportação fica desligada até a extensão ser atualizada. Use \"Copiar diagnóstico\" para mandar o que mudou."
   },
   "state_busy_title": {
     "message": "Exportação em andamento"
@@ -153,6 +153,29 @@
       }
     }
   },
+  "unreadStoreNoteOne": {
+    "message": "1 conversa tem mensagens não lidas. Ela é lida sem ser aberta e continua não lida."
+  },
+  "unreadStoreNote": {
+    "message": "$COUNT$ conversas têm mensagens não lidas. Elas são lidas sem serem abertas e continuam não lidas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "archivedBadge": {
+    "message": "arquivada"
+  },
+  "yesterday": {
+    "message": "Ontem"
+  },
+  "sourceStore": {
+    "message": "Lendo pelos dados do WhatsApp Web: as conversas não são abertas e nada é marcado como lido."
+  },
+  "sourceDom": {
+    "message": "Lendo pela tela (modo de reserva): cada conversa é aberta durante a exportação."
+  },
   "periodLabel": {
     "message": "Período"
   },
@@ -184,7 +207,7 @@
     "message": "Incluir mídias"
   },
   "includeMediaHint": {
-    "message": "Fotos, figurinhas, vídeos e áudios que o WhatsApp Web já carregou na tela vão numa pasta junto da conversa. O que não estiver disponível fica listado no relatório."
+    "message": "Fotos, figurinhas, vídeos, áudios e documentos vão numa pasta junto da conversa, um arquivo por vez, pelo próprio WhatsApp Web. O que não estiver disponível fica listado no relatório."
   },
   "contactsIntro": {
     "message": "Exporta o número das conversas individuais e os membros dos grupos marcados na lista. Números repetidos viram um contato só."
@@ -205,7 +228,7 @@
     "message": "Rápido"
   },
   "paceHint": {
-    "message": "Rola a conversa com pausas, como uma pessoa: no máximo $COUNT$ buscas de mensagens antigas por minuto.",
+    "message": "Pausas entre cada carga de mensagens antigas e cada mídia, como uma pessoa: no máximo $COUNT$ cargas de mensagens antigas por minuto.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -335,6 +358,17 @@
       }
     }
   },
+  "phaseMedia": {
+    "message": "$NAME$: baixando mídias ($COUNT$)",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
   "remainingOne": {
     "message": "Falta 1 conversa"
   },
@@ -347,7 +381,7 @@
     }
   },
   "jobPaused": {
-    "message": "Pausado: a aba do WhatsApp Web está escondida. Volte para ela (o Chrome desacelera abas escondidas e o WhatsApp para de desenhar a conversa)."
+    "message": "Pausado: a aba do WhatsApp Web está escondida. Volte para ela (o Chrome desacelera abas escondidas)."
   },
   "keepTabOpen": {
     "message": "Mantenha a aba do WhatsApp Web aberta e visível e não mexa nela até o fim. Este painel pode ser fechado: a exportação continua."
@@ -463,6 +497,12 @@
   "reason_error": {
     "message": "erro inesperado"
   },
+  "reason_became_unread": {
+    "message": "pulada: recebeu mensagem nova durante a exportação"
+  },
+  "reason_store_failed": {
+    "message": "não lida: os dados do WhatsApp Web falharam e há outra conversa com o mesmo nome"
+  },
   "jobEnd_done_overline": {
     "message": "Concluída"
   },
@@ -493,6 +533,18 @@
   "jobEnd_error_title": {
     "message": "A exportação parou por um erro: o que foi lido está salvo"
   },
+  "jobEnd_empty_overline": {
+    "message": "Nada exportado"
+  },
+  "jobEnd_empty_title": {
+    "message": "Nenhuma conversa foi exportada"
+  },
+  "jobEnd_empty_contacts_title": {
+    "message": "Nenhum contato foi exportado"
+  },
+  "jobEmptyText": {
+    "message": "Nenhum arquivo foi baixado. Veja abaixo o motivo de cada conversa. Se parecer um erro, use \"Copiar diagnóstico\"."
+  },
   "jobEnd_failed_overline": {
     "message": "Falhou"
   },
@@ -501,6 +553,14 @@
   },
   "interfaceChangedText": {
     "message": "Uma parte da tela não foi reconhecida ($DETAIL$). As conversas completas até ali estão no .zip; nenhuma conversa pela metade foi exportada como se estivesse completa. Atualize a extensão e tente de novo.",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "interfaceChangedEmptyText": {
+    "message": "Uma parte da tela não foi reconhecida ($DETAIL$). Nenhuma conversa pela metade foi exportada como se estivesse completa, e nenhum arquivo foi baixado. Atualize a extensão e tente de novo; \"Copiar diagnóstico\" ajuda a corrigir.",
     "placeholders": {
       "detail": {
         "content": "$1"
@@ -545,6 +605,30 @@
   },
   "newExport": {
     "message": "Nova exportação"
+  },
+  "diagButton": {
+    "message": "Copiar diagnóstico"
+  },
+  "diagTitle": {
+    "message": "Diagnóstico"
+  },
+  "diagText": {
+    "message": "Só a estrutura da página, versões e contagens: nenhum nome, número ou mensagem. Mande este texto para quem cuida da extensão."
+  },
+  "diagCopy": {
+    "message": "Copiar"
+  },
+  "diagCopied": {
+    "message": "Diagnóstico copiado."
+  },
+  "diagCopyFailed": {
+    "message": "Não deu para copiar sozinho: selecione o texto e copie."
+  },
+  "diagLoading": {
+    "message": "Lendo…"
+  },
+  "close": {
+    "message": "Fechar"
   },
   "noticeTitle": {
     "message": "Use os contatos com responsabilidade"

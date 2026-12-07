@@ -32,6 +32,7 @@
     <p id="state-text" class="state-text"></p>
     <p id="state-detail" class="hint" hidden></p>
     <button id="state-action" class="btn-primary btn-block" type="button" hidden></button>
+    <button id="state-diag" class="btn-ghost btn-block" type="button" data-i18n="diagButton" hidden></button>
   </section>
 
   <!-- Formulário -->
@@ -56,6 +57,7 @@
       <ul id="chat-list" class="chat-list" aria-labelledby="list-heading"></ul>
       <p id="list-empty" class="hint" hidden></p>
       <p id="unread-note" class="hint unread-note" hidden></p>
+      <p id="list-source" class="hint source-note" hidden></p>
     </section>
 
     <section id="panel-chats" class="card" role="tabpanel" aria-labelledby="tab-chats">
@@ -142,6 +144,7 @@
         <button id="btn-cancel" class="btn-ghost btn-block" type="button" data-i18n="cancelExport"></button>
         <button id="btn-show" class="btn-primary btn-block" type="button" data-i18n="showFile" hidden></button>
         <button id="btn-new" class="btn-ghost btn-block" type="button" data-i18n="newExport" hidden></button>
+        <button id="btn-diag" class="btn-ghost btn-block" type="button" data-i18n="diagButton" hidden></button>
       </div>
     </section>
     <section class="card" aria-labelledby="job-list-heading">
@@ -175,6 +178,18 @@
     <div class="actions">
       <button id="cancel-back" type="button" class="btn-ghost" data-i18n="keepExporting"></button>
       <button id="cancel-ok" type="button" class="btn-primary" data-i18n="cancelExport"></button>
+    </div>
+  </dialog>
+
+  <dialog id="diag" class="modal diag-modal" aria-labelledby="diag-title" aria-describedby="diag-text">
+    <h2 id="diag-title" data-i18n="diagTitle"></h2>
+    <p id="diag-text" data-i18n="diagText"></p>
+    <label for="diag-output" class="visually-hidden" data-i18n="diagTitle"></label>
+    <textarea id="diag-output" class="input diag-output" readonly spellcheck="false" rows="10"></textarea>
+    <p id="diag-status" class="hint" role="status" aria-live="polite"></p>
+    <div class="actions">
+      <button id="diag-close" type="button" class="btn-ghost" data-i18n="close"></button>
+      <button id="diag-copy" type="button" class="btn-primary" data-i18n="diagCopy"></button>
     </div>
   </dialog>
 

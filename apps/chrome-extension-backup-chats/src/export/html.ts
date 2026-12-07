@@ -3,7 +3,7 @@
 // arquivo proíbe scripts, então nem um texto malicioso vira código.
 
 import type { ChatKind, Locale } from '../shared/types';
-import { formatDate, formatDateTime, formatTime, type Labels } from './labels';
+import { formatDate, formatDateTime, formatTime, type Labels, mediaStatusText } from './labels';
 import type { Message } from './timeline';
 
 export interface ChatHeader {
@@ -108,7 +108,7 @@ function mediaBlock(m: Message, L: Labels): string {
   }
   const what = escapeHtml(L.types[m.type] || L.types.unknown);
   const name = media.name ? ` <b>${escapeHtml(media.name)}</b>` : '';
-  return `<div class="m miss">${what}${name}: ${escapeHtml(L.media[media.status] || '')}</div>`;
+  return `<div class="m miss">${what}${name}: ${escapeHtml(mediaStatusText(L, media))}</div>`;
 }
 
 /** Gera o HTML em pedaços, para conversas grandes não virarem uma string gigante. */

@@ -48,6 +48,10 @@ interface ChatState {
   notes: ChatNotes | null;
   report: ChatSummaryReport | null;
   begun: boolean;
+  /** Como foi lida: dados internos (sem abrir) ou tela. */
+  source: 'store' | 'dom';
+  /** Detalhe técnico de um erro (sem conteúdo das conversas). */
+  detail: string;
 }
 
 export interface JobOptions {
@@ -61,6 +65,8 @@ export interface JobResult {
   blob: Blob;
   filename: string;
   snapshot: JobSnapshot;
+  /** Nenhuma conversa (ou nenhum contato) foi exportada: não vale salvar o .zip. */
+  empty: boolean;
 }
 
 export class ExportJob {
@@ -111,6 +117,8 @@ export class ExportJob {
       notes: null,
       report: null,
       begun: false,
+      source: c.source === 'store' ? 'store' : 'dom',
+      detail: '',
     }));
   }
 
@@ -148,6 +156,7 @@ export class ExportJob {
         const c = this.chat(msg.index);
         c.kind = msg.kind;
         c.phone = msg.phone;
+        if (msg.source) c.source = msg.source;
         break;
       }
       case 'items': {
@@ -174,7 +183,7 @@ export class ExportJob {
         this.state = msg.paused ? 'paused' : 'running';
         break;
       case 'chat-end':
-        this.endChat(msg.index, msg.status, msg.reason, msg.notes);
+        this.endChat(msg.index, msg.status, msg.reason, msg.notes, msg.detail);
         break;
       case 'end':
         this.endReason = msg.reason;
@@ -230,11 +239,12 @@ export class ExportJob {
     return { t: 'media-ok', file: msg.file, ok: true };
   }
 
-  private endChat(index: number, status: ChatStatus, reason: string, notes: ChatNotes | null): void {
+  private endChat(index: number, status: ChatStatus, reason: string, notes: ChatNotes | null, detail = ''): void {
     const c = this.chat(index);
     c.status = status;
     c.reason = reason;
     c.notes = notes;
+    c.detail = String(detail || '').slice(0, 200);
     if (this.media && this.media.index === index) this.media = null;
     if (status === 'done' || status === 'partial') {
       if (this.request.kind === 'chats') this.writeChat(c, status === 'partial');
@@ -250,7 +260,7 @@ export class ExportJob {
     return {
       index: c.index, title: c.title, folder: c.folder, kind: c.kind, status: c.status, reason: c.reason,
       messages: 0, first: null, last: null, undated: 0, outOfRange: 0, mediaSaved: c.mediaSaved,
-      missing: [], contacts, notes: c.notes,
+      missing: [], contacts, notes: c.notes, source: c.source, detail: c.detail,
     };
   }
 
@@ -278,7 +288,7 @@ export class ExportJob {
     if (req.formats.includes('xlsx')) this.zip.addBytes(`${base}.xlsx`, chatXlsx(tl.messages, this.L, req.locale), true);
     const missing: MissingMedia[] = tl.messages
       .filter((m) => m.media && m.media.status !== 'saved')
-      .map((m) => ({ when: m.date, timeText: m.timeText, type: m.type, status: m.media!.status, name: m.media!.name || '' }));
+      .map((m) => ({ when: m.date, timeText: m.timeText, type: m.type, status: m.media!.status, name: m.media!.name || '', reason: m.media!.reason }));
     c.report = {
       ...this.baseReport(c, 0),
       folder,
@@ -302,6 +312,8 @@ export class ExportJob {
       mediaMissing: c.report ? c.report.missing.length : 0,
       contacts: c.contacts.length,
       reason: c.reason,
+      detail: c.detail || undefined,
+      source: c.source,
     }));
     return {
       id: this.id,
@@ -380,10 +392,17 @@ export class ExportJob {
     if (this.request.kind === 'chats') this.zip.addText(this.L.fileReadme, this.L.readme(filename));
     await this.zip.finish();
     this.finished = true;
-    // "done" = há um .zip; o motivo do fim (cancelada, aba fechada, interface mudou) vai em endReason
+    // "done" = terminou; o motivo do fim (cancelada, aba fechada, interface mudou) vai em endReason
     this.state = 'done';
     this.current = null;
     const blob = this.sink.toBlob();
-    return { blob, filename, snapshot: this.snapshot() };
+    // nada exportado (ex.: todas puladas ou com erro): o painel explica, sem baixar um .zip vazio
+    const exported = this.request.kind === 'chats'
+      ? this.chats.filter((c) => c.status === 'done' || c.status === 'partial').length
+      : contactsTotal || 0;
+    const empty = exported === 0;
+    const snapshot = this.snapshot();
+    if (empty) snapshot.empty = true;
+    return { blob, filename, snapshot, empty };
   }
 }

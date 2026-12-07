@@ -1,6 +1,8 @@
 // Teste de ponta a ponta no Chrome de verdade: carrega a extensão (dist/), serve a
 // página falsa (tests/fixture/whatsapp-falso.html) no endereço do WhatsApp Web e usa
 // o painel lateral como uma pessoa. Confere o .zip que o Chrome salva.
+// Esta suíte cobre a LEITURA PELA TELA (modo de reserva): a página falsa vem sem os
+// dados internos (?sem-dados-internos=1). Os dados internos: run-e2e-dados.cjs.
 //   npm run build
 //   CHROME_PATH=/caminho/do/chrome NODE_PATH=/pasta/com/playwright/node_modules node tests/e2e/run-e2e.cjs
 // ONLY=lista,conversas,grande,periodo,cancelar,aba,quebrado,contatos roda só uma parte.
@@ -72,9 +74,12 @@ const daysAgo = (n, h = 0, m = 0) => {
     await p.goto(`chrome-extension://${extId}/sidepanel/sidepanel.html`);
     return p;
   }
+  // esta suíte testa a leitura pela TELA: a página falsa vem sem os dados internos
+  // (a leitura pelos dados internos é testada em run-e2e-dados.cjs)
   async function openWa(query = '') {
     const p = await ctx.newPage();
-    await p.goto(`https://web.whatsapp.com/${query}`);
+    const q = query ? `${query}&sem-dados-internos=1` : '?sem-dados-internos=1';
+    await p.goto(`https://web.whatsapp.com/${q}`);
     await p.waitForFunction(() => window.__fixture && (window.__fixture.ready || document.querySelector('[data-testid="link-device-qr-code"]')), null, { timeout: 15000 });
     return p;
   }
@@ -82,7 +87,7 @@ const daysAgo = (n, h = 0, m = 0) => {
   async function waitJobEnd(panel, timeout) {
     return waitFor(async () => {
       const j = await jobOf(panel);
-      return j && j.state === 'done' && j.output && j.output.state !== 'saving' ? j : null;
+      return j && j.state === 'done' && (j.empty || (j.output && j.output.state !== 'saving')) ? j : null;
     }, timeout, 500);
   }
   async function zipOf(job) {
@@ -378,9 +383,9 @@ const daysAgo = (n, h = 0, m = 0) => {
     await panel.click('#btn-export');
     let job = await waitJobEnd(panel, 60000);
     check('mensagens com seletor quebrado: a exportação para com "interface mudou"', job && job.endReason === 'interface-changed' && job.interfaceChanged === 'mensagens', job && { end: job.endReason, part: job.interfaceChanged });
-    check('painel mostra o aviso claro', /não foi reconhecida \(mensagens\)/.test(await panel.textContent('#job-warning')), await panel.textContent('#job-warning'));
-    let z = await zipOf(job);
-    check('nenhuma conversa pela metade foi exportada', !Object.keys(z.files).some((n) => n.startsWith('conversas/')), Object.keys(z.files));
+    const warning = await panel.textContent('#job-warning');
+    check('painel mostra o aviso claro', /não foi reconhecida \(mensagens\)/.test(warning) && /nenhum arquivo foi baixado/.test(warning), warning);
+    check('nenhuma conversa pela metade foi exportada (sem .zip)', job && job.empty === true && !job.output, job && { empty: job.empty, output: job.output });
     await panel.click('#btn-new');
     await wa.close();
     wa = await openWa('?quebrar=datas');
@@ -392,9 +397,8 @@ const daysAgo = (n, h = 0, m = 0) => {
     job = await waitJobEnd(panel, 120000);
     check('datas sumiram da tela: para cedo com "interface mudou"', job && job.endReason === 'interface-changed' && job.interfaceChanged === 'datas-das-mensagens', job && { end: job.endReason, part: job.interfaceChanged });
     check('datas: painel mostra o aviso com a parte', /não foi reconhecida \(datas-das-mensagens\)/.test(await panel.textContent('#job-warning')), await panel.textContent('#job-warning'));
-    z = await zipOf(job);
-    check('relatório registra a parte não reconhecida', /Detalhe técnico: datas-das-mensagens/.test(text(z.files, 'relatorio.txt')));
-    check('datas: a conversa lida pela metade não entra no .zip', !Object.keys(z.files).some((n) => n.startsWith('conversas/')), Object.keys(z.files));
+    check('o detalhe técnico fica com a conversa (vai para o diagnóstico)', job && job.chats[0].detail === 'datas-das-mensagens', job && job.chats[0]);
+    check('datas: a conversa lida pela metade não vira .zip', job && job.empty === true && !job.output, job && { empty: job.empty, output: job.output });
     await panel.click('#btn-new');
     await wa.close();
     wa = await openWa();

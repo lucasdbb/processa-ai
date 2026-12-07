@@ -4,7 +4,7 @@ import * as XLSX from 'xlsx';
 import { e164, localIso } from '../shared/parse';
 import type { Locale } from '../shared/types';
 import { sourceKindOf, type Contact } from './contacts';
-import { formatDate, formatTime, type Labels } from './labels';
+import { formatDate, formatTime, type Labels, mediaStatusText } from './labels';
 import type { Message } from './timeline';
 
 export const XLSX_CELL_LIMIT = 32767;
@@ -46,7 +46,7 @@ export function chatXlsx(messages: Message[], L: Labels, locale: Locale): Uint8A
       cellText(m.type === 'deleted' ? L.deleted : m.text, L),
       cellText(m.quoted, L),
       m.media && m.media.status === 'saved' ? m.media.file || '' : '',
-      m.media ? L.media[m.media.status] : '',
+      m.media ? mediaStatusText(L, m.media) : '',
     ]);
   }
   return workbookBytes(sheetFromRows(rows, [11, 7, 25, 22, 9, 14, 70, 30, 30, 26]), L.sheetMessages);

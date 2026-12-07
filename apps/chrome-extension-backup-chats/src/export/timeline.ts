@@ -2,6 +2,7 @@
 // ordena, resolve a data de cada mensagem e aplica o período escolhido.
 //
 // De onde vem a data:
+// 0. a data exata dos dados internos do WhatsApp Web (ts), quando a mensagem veio de lá;
 // 1. data-pre-plain-text da própria mensagem ("[14:05, 07/12/2026] Ana: ");
 // 2. senão, o separador de dia acima dela ("Hoje", "Ontem", "07/12/2026") + a hora
 //    que aparece no balão.
@@ -25,6 +26,9 @@ export interface Message {
   text: string;
   quoted: string;
   media?: RawMedia;
+  authorPhone?: string;
+  forwarded?: boolean;
+  edited?: boolean;
 }
 
 export interface TimelineOptions {
@@ -69,15 +73,15 @@ export function buildTimeline(items: RawItem[], opts: TimelineOptions): Timeline
       day = abs ? { y: Number(abs[1]), m: Number(abs[2]), d: Number(abs[3]) } : parseDivider(item.text, opts.now, order);
       continue;
     }
-    let date: Date | null = null;
+    let date: Date | null = typeof item.ts === 'number' && item.ts > 0 ? new Date(item.ts) : null;
     let author = item.author;
     const pre = item.prePlain ? splitPrePlain(item.prePlain) : null;
-    if (pre) {
+    if (pre && !date) {
       const d = parseNumericDate(pre.date, order);
       const t = parseTime(pre.time);
       if (d && t) date = at(d, t.h, t.min);
-      if (!author && pre.author) author = pre.author;
     }
+    if (pre && !author && pre.author) author = pre.author;
     if (!date && day) {
       const t = parseTime(item.time || (pre ? pre.time : ''));
       if (t) date = at(day, t.h, t.min);
@@ -94,6 +98,9 @@ export function buildTimeline(items: RawItem[], opts: TimelineOptions): Timeline
       text: item.text,
       quoted: item.quoted,
       media: item.media,
+      ...(item.authorPhone ? { authorPhone: item.authorPhone } : {}),
+      ...(item.forwarded ? { forwarded: true } : {}),
+      ...(item.edited ? { edited: true } : {}),
     });
   }
 

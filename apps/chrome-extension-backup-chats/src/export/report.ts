@@ -4,7 +4,7 @@
 import type { ChatNotes } from '../shared/protocol';
 import { localIso } from '../shared/parse';
 import type { ChatKind, ChatStatus, EndReason, ExportRequest, Locale, MediaStatus, MessageType } from '../shared/types';
-import { formatDateTime, labelsFor } from './labels';
+import { formatDateTime, labelsFor, mediaStatusText } from './labels';
 
 export interface MissingMedia {
   when: Date | null;
@@ -12,6 +12,7 @@ export interface MissingMedia {
   type: MessageType;
   status: MediaStatus;
   name: string;
+  reason?: string;
 }
 
 export interface ChatSummaryReport {
@@ -30,6 +31,10 @@ export interface ChatSummaryReport {
   missing: MissingMedia[];
   contacts: number;
   notes: ChatNotes | null;
+  /** Como foi lida: dados internos do WhatsApp Web (sem abrir) ou tela. */
+  source?: 'store' | 'dom';
+  /** Detalhe técnico de um erro (sem conteúdo das conversas). */
+  detail?: string;
 }
 
 export interface ReportData {
@@ -83,7 +88,16 @@ const T = {
       stuck: 'o WhatsApp Web não terminou de carregar mensagens antigas; a parte lida foi salva',
       limit: 'a leitura parou no limite de segurança de rolagens; a parte lida foi salva',
       error: 'erro inesperado',
+      'became-unread': 'recebeu mensagem nova durante a exportação; abri-la agora a marcaria como lida',
+      'store-failed': 'os dados do WhatsApp Web não puderam ser lidos e há outra conversa com o mesmo nome na tela',
     } as Record<string, string>,
+    source: 'Leitura',
+    sources: {
+      store: 'pelos dados do WhatsApp Web, sem abrir as conversas',
+      dom: 'pela tela do WhatsApp Web (modo de reserva: abre cada conversa)',
+      mixed: 'pelos dados do WhatsApp Web e, nas conversas indicadas, pela tela',
+    } as Record<string, string>,
+    byScreen: 'lida pela tela',
     messages: 'mensagens',
     from: 'de',
     to: 'a',
@@ -140,7 +154,16 @@ const T = {
       stuck: 'WhatsApp Web did not finish loading older messages; the part read was saved',
       limit: 'reading stopped at the scroll safety limit; the part read was saved',
       error: 'unexpected error',
+      'became-unread': 'got a new message during the export; opening it now would mark it as read',
+      'store-failed': 'WhatsApp Web data could not be read and another chat on screen has the same name',
     } as Record<string, string>,
+    source: 'Reading',
+    sources: {
+      store: 'from WhatsApp Web data, without opening the chats',
+      dom: 'from the WhatsApp Web screen (fallback mode: opens each chat)',
+      mixed: 'from WhatsApp Web data and, for the marked chats, from the screen',
+    } as Record<string, string>,
+    byScreen: 'read from the screen',
     messages: 'messages',
     from: 'from',
     to: 'to',
@@ -186,7 +209,11 @@ export function renderReportText(r: ReportData): string {
   } else {
     lines.push(`${t.formats}: ${r.request.formats.map((f) => f.toUpperCase()).join(', ')}`);
   }
-  lines.push(`${t.pace}: ${r.request.pace}`, '');
+  lines.push(`${t.pace}: ${r.request.pace}`);
+  const begun = r.chats.filter((c) => c.status !== 'pending' && c.source);
+  const store = begun.filter((c) => c.source === 'store').length;
+  if (begun.length) lines.push(`${t.source}: ${t.sources[store === begun.length ? 'store' : store === 0 ? 'dom' : 'mixed']}`);
+  lines.push('');
 
   const count = (s: ChatStatus) => r.chats.filter((c) => c.status === s).length;
   lines.push(`${t.chats}: ${r.chats.length} ${t.selected} · ${count('done')} ${t.statusText.done} · ${count('partial')} ${t.statusText.partial} · ${count('skipped')} ${t.statusText.skipped} · ${count('error')} ${t.statusText.error} · ${count('pending')} ${t.statusText.pending}`);
@@ -200,7 +227,9 @@ export function renderReportText(r: ReportData): string {
 
   for (const c of r.chats) {
     const reason = c.reason ? `: ${reasonText(c.reason, locale)}` : '';
-    lines.push(`${c.index + 1}. ${c.title} (${t.statusText[c.status]}${reason})`);
+    const mixed = begun.length > store && store > 0 && c.source === 'dom' && c.status !== 'pending' ? ` · ${t.byScreen}` : '';
+    lines.push(`${c.index + 1}. ${c.title} (${t.statusText[c.status]}${reason}${mixed})`);
+    if (c.detail) lines.push(`   ${t.detail}: ${c.detail}`);
     if ((c.status === 'error' || c.status === 'skipped') && c.mediaSaved && c.folder) {
       lines.push(`   ${c.mediaSaved} ${t.mediaKept} ${L.folderChats}/${c.folder}/`);
     }
@@ -223,7 +252,7 @@ export function renderReportText(r: ReportData): string {
         lines.push(`   ${t.missingList}:`);
         for (const m of c.missing.slice(0, 500)) {
           const at = m.when ? when(m.when) : m.timeText || '?';
-          lines.push(`   - ${at} · ${L.types[m.type] || m.type}${m.name ? ` "${m.name}"` : ''}: ${L.media[m.status]}`);
+          lines.push(`   - ${at} · ${L.types[m.type] || m.type}${m.name ? ` "${m.name}"` : ''}: ${mediaStatusText(L, m)}`);
         }
         if (c.missing.length > 500) lines.push(`   … +${c.missing.length - 500}`);
       }
@@ -258,6 +287,8 @@ export function renderReportJson(r: ReportData): string {
       media_missing: c.missing.map((m) => ({ when: m.when ? localIso(m.when) : null, time_text: m.timeText || null, type: m.type, status: m.status, name: m.name || null })),
       contacts: c.contacts,
       notes: c.notes,
+      source: c.source || null,
+      detail: c.detail || null,
     })),
   }, null, 2) + '\n';
 }

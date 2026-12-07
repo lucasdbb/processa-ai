@@ -18,6 +18,9 @@ function messageJson(m: Message): Record<string, unknown> {
     text: m.text,
   };
   if (!m.date && m.timeText) out.time_text = m.timeText;
+  if (m.authorPhone) out.author_phone = m.authorPhone;
+  if (m.forwarded) out.forwarded = true;
+  if (m.edited) out.edited = true;
   if (m.quoted) out.quoted_text = m.quoted;
   if (m.media) {
     out.media = {

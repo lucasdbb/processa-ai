@@ -178,10 +178,20 @@ function rowTitleElement(row: HTMLElement): HTMLElement | null {
   return null;
 }
 
+/**
+ * Onde clicar para abrir uma conversa da lista: o nome dentro da linha. O WhatsApp
+ * escuta o clique num elemento interno; um clique na linha de fora não chega até ele
+ * (os eventos sobem, não descem). Conferido numa extensão de exportação mantida em
+ * set/2026 (whatsapp-chat-downloader, content.js, clickChatItem).
+ */
+export function rowTarget(row: HTMLElement): HTMLElement {
+  return rowTitleElement(row) || row.querySelector<HTMLElement>('[role="gridcell"], [tabindex]') || row;
+}
+
 /** Abre a conversa como um clique do usuário (o WhatsApp escuta mousedown em algumas versões). */
 export function clickLikeUser(el: HTMLElement): void {
   const target = (el.querySelector<HTMLElement>('[role="gridcell"], [tabindex]') || el);
-  const opts = { bubbles: true, cancelable: true, view: window };
+  const opts = { bubbles: true, cancelable: true, composed: true, view: window };
   target.dispatchEvent(new PointerEvent('pointerdown', opts));
   target.dispatchEvent(new MouseEvent('mousedown', opts));
   target.dispatchEvent(new PointerEvent('pointerup', opts));

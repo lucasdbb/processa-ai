@@ -237,3 +237,18 @@ select.input option { background: #0A1628; color: #F8FAFC; }
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation: none; }
 }
+
+/* fonte da leitura (dados do WhatsApp Web ou tela) */
+.source-note { border-top: 1px solid rgba(148, 163, 184, 0.12); padding-top: 0.5rem; }
+.badge-muted { background: rgba(148, 163, 184, 0.12); color: var(--color-gray-100); border-color: rgba(148, 163, 184, 0.24); }
+
+/* diagnóstico */
+dialog.diag-modal { width: min(92vw, 440px); }
+.diag-output {
+  width: 100%;
+  min-height: 180px;
+  resize: vertical;
+  font: 0.72rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre;
+  margin-top: 0.4rem;
+}

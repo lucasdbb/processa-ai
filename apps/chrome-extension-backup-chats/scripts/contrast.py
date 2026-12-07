@@ -41,6 +41,8 @@ warn_badge = over((245, 158, 11, 0.12), glass)
 warn_bg = over((245, 158, 11, 0.1), glass)
 error_bg = over((239, 68, 68, 0.1), glass)
 elevated = c('color-bg-elevated')                      # diálogos
+muted_badge = over((148, 163, 184, 0.12), glass)       # selo "arquivada"
+diag_box = over((10, 22, 40, 0.6), elevated)            # caixa de texto do diagnóstico
 # HTML exportado
 bubble_in = rgb('#0D1B2E')
 bubble_out = rgb('#0B2A33')
@@ -60,6 +62,9 @@ PAIRS = [  # (frente, fundo, mínimo, uso)
     (c('color-gray-300'), over((10, 22, 40, 0.75), deep), 4.5, 'painel: aba não marcada'),
     (c('color-cyan'), badge, 4.5, 'painel: selo de contagem'),
     (c('color-warning-text'), warn_badge, 4.5, 'painel: selo "não lida"'),
+    (c('color-gray-100'), muted_badge, 4.5, 'painel: selo "arquivada"'),
+    (c('color-white'), diag_box, 4.5, 'painel: texto do diagnóstico'),
+    (c('color-gray-100'), elevated, 4.5, 'painel: explicação no diálogo de diagnóstico'),
     (c('color-warning-text'), warn_bg, 4.5, 'painel: aviso de pausa'),
     (c('color-error-text'), error_bg, 4.5, 'painel: mensagens de erro'),
     (rgb('#6EE7B7'), glass, 4.5, 'painel: conversa exportada (ícone)'),

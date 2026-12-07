@@ -29,8 +29,30 @@ let chats: ChatSummary[] = [];
 const selected = new Set<string>();
 let job: JobSnapshot | null = null;
 let listing = false;
+/** De onde a lista veio: dados internos do WhatsApp Web (sem abrir as conversas) ou tela. */
+let listSource: 'store' | 'dom' = 'dom';
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
 let lastAnnounced = '';
+
+/**
+ * Conversa que não pode ser marcada: não lida lida pela tela (abrir a marcaria como
+ * lida). Pelos dados internos, a conversa não é aberta e continua não lida.
+ */
+const locked = (c: ChatSummary) => c.unread && c.source !== 'store';
+
+/** Última atividade como a lista do WhatsApp mostra: hora, "Ontem", dia da semana ou data. */
+function whenText(ts?: number): string {
+  if (!ts) return '';
+  const d = new Date(ts * 1000);
+  const now = new Date();
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 86400000);
+  const loc = uiLocale();
+  if (diff <= 0) return new Intl.DateTimeFormat(loc, { hour: '2-digit', minute: '2-digit' }).format(d);
+  if (diff === 1) return t('yesterday');
+  if (diff < 7) return new Intl.DateTimeFormat(loc, { weekday: 'long' }).format(d);
+  return new Intl.DateTimeFormat(loc, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
+}
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const num = (n: number) => new Intl.NumberFormat(uiLocale()).format(n);
@@ -118,6 +140,7 @@ function showState(kind: StateKind | null, detail = ''): void {
   action.dataset.kind = kind;
   $('form-view').hidden = true;
   $('btn-refresh').hidden = kind !== 'interface-changed';
+  $('state-diag').hidden = kind !== 'interface-changed';
   announce(t(`state_${k}_title`));
 }
 
@@ -187,9 +210,10 @@ async function loadList(): Promise<void> {
     return;
   }
   chats = res.chats;
+  listSource = res.source === 'store' ? 'store' : 'dom';
   const keys = new Set(chats.map((c) => c.key));
   for (const k of [...selected]) if (!keys.has(k)) selected.delete(k);
-  for (const c of chats) if (c.unread) selected.delete(c.key);
+  for (const c of chats) if (locked(c)) selected.delete(c.key);
   renderList();
   announce(t('listLoaded', [chats.length]));
 }
@@ -210,12 +234,12 @@ function renderList(): void {
   for (const c of items) {
     const li = document.createElement('li');
     const label = document.createElement('label');
-    label.className = `chat-row${c.unread ? ' locked' : ''}${selected.has(c.key) ? ' selected' : ''}`;
+    label.className = `chat-row${locked(c) ? ' locked' : ''}${selected.has(c.key) ? ' selected' : ''}`;
     const box = document.createElement('input');
     box.type = 'checkbox';
     box.dataset.key = c.key;
     box.checked = selected.has(c.key);
-    box.disabled = c.unread;
+    box.disabled = locked(c);
     const name = document.createElement('span');
     name.className = 'chat-name';
     name.textContent = c.title;
@@ -229,14 +253,21 @@ function renderList(): void {
       sr.textContent = t('kindGroup');
       meta.append(sr);
     }
+    if (c.archived) {
+      const badge = document.createElement('span');
+      badge.className = 'badge badge-muted';
+      badge.textContent = t('archivedBadge');
+      meta.append(badge);
+    }
+    const when = c.lastActivity || whenText(c.lastTs);
     if (c.unread) {
       const badge = document.createElement('span');
       badge.className = 'badge badge-warn';
       badge.textContent = t('unreadBadge');
       meta.append(badge);
       box.setAttribute('aria-describedby', 'unread-note');
-    } else if (c.lastActivity) {
-      meta.append(document.createTextNode(c.lastActivity));
+    } else if (when) {
+      meta.append(document.createTextNode(when));
     }
     label.append(box, name, meta);
     li.append(label);
@@ -249,12 +280,16 @@ function renderList(): void {
   const unread = chats.filter((c) => c.unread).length;
   const note = $('unread-note');
   note.hidden = unread === 0;
-  note.textContent = unread === 1 ? t('unreadNoteOne') : unread ? t('unreadNote', [num(unread)]) : '';
+  const store = listSource === 'store';
+  note.textContent = unread === 1 ? t(store ? 'unreadStoreNoteOne' : 'unreadNoteOne') : unread ? t(store ? 'unreadStoreNote' : 'unreadNote', [num(unread)]) : '';
+  const source = $('list-source');
+  source.hidden = chats.length === 0;
+  source.textContent = t(store ? 'sourceStore' : 'sourceDom');
   renderSelection();
 }
 
 function renderSelection(): void {
-  const enabled = visibleChats().filter((c) => !c.unread);
+  const enabled = visibleChats().filter((c) => !locked(c));
   const chosen = enabled.filter((c) => selected.has(c.key)).length;
   const all = $<HTMLInputElement>('select-all');
   all.disabled = enabled.length === 0;
@@ -286,7 +321,7 @@ function dateError(): string {
 }
 
 function buildRequest(): ExportRequest {
-  const list = chats.filter((c) => selected.has(c.key) && !c.unread);
+  const list = chats.filter((c) => selected.has(c.key) && !locked(c));
   if (prefs.tab === 'contacts') {
     return { kind: 'contacts', chats: list, formats: prefs.cformats, pace: prefs.pace, locale: uiLocale() };
   }
@@ -390,6 +425,7 @@ function phaseText(j: JobSnapshot): string {
     case 'info': return t('phaseInfo', [name]);
     case 'members': return t('phaseMembers', [name, num(cur.read)]);
     case 'paused': return t('phasePausedShort', [name]);
+    case 'media': return t('phaseMedia', [name, num(cur.read)]);
     default: return t('phaseReading', [name, num(cur.read)]);
   }
 }
@@ -417,6 +453,13 @@ function renderJob(): void {
     $('job-current').textContent = phaseText(j);
     const left = j.total - finished;
     $('job-remaining').textContent = left === 1 ? t('remainingOne') : t('remainingMany', [num(left)]);
+  } else if (j.empty && j.state !== 'failed') {
+    // nada exportado: sem .zip; a lista abaixo diz o motivo de cada conversa
+    $('job-overline').textContent = t('jobEnd_empty_overline');
+    $('job-title').textContent = t(j.kind === 'contacts' ? 'jobEnd_empty_contacts_title' : 'jobEnd_empty_title');
+    $('job-current').textContent = t('jobEmptyText');
+    $('job-remaining').textContent = '';
+    announce($('job-title').textContent || '');
   } else {
     const reason = j.state === 'failed' ? 'failed' : j.endReason || 'done';
     $('job-overline').textContent = t(`jobEnd_${reason.replace(/-/g, '_')}_overline`);
@@ -444,7 +487,9 @@ function renderJob(): void {
   paused.textContent = t('jobPaused');
 
   const warn = $('job-warning');
-  const warnText = !active && j.endReason === 'interface-changed' ? t('interfaceChangedText', [j.interfaceChanged || '?']) : '';
+  const warnText = !active && j.endReason === 'interface-changed'
+    ? t(j.empty ? 'interfaceChangedEmptyText' : 'interfaceChangedText', [j.interfaceChanged || '?'])
+    : '';
   warn.hidden = !warnText;
   warn.textContent = warnText;
 
@@ -453,6 +498,7 @@ function renderJob(): void {
   $<HTMLButtonElement>('btn-cancel').disabled = j.state === 'finishing';
   $('btn-show').hidden = active || !j.output || j.output.downloadId == null;
   $('btn-new').hidden = active;
+  $('btn-diag').hidden = active;
 
   const ol = $('job-chats');
   const frag = document.createDocumentFragment();
@@ -473,6 +519,65 @@ function renderJob(): void {
     frag.append(li);
   }
   ol.replaceChildren(frag);
+}
+
+// ─── Diagnóstico (só estrutura e contagens; nenhum nome, número ou texto) ───
+
+function jobSummary(j: JobSnapshot): Record<string, unknown> {
+  return {
+    kind: j.kind,
+    state: j.state,
+    endReason: j.endReason,
+    interfaceChanged: j.interfaceChanged || null,
+    empty: Boolean(j.empty),
+    error: j.error || null,
+    output: j.output ? { state: j.output.state, bytes: j.output.bytes, error: j.output.error || null } : null,
+    chats: j.chats.map((c) => ({
+      status: c.status, reason: c.reason || null, detail: c.detail || null, source: c.source || null,
+      messages: c.messages, mediaSaved: c.mediaSaved, mediaMissing: c.mediaMissing, contacts: c.contacts,
+    })),
+  };
+}
+
+async function openDiagnostic(): Promise<void> {
+  const dialog = $<HTMLDialogElement>('diag');
+  const out = $<HTMLTextAreaElement>('diag-output');
+  out.value = t('diagLoading');
+  $('diag-status').textContent = '';
+  dialog.showModal();
+  const page = tabId != null
+    ? await chrome.tabs.sendMessage(tabId, { type: 'cs-diag' } satisfies TabMsg).catch((err) => ({ error: String((err as Error)?.message || err) }))
+    : { error: 'sem-aba' };
+  const report = {
+    extension: chrome.runtime.getManifest().version,
+    chrome: (/Chrome\/([\d.]+)/.exec(navigator.userAgent) || [])[1] || null,
+    locale: uiLocale(),
+    at: new Date().toISOString(),
+    list: {
+      source: listSource,
+      chats: chats.length,
+      unread: chats.filter((c) => c.unread).length,
+      archived: chats.filter((c) => c.archived).length,
+      groups: chats.filter((c) => c.kind === 'group').length,
+    },
+    job: job ? jobSummary(job) : null,
+    page,
+  };
+  out.value = JSON.stringify(report, null, 2);
+  out.focus();
+  out.select();
+}
+
+async function copyDiagnostic(): Promise<void> {
+  const out = $<HTMLTextAreaElement>('diag-output');
+  try {
+    await navigator.clipboard.writeText(out.value);
+    $('diag-status').textContent = t('diagCopied');
+  } catch {
+    out.focus();
+    out.select();
+    $('diag-status').textContent = t('diagCopyFailed');
+  }
 }
 
 // ─── Atalho ───
@@ -531,7 +636,7 @@ function bind(): void {
   $('select-all').addEventListener('change', (e) => {
     const on = (e.target as HTMLInputElement).checked;
     for (const c of visibleChats()) {
-      if (c.unread) continue;
+      if (locked(c)) continue;
       if (on) selected.add(c.key);
       else selected.delete(c.key);
     }
@@ -597,6 +702,10 @@ function bind(): void {
     await chrome.runtime.sendMessage({ type: 'cancel-job' } satisfies RuntimeMsg).catch(() => {});
   });
   $('btn-show').addEventListener('click', () => chrome.runtime.sendMessage({ type: 'show-download' } satisfies RuntimeMsg).catch(() => {}));
+  $('btn-diag').addEventListener('click', openDiagnostic);
+  $('state-diag').addEventListener('click', openDiagnostic);
+  $('diag-close').addEventListener('click', () => $<HTMLDialogElement>('diag').close());
+  $('diag-copy').addEventListener('click', copyDiagnostic);
   $('btn-new').addEventListener('click', async () => {
     await chrome.runtime.sendMessage({ type: 'clear-job' } satisfies RuntimeMsg).catch(() => {});
     job = null;

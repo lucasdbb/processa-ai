@@ -1,6 +1,7 @@
 // Build da extensão com Vite (dist/ pronto para "Carregar sem compactação").
 //   1. páginas (painel lateral, offscreen) + service worker, em módulos ES;
-//   2. content script num arquivo único (IIFE): content scripts não carregam módulos.
+//   2. content script num arquivo único (IIFE): content scripts não carregam módulos;
+//   3. ponte com os dados internos do WhatsApp Web (IIFE, roda no mundo MAIN da página).
 // Tudo é empacotado: nenhuma biblioteca vem de CDN em tempo de execução.
 // Sem minificação: o código publicado fica legível para a revisão da Web Store.
 import { build } from 'vite';
@@ -57,6 +58,24 @@ await build({
       name: 'BackupChatsContent',
       formats: ['iife'],
       fileName: () => 'content.js',
+    },
+  },
+});
+
+await build({
+  ...common,
+  publicDir: false,
+  build: {
+    outDir: out,
+    emptyOutDir: false,
+    target: 'chrome116',
+    minify: false,
+    sourcemap: false,
+    lib: {
+      entry: resolve(src, 'page/bridge.ts'),
+      name: 'BackupChatsBridge',
+      formats: ['iife'],
+      fileName: () => 'bridge.js',
     },
   },
 });

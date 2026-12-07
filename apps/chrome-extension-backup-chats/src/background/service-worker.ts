@@ -170,6 +170,15 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMsg, sender, sendResponse) => 
     case 'job-output':
       deliver(msg).then(() => sendResponse({ ok: true }));
       return true;
+    case 'job-empty':
+      getJob().then(async (job) => {
+        if (job && job.id === msg.jobId) {
+          await saveJob({ ...msg.snapshot, state: 'done', empty: true, output: null });
+          await closeOffscreen();
+        }
+        sendResponse({ ok: true });
+      });
+      return true;
     case 'job-failed':
       getJob().then(async (job) => {
         if (job && job.id === msg.jobId) {

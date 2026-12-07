@@ -30,7 +30,7 @@ Aviso: o Backup de Chats para WA é uma extensão independente. Não tem víncul
 Backup de conversas em lote
 • Abra o WhatsApp Web, clique no ícone e escolha as conversas e os grupos (com busca e "selecionar todas").
 • Escolha o período (tudo ou de/até) e o formato: HTML para ler offline com visual de chat, XLSX (Excel) ou JSON. Dá para marcar mais de um.
-• Incluir mídias: fotos, figurinhas, vídeos e áudios que o WhatsApp Web já carregou vão numa pasta junto da conversa. O HTML mostra as mídias a partir dessa pasta.
+• Incluir mídias: fotos, figurinhas, vídeos, áudios e documentos vão numa pasta junto da conversa, um arquivo por vez. O HTML mostra as mídias a partir dessa pasta.
 • O resultado é um .zip com uma pasta por conversa e um relatório do que foi exportado e do que ficou de fora.
 
 Exportação de contatos
@@ -44,8 +44,8 @@ Progresso em tempo real
 
 Só leitura, em ritmo humano
 • A extensão nunca envia, apaga, encaminha ou marca mensagens, não entra nem sai de grupos e não muda nada na sua conta.
-• Conversas com mensagens não lidas ficam de fora: abri-las marcaria as mensagens como lidas.
-• O histórico é carregado rolando a conversa com pausas, no ritmo que você escolher (calmo, normal ou rápido).
+• As conversas são lidas sem serem abertas, a partir do que o WhatsApp Web já guarda no seu navegador. Quando isso não é possível, a extensão lê pela tela e deixa de fora as conversas não lidas, porque abri-las marcaria as mensagens como lidas.
+• Mensagens antigas são carregadas aos poucos, com pausas, no ritmo que você escolher (calmo, normal ou rápido).
 
 Privacidade
 • Tudo é processado no seu navegador. Nenhuma conversa, contato ou mídia sai do seu computador.
@@ -55,9 +55,9 @@ Uso responsável
 Os dados exportados incluem informações de outras pessoas. Guarde e use esses dados respeitando a privacidade de cada um e a LGPD. Não use a lista de contatos para disparo em massa.
 
 Limites
-• Só entra o que o WhatsApp Web consegue mostrar. Histórico antigo que só está no celular e mídias que o WhatsApp Web nunca carregou ficam listados no relatório.
+• Só entra o que o WhatsApp Web tem no seu computador. Histórico antigo que só está no celular e mídias que não estão mais disponíveis ficam listados no relatório.
 • Mantenha a aba do WhatsApp Web aberta e visível durante a exportação.
-• Se o WhatsApp Web mudar a tela, a extensão avisa e não exporta dados incompletos.
+• Se o WhatsApp Web mudar, a extensão usa a outra forma de leitura ou avisa, e não exporta dados incompletos.
 
 Visual da A Nova Advocacia. Disponível em português e inglês.
 ```
@@ -80,7 +80,7 @@ Notice: Chat Backup for WA is an independent extension. It is not affiliated wit
 Batch chat backup
 • Open WhatsApp Web, click the icon and pick chats and groups (with search and "select all").
 • Choose the period (everything or from/to) and the format: HTML to read offline with a chat look, XLSX (Excel) or JSON. You can pick more than one.
-• Include media: photos, stickers, videos and audio that WhatsApp Web has already loaded go in a folder next to the chat. The HTML shows the media from that folder.
+• Include media: photos, stickers, videos, audio and documents go in a folder next to the chat, one file at a time. The HTML shows the media from that folder.
 • The result is a .zip with one folder per chat and a report of what was exported and what was left out.
 
 Contact export
@@ -94,8 +94,8 @@ Real-time progress
 
 Read-only, at a human pace
 • The extension never sends, deletes, forwards or marks messages, never joins or leaves groups and never changes anything in your account.
-• Chats with unread messages are left out: opening them would mark the messages as read.
-• History is loaded by scrolling the chat with pauses, at the pace you choose (calm, normal or fast).
+• Chats are read without being opened, from what WhatsApp Web already keeps in your browser. When that is not possible, the extension reads the screen and leaves out chats with unread messages, because opening them would mark the messages as read.
+• Older messages are loaded little by little, with pauses, at the pace you choose (calm, normal or fast).
 
 Privacy
 • Everything is processed in your browser. No chat, contact or media leaves your computer.
@@ -105,9 +105,9 @@ Responsible use
 Exported data includes other people's information. Store and use it respecting each person's privacy and data protection laws. Don't use the contact list for mass messaging.
 
 Limits
-• Only what WhatsApp Web can show is exported. Old history kept only on the phone and media WhatsApp Web never loaded are listed in the report.
+• Only what WhatsApp Web has on your computer is exported. Old history kept only on the phone and media no longer available are listed in the report.
 • Keep the WhatsApp Web tab open and visible during the export.
-• If WhatsApp Web changes its screen, the extension warns you and does not export incomplete data.
+• If WhatsApp Web changes, the extension switches to its other way of reading or warns you, and does not export incomplete data.
 
 Designed by A Nova Advocacia. Available in English and Portuguese.
 ```

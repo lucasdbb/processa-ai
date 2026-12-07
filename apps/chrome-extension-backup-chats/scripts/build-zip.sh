@@ -29,7 +29,7 @@ if grep -E -l '<script[^>]+src="https?:|import\(\s*["'"'"']https?:' dist/*.js di
   echo "Encontrado carregamento de script remoto." >&2
   exit 1
 fi
-for f in manifest.json background.js content.js sidepanel/sidepanel.html offscreen/offscreen.html \
+for f in manifest.json background.js content.js bridge.js sidepanel/sidepanel.html offscreen/offscreen.html \
          assets/sidepanel.js assets/offscreen.js fonts/sora.woff2 fonts/inter.woff2 fonts/OFL-Sora.txt fonts/OFL-Inter.txt \
          licenses/README.txt icons/icon-16.png icons/icon-32.png icons/icon-48.png icons/icon-128.png \
          _locales/en/messages.json _locales/pt_BR/messages.json; do

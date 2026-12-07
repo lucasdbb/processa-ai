@@ -27,6 +27,8 @@ export interface Labels {
   undated: string;
   types: Record<MessageType, string>;
   media: Record<MediaStatus, string>;
+  /** Motivo específico de uma mídia não salva (vale mais que o texto da situação). */
+  mediaReasons: Record<string, string>;
   openFile: string;
   deleted: string;
   quoted: string;
@@ -88,6 +90,11 @@ const ptBR: Labels = {
     'not-loaded': 'não carregada pelo WhatsApp Web',
     'thumbnail-only': 'só a miniatura estava disponível',
     skipped: 'não incluída (opção desligada)',
+  },
+  mediaReasons: {
+    'view-once': 'visualização única: o WhatsApp não deixa salvar',
+    'too-large': 'grande demais para o .zip (mais de 256 MB)',
+    expired: 'indisponível: expirou ou foi apagada do servidor do WhatsApp',
   },
   openFile: 'Abrir arquivo',
   deleted: 'Mensagem apagada',
@@ -167,6 +174,11 @@ const en: Labels = {
     'thumbnail-only': 'only the thumbnail was available',
     skipped: 'not included (option off)',
   },
+  mediaReasons: {
+    'view-once': 'view once: WhatsApp does not allow saving it',
+    'too-large': 'too large for the .zip (over 256 MB)',
+    expired: 'unavailable: expired or deleted from the WhatsApp server',
+  },
   openFile: 'Open file',
   deleted: 'Deleted message',
   quoted: 'Reply to',
@@ -227,4 +239,9 @@ export function formatDate(date: Date, locale: Locale): string {
 
 export function formatTime(date: Date, locale: Locale): string {
   return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date);
+}
+
+/** Texto da situação de uma mídia, com o motivo específico quando houver. */
+export function mediaStatusText(L: Labels, media: { status: MediaStatus; reason?: string }): string {
+  return (media.reason && L.mediaReasons[media.reason]) || L.media[media.status] || '';
 }

@@ -17,6 +17,24 @@
   de propósito), ?vazio=1 (lista vazia).
   Registra em window.__fixture: conversas abertas, conversas não lidas abertas
   (não pode acontecer) e se a conversa terminou fechada.
+
+  Também imita os DADOS INTERNOS que o WhatsApp Web guarda na memória, com as mesmas
+  conversas, nas formas conferidas no whatsapp-web.js 1.34.8 e no wa-js 4.8.6 (dez/2026):
+    - window.require('WAWebCollections') → { Chat, Msg, Contact, GroupMetadata };
+    - conversa: id (wid), formattedTitle, unreadCount, archive, pin, t, groupMetadata.participants,
+      msgs (getModelsArray, msgLoadState.noEarlierMsgs/isLoadingEarlierMsgs);
+    - window.require('WAWebChatLoadMessages').loadEarlierMsgs({ chat });
+    - mensagem: id { fromMe, remote, id, $1 } (desde jul/2026, $1 no lugar de _serialized),
+      t, type, subtype, body, caption, author, recipients, quotedMsg, mimetype, filename, size,
+      isViewOnce, mediaData { mediaStage, filehash }, downloadMedia(opções);
+    - InMemoryMediaBlobCache.get(filehash), WAWebLidMigrationUtils.toPn(lid),
+      WAWebUserPrefsMeUser.getMaybeMePnUser(), window.Debug.VERSION.
+  ?sem-dados-internos=1: sem window.require (a extensão lê a tela);
+  ?dados=quebrados: as coleções não existem (idem); ?dados=sem-carregador: sem o carregador
+  de mensagens antigas (a extensão tenta a conversa pela tela).
+  Funções que escrevem ou marcam (sendSeen, markUnread...) existem como armadilhas: se
+  alguém chamar, fica em window.__fixture.forbidden. Downloads de mídia ficam em
+  window.__fixture.downloads.
 -->
 <html lang="pt-BR">
 <head>
@@ -166,7 +184,9 @@
   }
 
   // 6. conversa com mensagens não lidas (não pode ser aberta)
-  chat({ title: 'Grupo Não Lido', kind: 'group', when: '15:20', unread: 3, messages: [{ date: day(0, 15, 20), fromMe: false, author: 'Alguém', text: 'novidade', showAuthor: true }] });
+  const naoLido = chat({ title: 'Grupo Não Lido', kind: 'group', when: '15:20', unread: 3, members: [{ name: 'Você', self: true }, { name: 'Alguém', admin: true }], messages: [] });
+  for (let i = 1; i <= 14; i++) naoLido.messages.push({ date: day(2, 9, i), fromMe: i % 5 === 0, author: 'Alguém', text: `conversa antiga ${i}`, showAuthor: i === 1 });
+  naoLido.messages.push({ date: day(0, 15, 20), fromMe: false, author: 'Alguém', text: 'novidade', showAuthor: true });
 
   // 7. dois contatos com o mesmo nome
   chat({ title: 'Carlos', kind: 'individual', phone: '+55 31 90000-1111', when: '10/11/2026', messages: [{ date: day(20, 10, 0), fromMe: false, text: 'Sou o Carlos 1' }] });
@@ -525,6 +545,194 @@
     return html.replace(/😀/g, '<img class="emoji" alt="😀" draggable="false" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">');
   }
 
+  // ─── dados internos falsos ───
+  const NO_STORE = params.get('sem-dados-internos') === '1';
+  const DATA = params.get('dados') || '';
+  F.storeLoads = 0;
+  F.downloads = [];
+  F.forbidden = [];
+  F.groupFetches = 0;
+  const digitsOf = (v) => String(v || '').replace(/\D/g, '');
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const wid = (user, server) => ({ user, server, _serialized: `${user}@${server}`, toString() { return `${user}@${server}`; } });
+  const keyOf = (k) => (typeof k === 'string' ? k : k ? k._serialized || k.$1 || (k.user && k.server ? `${k.user}@${k.server}` : '') : '');
+  function collection(models) {
+    return { _models: models, getModelsArray: () => models.slice(), get: (k) => models.find((m) => keyOf(m.id) === keyOf(k)) || null };
+  }
+  const trap = (name) => () => { F.forbidden.push(name); throw new Error(`proibido: ${name}`); };
+  const ME = wid('5511900000000', 'c.us');
+  const LID_TO_PN = new Map();
+  const CONTACTS = [];
+  const PEOPLE = new Map();
+  const MEDIA_CACHE = new Map();
+  function person(key, phone, { saved = true, push = '', lid = '' } = {}) {
+    const w = lid ? wid(lid, 'lid') : wid(digitsOf(phone), 'c.us');
+    if (lid && phone) LID_TO_PN.set(w._serialized, wid(digitsOf(phone), 'c.us'));
+    CONTACTS.push({ id: w, name: saved ? key : undefined, pushname: push || undefined, phoneNumber: lid && phone ? wid(digitsOf(phone), 'c.us') : undefined });
+    PEOPLE.set(key, w);
+    return w;
+  }
+
+  function buildStore(blobs) {
+    person('Você', '+55 11 90000-0000');
+    person('Ana Souza', '+55 11 98765-4321');
+    person('Bruno Lima', '+55 11 95555-0001');
+    person('~Zé', '+55 21 99999-0000', { saved: false, push: 'Zé' });
+    person('Síndica', '+55 11 97777-0000');
+    person('Alguém', '+55 11 96666-0000');
+
+    const chatsModels = [];
+    const msgModels = [];
+    let groupSeq = 0;
+    const storeChats = CHATS.map((c) => ({ c, extra: [] }));
+    // conversa arquivada: não aparece na lista principal da tela, só nos dados
+    const archived = { title: 'Arquivada Antiga', kind: 'individual', phone: '+55 48 90000-5555', messages: [
+      { id: 'ARQ0000000000000001', date: day(400, 10, 0), fromMe: false, text: 'Mensagem de uma conversa arquivada' },
+      { id: 'ARQ0000000000000002', date: day(400, 10, 1), fromMe: true, text: 'Resposta arquivada' },
+    ] };
+    storeChats.push({ c: archived, extra: [], archive: true });
+    // mensagem de visualização única (só nos dados): nunca pode ser baixada
+    storeChats[0].extra.push({ id: '3EB0VIEWONCE0000001', date: day(1, 18, 37), fromMe: false, kind: 'image', viewOnce: true });
+
+    for (const { c, extra, archive } of storeChats) {
+      let chatWid;
+      if (c.kind === 'group') chatWid = wid(`120363${String(++groupSeq).padStart(12, '0')}`, 'g.us');
+      else if (c.title === 'Carlos' && c.phone && c.phone.endsWith('2222')) {
+        chatWid = wid('123456789012345', 'lid');
+        LID_TO_PN.set(chatWid._serialized, wid(digitsOf(c.phone), 'c.us'));
+      } else chatWid = wid(digitsOf(c.phone || `+55 11 95555-${String(chatsModels.length).padStart(4, '0')}`), 'c.us');
+      if (c.kind !== 'group') {
+        const unsaved = /^\+/.test(c.title);
+        CONTACTS.push({ id: chatWid, name: unsaved ? undefined : c.title, phoneNumber: chatWid.server === 'lid' ? LID_TO_PN.get(chatWid._serialized) : undefined });
+      }
+      const all = [...c.messages, ...extra].sort((a, b) => a.date - b.date).map((m) => toStoreMsg(c, chatWid, m, blobs));
+      msgModels.push(...all);
+      // na memória, só as 10 mais recentes (o resto vem pelo carregador, como no WhatsApp)
+      const loaded = all.slice(Math.max(0, all.length - 10));
+      const msgs = { _models: loaded, getModelsArray: () => loaded.slice(), msgLoadState: { noEarlierMsgs: loaded.length >= all.length, isLoadingEarlierMsgs: false } };
+      const model = {
+        id: chatWid,
+        formattedTitle: c.title,
+        name: c.kind === 'group' || !/^\+/.test(c.title) ? c.title : undefined,
+        unreadCount: c.unread || 0,
+        archive: Boolean(archive),
+        pin: c.title === 'Família Silva' ? 1764000000 : 0,
+        t: all.length ? all[all.length - 1].t : 0,
+        isGroup: c.kind === 'group',
+        msgs,
+        __all: all,
+        // armadilhas: funções que marcariam ou mudariam a conversa
+        sendSeen: trap('chat.sendSeen'),
+        markUnread: trap('chat.markUnread'),
+        sendMessage: trap('chat.sendMessage'),
+      };
+      if (c.kind === 'group') {
+        const participants = (c.members || []).map((m, i) => {
+          let w;
+          if (m.self) w = ME;
+          else if (m.name && PEOPLE.has(m.name)) w = PEOPLE.get(m.name);
+          else if (m.name) w = person(m.name, `+55 11 8${String(i).padStart(4, '0')}-${String(i).padStart(4, '0')}`);
+          else if (m.push === '~Ana') w = PEOPLE.get('Ana Souza');
+          else if (i % 10 === 1) w = person(`lid-${i}`, m.phone, { saved: false, push: (m.push || '').replace(/^~/, ''), lid: `9${String(i).padStart(14, '0')}` });
+          else if (i === 7) w = person(`lid-sem-numero-${i}`, '', { saved: false, push: (m.push || '').replace(/^~/, ''), lid: `8${String(i).padStart(14, '0')}` });
+          else w = person(`p-${digitsOf(m.phone)}`, m.phone, { saved: false, push: (m.push || '').replace(/^~/, '') });
+          return { id: w, isAdmin: Boolean(m.admin), isSuperAdmin: false };
+        }).filter((p, i, arr) => arr.findIndex((q) => keyOf(q.id) === keyOf(p.id)) === i);
+        model.groupMetadata = { subject: c.title, participants: collection(participants) };
+      }
+      chatsModels.push(model);
+    }
+
+    const Chat = collection(chatsModels);
+    const Msg = collection(msgModels);
+    const Contact = collection(CONTACTS);
+    const GroupMetadata = { update: async () => { F.groupFetches++; await wait(50); } };
+    const modules = {
+      WAWebCollections: DATA === 'quebrados' ? null : { Chat, Msg, Contact, GroupMetadata },
+      WAWebChatLoadMessages: DATA === 'sem-carregador' ? null : {
+        loadEarlierMsgs: async (arg) => {
+          const chat = arg && arg.chat ? arg.chat : arg;
+          if (!chat || !chat.msgs) throw new Error('sem conversa');
+          const st = chat.msgs.msgLoadState;
+          if (st.noEarlierMsgs) return [];
+          st.isLoadingEarlierMsgs = true;
+          F.storeLoads++;
+          await wait(120);
+          const have = chat.msgs._models.length;
+          const all = chat.__all;
+          const take = Math.min(100, all.length - have);
+          const added = all.slice(all.length - have - take, all.length - have);
+          chat.msgs._models.unshift(...added);
+          if (chat.msgs._models.length >= all.length) st.noEarlierMsgs = true;
+          st.isLoadingEarlierMsgs = false;
+          return added;
+        },
+      },
+      WAWebLidMigrationUtils: { toPn: (w) => LID_TO_PN.get(keyOf(w)) || null },
+      WAWebUserPrefsMeUser: { getMaybeMePnUser: () => ME, getMaybeMeLidUser: () => null },
+      WAWebMediaInMemoryBlobCache: { InMemoryMediaBlobCache: { get: (h) => MEDIA_CACHE.get(h) || null, has: (h) => MEDIA_CACHE.has(h) } },
+      WAWebQuotedMsgModelUtils: { getQuotedMsgObj: (msg) => (msg.quotedMsg ? { ...msg.quotedMsg, id: { fromMe: false } } : null) },
+      // armadilhas: a extensão nunca pode chamar
+      WAWebUpdateUnreadChatAction: { sendSeen: trap('sendSeen'), markUnread: trap('markUnread') },
+      WAWebSendMsgChatAction: { addAndSendMsgToChat: trap('addAndSendMsgToChat') },
+      WAWebDeleteChatAction: { sendDelete: trap('sendDelete') },
+    };
+    window.require = (name) => {
+      if (modules[name]) return modules[name];
+      throw new Error(`Requiring unknown module "${name}"`);
+    };
+    window.Debug = { VERSION: '2.3000.1031980585' };
+    F.storeReady = true;
+  }
+
+  function toStoreMsg(c, chatWid, m, blobs) {
+    const fromMe = Boolean(m.fromMe);
+    const rawId = String(m.id).replace(/^(true|false)_[^_]+_/, '');
+    const key = { fromMe, remote: chatWid, id: rawId, $1: `${fromMe}_${chatWid._serialized}_${rawId}` };
+    const msg = { id: key, t: Math.floor(m.date.getTime() / 1000), type: 'chat', body: '', from: fromMe ? ME : chatWid, to: fromMe ? chatWid : ME, isForwarded: false };
+    if (c.kind === 'group' && !fromMe && m.author) msg.author = PEOPLE.get(m.author) || person(m.author, '+55 11 94444-0000');
+    if (m.system) {
+      if (c.kind === 'group' && /criou o grupo/.test(m.system)) Object.assign(msg, { type: 'gp2', subtype: 'create', author: PEOPLE.get('Ana Souza'), body: c.title, isNotification: true });
+      else if (c.kind === 'group' && /link de convite/.test(m.system)) Object.assign(msg, { type: 'gp2', subtype: 'invite', author: PEOPLE.get('Bruno Lima'), recipients: [PEOPLE.get('Bruno Lima')], isNotification: true });
+      else Object.assign(msg, { type: 'e2e_notification', subtype: 'encrypt', isNotification: true });
+      return msg;
+    }
+    if (m.deleted) return Object.assign(msg, { type: 'revoked' });
+    if (m.quoted) Object.assign(msg, { quotedMsg: { type: 'chat', body: m.quoted }, quotedStanzaID: 'QUOTED0001', quotedParticipant: chatWid });
+    const media = (type, blob, extra = {}) => {
+      const filehash = `hash-${rawId}`;
+      Object.assign(msg, { type, directPath: '/v/t62.7118-24/fake', filehash, mimetype: blob ? blob.type : extra.mimetype || 'application/octet-stream', size: extra.size || (blob ? blob.size : 0), mediaData: { mediaStage: 'INIT', filehash } }, extra);
+      if (extra.cached && blob) { MEDIA_CACHE.set(filehash, blob); msg.mediaData.mediaStage = 'RESOLVED'; }
+      msg.downloadMedia = async (opts) => {
+        F.downloads.push({ id: rawId, type, viewOnce: Boolean(msg.isViewOnce), opts });
+        if (msg.isViewOnce) F.forbidden.push('downloadMedia:view-once');
+        await wait(60);
+        if (!blob || extra.gone) { msg.mediaData.mediaStage = 'ERROR_MISSING'; return; }
+        MEDIA_CACHE.set(filehash, blob);
+        msg.mediaData.mediaStage = 'RESOLVED';
+      };
+      return msg;
+    };
+    if (m.viewOnce) return media('image', blobs.img2, { isViewOnce: true });
+    switch (m.kind) {
+      case 'image':
+        if (m.media === 'revoked') return media('image', null, { mimetype: 'image/jpeg', size: 4000, gone: true });
+        return media('image', blobs[m.media], { caption: m.caption || '', cached: m.media === 'img1' });
+      case 'sticker':
+        return media('sticker', blobs[m.media], { cached: true });
+      case 'voice':
+        return media('ptt', blobs.voice, { duration: 12 });
+      case 'video':
+        return media('video', null, { mimetype: 'video/mp4', size: 300 * 1024 * 1024, duration: 34 });
+      case 'document':
+        return media('document', blobs.pdf, { filename: m.name });
+      case 'expired':
+        return media('image', null, { mimetype: 'image/jpeg', size: 5000, gone: true });
+      default:
+        return Object.assign(msg, { type: 'chat', body: m.text });
+    }
+  }
+
   // prepara as mídias e só então mostra a lista (o WhatsApp também demora a carregar)
   (async () => {
     const img1 = await makeBlob('image/jpeg', '#3366cc', 320, 240);
@@ -540,6 +748,11 @@
     URL.revokeObjectURL(MEDIA.revoked); // mídia que "sumiu": a URL existe, o arquivo não
     MEDIA.thumb = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs=';
     F.mediaSizes = { img1: img1.size, img2: img2.size, img3: img3.size, sticker1: sticker.size };
+    const voice = new Blob([new Uint8Array(3210).fill(7)], { type: 'audio/ogg; codecs=opus' });
+    const pdf = new Blob(['%PDF-1.4\n% contrato de teste\n', new Uint8Array(2048).fill(32)], { type: 'application/pdf' });
+    F.mediaSizes.voice = voice.size;
+    F.mediaSizes.pdf = pdf.size;
+    if (!NO_STORE) buildStore({ img1, img2, img3, sticker1: sticker, voice, pdf });
     renderList();
     F.ready = true;
   })();

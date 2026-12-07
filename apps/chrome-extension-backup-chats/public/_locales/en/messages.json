@@ -59,7 +59,7 @@
     "message": "WhatsApp Web has changed"
   },
   "state_interface_changed_text": {
-    "message": "This version of the extension no longer recognizes part of the screen. To avoid an incomplete backup, exporting is off until the extension is updated."
+    "message": "This version of the extension no longer recognizes the WhatsApp Web screen or data. To avoid an incomplete backup, exporting is off until the extension is updated. Use \"Copy diagnostics\" to send what changed."
   },
   "state_busy_title": {
     "message": "Export in progress"
@@ -153,6 +153,29 @@
       }
     }
   },
+  "unreadStoreNoteOne": {
+    "message": "1 chat has unread messages. It is read without being opened and stays unread."
+  },
+  "unreadStoreNote": {
+    "message": "$COUNT$ chats have unread messages. They are read without being opened and stay unread.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "archivedBadge": {
+    "message": "archived"
+  },
+  "yesterday": {
+    "message": "Yesterday"
+  },
+  "sourceStore": {
+    "message": "Reading from WhatsApp Web data: chats are not opened and nothing is marked as read."
+  },
+  "sourceDom": {
+    "message": "Reading from the screen (fallback mode): each chat is opened during the export."
+  },
   "periodLabel": {
     "message": "Period"
   },
@@ -184,7 +207,7 @@
     "message": "Include media"
   },
   "includeMediaHint": {
-    "message": "Photos, stickers, videos and audio that WhatsApp Web has already loaded go in a folder next to the chat. Anything unavailable is listed in the report."
+    "message": "Photos, stickers, videos, audio and documents go in a folder next to the chat, one file at a time, through WhatsApp Web itself. Anything unavailable is listed in the report."
   },
   "contactsIntro": {
     "message": "Exports the number of the individual chats and the members of the groups checked in the list. Repeated numbers become a single contact."
@@ -205,7 +228,7 @@
     "message": "Fast"
   },
   "paceHint": {
-    "message": "Scrolls the chat with pauses, like a person: at most $COUNT$ loads of older messages per minute.",
+    "message": "Pauses between each load of older messages and each media file, like a person: at most $COUNT$ loads of older messages per minute.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -335,6 +358,17 @@
       }
     }
   },
+  "phaseMedia": {
+    "message": "$NAME$: downloading media ($COUNT$)",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
   "remainingOne": {
     "message": "1 chat left"
   },
@@ -347,7 +381,7 @@
     }
   },
   "jobPaused": {
-    "message": "Paused: the WhatsApp Web tab is hidden. Go back to it (Chrome slows down hidden tabs and WhatsApp stops drawing the chat)."
+    "message": "Paused: the WhatsApp Web tab is hidden. Go back to it (Chrome slows down hidden tabs)."
   },
   "keepTabOpen": {
     "message": "Keep the WhatsApp Web tab open and visible and don't use it until the end. This panel can be closed: the export keeps going."
@@ -463,6 +497,12 @@
   "reason_error": {
     "message": "unexpected error"
   },
+  "reason_became_unread": {
+    "message": "skipped: got a new message during the export"
+  },
+  "reason_store_failed": {
+    "message": "not read: WhatsApp Web data failed and another chat has the same name"
+  },
   "jobEnd_done_overline": {
     "message": "Done"
   },
@@ -493,6 +533,18 @@
   "jobEnd_error_title": {
     "message": "The export stopped on an error: what was read is saved"
   },
+  "jobEnd_empty_overline": {
+    "message": "Nothing exported"
+  },
+  "jobEnd_empty_title": {
+    "message": "No chat was exported"
+  },
+  "jobEnd_empty_contacts_title": {
+    "message": "No contact was exported"
+  },
+  "jobEmptyText": {
+    "message": "No file was downloaded. See the reason for each chat below. If it looks like a bug, use \"Copy diagnostics\"."
+  },
   "jobEnd_failed_overline": {
     "message": "Failed"
   },
@@ -501,6 +553,14 @@
   },
   "interfaceChangedText": {
     "message": "Part of the screen was not recognized ($DETAIL$). Chats completed before that are in the .zip; no half-read chat was exported as complete. Update the extension and try again.",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "interfaceChangedEmptyText": {
+    "message": "Part of the screen was not recognized ($DETAIL$). No half-read chat was exported as complete, and no file was downloaded. Update the extension and try again; \"Copy diagnostics\" helps fix it.",
     "placeholders": {
       "detail": {
         "content": "$1"
@@ -545,6 +605,30 @@
   },
   "newExport": {
     "message": "New export"
+  },
+  "diagButton": {
+    "message": "Copy diagnostics"
+  },
+  "diagTitle": {
+    "message": "Diagnostics"
+  },
+  "diagText": {
+    "message": "Only page structure, versions and counts: no names, numbers or messages. Send this text to whoever maintains the extension."
+  },
+  "diagCopy": {
+    "message": "Copy"
+  },
+  "diagCopied": {
+    "message": "Diagnostics copied."
+  },
+  "diagCopyFailed": {
+    "message": "Couldn't copy automatically: select the text and copy it."
+  },
+  "diagLoading": {
+    "message": "Reading…"
+  },
+  "close": {
+    "message": "Close"
   },
   "noticeTitle": {
     "message": "Use contacts responsibly"
