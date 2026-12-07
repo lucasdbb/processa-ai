@@ -1,0 +1,12 @@
+{
+  "name": "modo-foco",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Extensão do Chrome que bloqueia sites escolhidos por um tempo definido. Este arquivo só serve para rodar os testes; não vai no pacote da Web Store.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "test:e2e": "node tests/e2e/run-e2e.cjs",
+    "build": "sh scripts/build-zip.sh"
+  }
+}

@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title data-i18n="extShortName">Modo Foco</title>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <img src="../icons/icon-32.png" alt="" width="24" height="24">
+    <h1 data-i18n="extShortName">Modo Foco</h1>
+  </header>
+
+  <main>
+    <!-- Durante o foco: só a contagem, a lista travada, adicionar e prolongar -->
+    <section id="focus-view" class="card focus-card" aria-labelledby="focus-heading" hidden>
+      <h2 id="focus-heading" data-i18n="focusHeading"></h2>
+      <p id="timer" class="timer big" role="timer" data-i18n-attr="aria-label:timerLabel">00:00</p>
+      <p id="until" class="until"></p>
+      <p class="hint" data-i18n="focusLockedNote"></p>
+      <p id="revoked" class="warning" role="alert" hidden></p>
+    </section>
+
+    <section class="card" aria-labelledby="sites-heading">
+      <h2 id="sites-heading" data-i18n="sitesHeading"></h2>
+      <form id="add-form" novalidate>
+        <label for="site-input" data-i18n="siteInputLabel"></label>
+        <div class="row">
+          <input id="site-input" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+                 autocapitalize="off" aria-describedby="site-error site-hint"
+                 data-i18n-attr="placeholder:siteInputPlaceholder">
+          <button type="submit" data-i18n="addButton"></button>
+        </div>
+        <p id="site-error" class="error" role="alert" hidden></p>
+        <p id="site-hint" class="hint" data-i18n="subdomainNote"></p>
+      </form>
+      <ul id="site-list" class="site-list" aria-labelledby="sites-heading"></ul>
+      <p id="empty" class="empty hint" data-i18n="emptyList"></p>
+    </section>
+
+    <!-- Fora do foco: duração e início -->
+    <section id="start-view" class="card" aria-labelledby="duration-heading">
+      <h2 id="duration-heading" data-i18n="durationHeading"></h2>
+      <div class="chips" role="group" aria-labelledby="duration-heading">
+        <button type="button" class="chip" data-minutes="25" aria-pressed="false"></button>
+        <button type="button" class="chip" data-minutes="50" aria-pressed="false"></button>
+        <button type="button" class="chip" data-minutes="90" aria-pressed="false"></button>
+      </div>
+      <label for="minutes" data-i18n="customLabel"></label>
+      <input id="minutes" type="number" min="1" max="720" step="1" inputmode="numeric"
+             aria-describedby="minutes-error minutes-hint">
+      <p id="minutes-error" class="error" role="alert" hidden></p>
+      <p id="minutes-hint" class="hint" data-i18n="customHint"></p>
+      <button id="btn-start" class="primary wide" type="button" data-i18n="startButton" aria-describedby="start-hint"></button>
+      <p id="start-hint" class="hint" data-i18n="startNeedsSites" hidden></p>
+    </section>
+
+    <!-- Durante o foco: prolongar (só deixa mais restritivo) -->
+    <section id="extend-view" class="card" aria-labelledby="extend-heading" hidden>
+      <h2 id="extend-heading" data-i18n="extendHeading"></h2>
+      <div class="chips">
+        <button type="button" class="chip" data-extend="15"></button>
+        <button type="button" class="chip" data-extend="30"></button>
+        <button type="button" class="chip" data-extend="60"></button>
+      </div>
+      <p id="extend-error" class="error" role="alert" hidden></p>
+    </section>
+  </main>
+
+  <footer>
+    <p class="hint" data-i18n="footerLimits"></p>
+  </footer>
+
+  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <div class="actions">
+      <button id="confirm-back" type="button" data-i18n="confirmBack"></button>
+      <button id="confirm-ok" type="button" class="primary"></button>
+    </div>
+  </dialog>
+
+  <p id="status" class="visually-hidden" role="status" aria-live="polite"></p>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

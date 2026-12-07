@@ -1,0 +1,72 @@
+$ node tests/e2e/run-e2e.cjs   (Google Chrome for Testing 153.0.8010.12, sem interface, pt-BR)
+PASS  idioma da interface em pt-BR  — Sites bloqueados
+PASS  lista vazia: botão Iniciar desativado
+PASS  lista vazia: explica que precisa de um site
+PASS  lista vazia: o service worker também recusa  — {"ok":false,"error":"emptyList"}
+PASS  domínio inválido "instagram": mensagem clara  — “instagram” não é um endereço de site válido. Exemplo: instagram.com
+PASS  domínio inválido "chrome://extensions": mensagem clara  — Use o endereço de um site (http ou https).
+PASS  domínio inválido "192.168.0.1": mensagem clara  — Use o nome do site, não um endereço IP.
+PASS  domínio inválido "": mensagem clara  — Digite o endereço de um site.
+PASS  domínio inválido: campo marcado como inválido
+PASS  domínio inválido: nada entrou na lista
+PASS  teclado: Enter no campo adiciona o site
+PASS  URL completa vira domínio (instagram.com)  — ["web.whatsapp.com","instagram.com"]
+PASS  duplicado: avisa que já está na lista
+PASS  subdomínio de item da lista: avisa que já está coberto  — Já bloqueado por instagram.com, que inclui os subdomínios.
+PASS  botão Iniciar liberado com a lista preenchida
+PASS  antes do foco o WhatsApp Web abre normalmente
+PASS  atalho de 25 min marcado
+PASS  duração 0 recusada
+PASS  campo livre desmarca os atalhos
+PASS  confirmação lista os sites e o horário de término  — Os sites web.whatsapp.com e instagram.com ficarão bloqueados até 01:45. Não dá para cancelar. Iniciar?
+PASS  confirmação abre com o foco em "Agora não"
+PASS  "Agora não" não inicia nada
+PASS  teclado: Esc fecha a confirmação sem iniciar
+PASS  foco iniciado com término absoluto gravado  — {"endAt":1796607932205,"minutes":1,"sites":["web.whatsapp.com","instagram.com"],"startedAt":1796607872205}
+PASS  aba do WhatsApp Web que já estava aberta foi redirecionada  — chrome-extension://fabnjfjfkgohifndmjccbinlhpbggbec/src/blocked.html?site=web.whatsapp.com
+PASS  WhatsApp Web em aba nova cai na página de bloqueio  — chrome-extension://fabnjfjfkgohifndmjccbinlhpbggbec/src/blocked.html?site=web.whatsapp.com
+PASS  o bloqueio acontece antes de a requisição sair (regra do Chrome)
+PASS  subdomínio bloqueado (m.instagram.com)  — chrome-extension://fabnjfjfkgohifndmjccbinlhpbggbec/src/blocked.html?site=instagram.com
+PASS  site fora da lista abre normalmente
+PASS  página de bloqueio: título com o site
+PASS  página de bloqueio: contagem regressiva descendo  — 01:00 → 00:59
+PASS  página de bloqueio: horário de término  — Liberado às 01:45
+PASS  página de bloqueio: linha com os limites
+PASS  ícone mostra o tempo restante
+PASS  popup: contagem e lista travada
+PASS  popup: sem botão de remover
+PASS  popup: sem cancelar, pausar ou encurtar  — Adicionar | +15 min | +30 min | +60 min
+PASS  popup: sem a área de iniciar
+PASS  remover site durante o foco é recusado  — {"ok":false,"error":"locked"}
+PASS  encurtar (novo início mais curto) é recusado
+PASS  encurtar (prolongar negativo ou zero) é recusado
+PASS  não existe pedido de cancelar
+PASS  depois das tentativas, lista e término intactos
+PASS  adicionar site durante o foco funciona
+PASS  site adicionado durante o foco já fica bloqueado  — chrome-extension://fabnjfjfkgohifndmjccbinlhpbggbec/src/blocked.html?site=facebook.com
+PASS  segunda barreira: aba que chega ao site sem a regra é redirecionada  — chrome-extension://fabnjfjfkgohifndmjccbinlhpbggbec/src/blocked.html?site=instagram.com
+PASS  as regras são recriadas na reconciliação
+PASS  depois de reabrir, ainda faltam segundos de foco  — 55 s
+PASS  depois de reabrir o Chrome, o WhatsApp Web continua bloqueado  — chrome-extension://fabnjfjfkgohifndmjccbinlhpbggbec/src/blocked.html?site=web.whatsapp.com
+PASS  depois de reabrir, o popup mostra a contagem
+PASS  foco terminou sozinho no horário  — 0 s depois do término
+PASS  regras de bloqueio removidas
+PASS  notificação "Foco concluído" criada  — {"focus-done":true}
+PASS  ícone sem contador
+PASS  página de bloqueio aberta mostra "Foco concluído"
+PASS  página de bloqueio oferece voltar ao site
+PASS  depois do fim, o WhatsApp Web abre normalmente  — https://web.whatsapp.com/
+PASS  depois do fim, remover site volta a funcionar
+      (Chrome fechado; esperando o término 60 s)
+PASS  Chrome reaberto depois do término: foco e regras limpos
+PASS  Chrome reaberto depois do término: site abre  — https://instagram.com/
+PASS  Chrome reaberto depois do término: notificação "Foco concluído"
+PASS  confirmação com 3 sites  — Os sites web.whatsapp.com, instagram.com e facebook.com ficarão bloqueados até 01:51. Não dá para cancelar. Iniciar?
+PASS  prolongar pede confirmação com o novo horário  — O bloqueio passa a ir até 02:06. Não dá para desfazer.
+PASS  prolongar 15 min funciona  — 15 min
+PASS  "Bloqueado até" acompanha o novo término
+PASS  prolongar além de 12 h a partir de agora é recusado
+PASS  sem erros de console nas páginas da extensão
+
+67/67 verificações passaram · capturas em <pasta temporária>
+código de saída: 0

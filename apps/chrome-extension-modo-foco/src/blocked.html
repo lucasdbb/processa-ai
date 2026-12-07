@@ -1,0 +1,37 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modo Foco</title>
+  <link rel="icon" href="../icons/icon-32.png">
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="blocked.css">
+</head>
+<body>
+  <main class="page">
+    <div class="panel">
+      <img class="logo" src="../icons/icon-128.png" alt="" width="72" height="72">
+
+      <section id="active-view" aria-labelledby="blocked-heading" hidden>
+        <h1 id="blocked-heading"></h1>
+        <p id="timer" class="timer huge" role="timer" data-i18n-attr="aria-label:timerLabel">00:00</p>
+        <p id="until" class="until"></p>
+        <p class="encourage" data-i18n="blockedEncourage"></p>
+      </section>
+
+      <section id="ending-view" hidden>
+        <h1 data-i18n="endingText"></h1>
+      </section>
+
+      <section id="done-view" aria-labelledby="done-heading" hidden>
+        <h1 id="done-heading" data-i18n="doneHeading"></h1>
+        <p data-i18n="doneText"></p>
+        <a id="open-site" class="button primary" hidden></a>
+      </section>
+    </div>
+    <p class="limits hint" data-i18n="blockedLimits"></p>
+  </main>
+  <script type="module" src="blocked.js"></script>
+</body>
+</html>

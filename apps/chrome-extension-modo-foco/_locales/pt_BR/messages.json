@@ -1,0 +1,327 @@
+{
+  "extName": {
+    "message": "Modo Foco: bloqueie sites por um tempo"
+  },
+  "extShortName": {
+    "message": "Modo Foco"
+  },
+  "extDescription": {
+    "message": "Bloqueie os sites que tiram sua atenção por um tempo definido. Depois de iniciado, o foco não pode ser cancelado."
+  },
+  "actionTitle": {
+    "message": "Modo Foco"
+  },
+  "sitesHeading": {
+    "message": "Sites bloqueados"
+  },
+  "siteInputLabel": {
+    "message": "Site para bloquear"
+  },
+  "siteInputPlaceholder": {
+    "message": "ex.: instagram.com"
+  },
+  "addButton": {
+    "message": "Adicionar"
+  },
+  "removeSiteLabel": {
+    "message": "Remover $SITE$",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "lockedSiteLabel": {
+    "message": "travado até o fim do foco"
+  },
+  "emptyList": {
+    "message": "Nenhum site na lista ainda."
+  },
+  "subdomainNote": {
+    "message": "Pode colar o endereço completo. Bloquear um domínio bloqueia também os subdomínios dele."
+  },
+  "durationHeading": {
+    "message": "Duração"
+  },
+  "presetMinutes": {
+    "message": "$MIN$ min",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
+  },
+  "customLabel": {
+    "message": "Minutos"
+  },
+  "customHint": {
+    "message": "De 1 minuto a 12 horas (720 minutos)."
+  },
+  "startButton": {
+    "message": "Iniciar foco"
+  },
+  "startNeedsSites": {
+    "message": "Adicione pelo menos um site para iniciar."
+  },
+  "confirmStartTitle": {
+    "message": "Iniciar foco?"
+  },
+  "confirmStartOne": {
+    "message": "O site $SITES$ ficará bloqueado até $TIME$. Não dá para cancelar. Iniciar?",
+    "placeholders": {
+      "sites": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "confirmStartMany": {
+    "message": "Os sites $SITES$ ficarão bloqueados até $TIME$. Não dá para cancelar. Iniciar?",
+    "placeholders": {
+      "sites": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "confirmBack": {
+    "message": "Agora não"
+  },
+  "confirmStart": {
+    "message": "Iniciar"
+  },
+  "timeTomorrow": {
+    "message": "amanhã às $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "focusHeading": {
+    "message": "Foco em andamento"
+  },
+  "timerLabel": {
+    "message": "Tempo restante"
+  },
+  "focusUntil": {
+    "message": "Bloqueado até $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "focusLockedNote": {
+    "message": "Não dá para cancelar, pausar nem encurtar. Você pode adicionar sites e prolongar o tempo."
+  },
+  "extendHeading": {
+    "message": "Prolongar"
+  },
+  "extendButton": {
+    "message": "+$MIN$ min",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
+  },
+  "extendButtonLabel": {
+    "message": "Prolongar $MIN$ minutos",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirmExtendTitle": {
+    "message": "Prolongar o foco?"
+  },
+  "confirmExtendText": {
+    "message": "O bloqueio passa a ir até $TIME$. Não dá para desfazer.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirmExtend": {
+    "message": "Prolongar"
+  },
+  "revokedWarning": {
+    "message": "Você retirou o acesso a $SITES$ em chrome://extensions, e o Chrome deixou de bloquear esse endereço. Remova e adicione o site de novo quando o foco acabar.",
+    "placeholders": {
+      "sites": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusAdded": {
+    "message": "$SITE$ adicionado à lista.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusRemoved": {
+    "message": "$SITE$ removido da lista.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusStarted": {
+    "message": "Foco iniciado até $TIME$.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusExtended": {
+    "message": "Foco prolongado até $TIME$.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "errEmpty": {
+    "message": "Digite o endereço de um site."
+  },
+  "errInvalid": {
+    "message": "“$INPUT$” não é um endereço de site válido. Exemplo: instagram.com",
+    "placeholders": {
+      "input": {
+        "content": "$1"
+      }
+    }
+  },
+  "errScheme": {
+    "message": "Use o endereço de um site (http ou https)."
+  },
+  "errIp": {
+    "message": "Use o nome do site, não um endereço IP."
+  },
+  "errDuplicate": {
+    "message": "$SITE$ já está na lista.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "errCovered": {
+    "message": "Já bloqueado por $SITE$, que inclui os subdomínios.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "errTooMany": {
+    "message": "A lista aceita até $MAX$ sites.",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      }
+    }
+  },
+  "errPermission": {
+    "message": "Sem a permissão de acesso a $SITE$, a extensão não consegue bloqueá-lo.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "errMinutesInvalid": {
+    "message": "Digite um número inteiro de minutos."
+  },
+  "errMinutesRange": {
+    "message": "Escolha de 1 a 720 minutos (12 horas)."
+  },
+  "errLocked": {
+    "message": "Durante o foco não dá para remover sites."
+  },
+  "errActive": {
+    "message": "Já há um foco em andamento."
+  },
+  "errTooLong": {
+    "message": "O foco pode ir no máximo até 12 horas a partir de agora."
+  },
+  "errInactive": {
+    "message": "O foco já terminou."
+  },
+  "errGeneric": {
+    "message": "Algo deu errado. Tente de novo."
+  },
+  "footerLimits": {
+    "message": "Vale só neste navegador e fora da aba anônima. Desativar a extensão desfaz o bloqueio."
+  },
+  "blockedPageTitle": {
+    "message": "Site bloqueado · Modo Foco"
+  },
+  "blockedHeading": {
+    "message": "$SITE$ está bloqueado",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "blockedHeadingGeneric": {
+    "message": "Este site está bloqueado"
+  },
+  "blockedUntil": {
+    "message": "Liberado às $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "blockedUntilTomorrow": {
+    "message": "Liberado amanhã às $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "blockedEncourage": {
+    "message": "Você escolheu este tempo de foco. Volte ao que importa."
+  },
+  "blockedLimits": {
+    "message": "Limites: o bloqueio não vale em aba anônima, em outro navegador ou se a extensão for desativada em chrome://extensions. Adiantar o relógio do computador encerra o foco antes."
+  },
+  "endingText": {
+    "message": "Encerrando o foco…"
+  },
+  "doneHeading": {
+    "message": "Foco concluído"
+  },
+  "doneText": {
+    "message": "O bloqueio acabou. Bom trabalho!"
+  },
+  "doneOpenSite": {
+    "message": "Abrir $SITE$",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "notifyDoneTitle": {
+    "message": "Foco concluído"
+  },
+  "notifyDoneMessage": {
+    "message": "Os sites bloqueados voltaram a abrir. Bom trabalho!"
+  }
+}
