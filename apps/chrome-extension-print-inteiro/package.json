@@ -1,0 +1,26 @@
+{
+  "name": "print-inteiro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Extens\u00e3o do Chrome que tira o print da p\u00e1gina inteira e das subp\u00e1ginas do mesmo site, com editor, ZIP e PDF. Este arquivo serve para o build e os testes; n\u00e3o vai no pacote da Web Store.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.src.json && tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "node tests/e2e/run-e2e.cjs",
+    "test:pacote": "node tests/e2e/run-pacote.cjs",
+    "package": "sh scripts/build-zip.sh"
+  },
+  "dependencies": {
+    "fflate": "0.8.3"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "@types/node": "22.20.7",
+    "pdfjs-dist": "6.5.438",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}
