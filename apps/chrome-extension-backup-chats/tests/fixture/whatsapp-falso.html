@@ -37,6 +37,17 @@
     ?carregador=lento: a 2.ª carga da página demora 25 s (passa do prazo da ponte) e termina depois;
     ?carregador=falha: depois da 1.ª carga de cada conversa, as cargas dão erro (como sem internet);
     ?carregador=sem-fim: depois da 1.ª carga, devolve lista vazia sem dizer que a conversa acabou.
+  Banco local de mensagens (desde a 1.2.0), como no wa-js (msgFindByDirection.ts, MsgKey.ts):
+    WAWebDBMessageFindLocal.msgFindBefore({ anchor, count }) → { messages, status } com as
+    mensagens antes da referência (sem funções nem mediaData, como dados crus do banco);
+    WAWebMsgKey.fromString(id); Msg.get só acha o que está na memória e
+    Msg.getMessagesById([id]) traz o resto.
+    ?banco=sem: sem o banco (a extensão usa o carregador); ?banco=antigo: só msgFindQuery
+    ('before', chave), a forma anterior; ?banco=desc: páginas da mais nova para a mais
+    antiga; ?banco=quebra: a 2.ª consulta da página dá erro.
+  Mídias como no WhatsApp real: a 2.ª imagem da Ana fica guardada sob o filehash do
+  mediaObject (o do mediaData é outro); o áudio fica em "FETCHING" por 1,5 s depois do
+  download antes de aparecer.
   window.__fixture.maxLoadsRunning: quantas cargas rodaram ao mesmo tempo (tem que ser 1);
   window.__fixture.addIncoming(título, texto): chega uma mensagem nova na conversa.
   Funções que escrevem ou marcam (sendSeen, markUnread...) existem como armadilhas: se
@@ -556,10 +567,15 @@
   const NO_STORE = params.get('sem-dados-internos') === '1';
   const DATA = params.get('dados') || '';
   const LOADER = params.get('carregador') || '';
+  const DB = params.get('banco') || '';
   const LOAD_SIZE = Math.max(1, Number(params.get('carga')) || 100);
   F.storeLoads = 0;
   F.loadsRunning = 0;
   F.maxLoadsRunning = 0;
+  F.dbPages = 0;
+  F.dbRunning = 0;
+  F.maxDbRunning = 0;
+  F.byId = 0;
   F.downloads = [];
   F.forbidden = [];
   F.groupFetches = 0;
@@ -666,7 +682,60 @@
     }
 
     const Chat = collection(chatsModels);
-    const Msg = collection(msgModels);
+    // como no WhatsApp: Msg.get só acha mensagens carregadas na memória; o resto vem do
+    // banco pelo identificador
+    const inMemory = (k) => {
+      for (const c of chatsModels) {
+        const m = c.msgs._models.find((x) => keyOf(x.id) === keyOf(k));
+        if (m) return m;
+      }
+      return null;
+    };
+    const Msg = {
+      get: (k) => inMemory(k),
+      getModelsArray: () => chatsModels.flatMap((c) => c.msgs._models),
+      getMessagesById: async (ids) => {
+        F.byId++;
+        await wait(30);
+        return { messages: ids.map((k) => msgModels.find((m) => keyOf(m.id) === keyOf(k))).filter(Boolean) };
+      },
+    };
+    // dados crus do banco: sem funções e sem mediaData (o modelo é que cria)
+    const rawOf = (m) => {
+      const raw = {};
+      for (const [k, v] of Object.entries(m)) if (typeof v !== 'function' && k !== 'mediaData' && k !== 'mediaObject') raw[k] = v;
+      return raw;
+    };
+    const dbBefore = async (anchor, count) => {
+      F.dbPages++;
+      F.dbRunning++;
+      F.maxDbRunning = Math.max(F.maxDbRunning, F.dbRunning);
+      try {
+        await wait(40);
+        if (DB === 'quebra' && F.dbPages > 1) throw new Error('banco indisponível');
+        const k = keyOf(anchor);
+        const chat = chatsModels.find((c) => c.__all.some((m) => keyOf(m.id) === k));
+        if (!chat) return { messages: [], status: 404 };
+        const i = chat.__all.findIndex((m) => keyOf(m.id) === k);
+        const page = chat.__all.slice(Math.max(0, i - count), i).map(rawOf);
+        return { messages: DB === 'desc' ? page.reverse() : page, status: 200 };
+      } finally {
+        F.dbRunning--;
+      }
+    };
+    class MsgKey {
+      constructor(o) {
+        Object.assign(this, o);
+      }
+      toString() {
+        return this._serialized;
+      }
+      static fromString(str) {
+        const m = /^(true|false)_(.+?@[a-z.]+)_(.+)$/.exec(String(str));
+        if (!m) throw new Error('MsgKey error: formato');
+        return new MsgKey({ fromMe: m[1] === 'true', remote: m[2], id: m[3], _serialized: String(str) });
+      }
+    }
     const Contact = collection(CONTACTS);
     const GroupMetadata = { update: async () => { F.groupFetches++; await wait(50); } };
     const modules = {
@@ -700,6 +769,10 @@
           }
         },
       },
+      WAWebDBMessageFindLocal: DB === 'sem' ? null : DB === 'antigo'
+        ? { msgFindQuery: async (dir, key) => (dir === 'before' ? (await dbBefore(key, key.count)).messages : []) }
+        : { msgFindBefore: ({ anchor, count }) => dbBefore(anchor, count), msgFindAfter: async () => ({ messages: [], status: 200 }), msgFindByDirection: ({ anchor, count }) => dbBefore(anchor, count) },
+      WAWebMsgKey: MsgKey,
       WAWebLidMigrationUtils: { toPn: (w) => LID_TO_PN.get(keyOf(w)) || null },
       WAWebUserPrefsMeUser: { getMaybeMePnUser: () => ME, getMaybeMeLidUser: () => null },
       WAWebMediaInMemoryBlobCache: { InMemoryMediaBlobCache: { get: (h) => MEDIA_CACHE.get(h) || null, has: (h) => MEDIA_CACHE.has(h) } },
@@ -748,13 +821,23 @@
     if (m.quoted) Object.assign(msg, { quotedMsg: { type: 'chat', body: m.quoted }, quotedStanzaID: 'QUOTED0001', quotedParticipant: chatWid });
     const media = (type, blob, extra = {}) => {
       const filehash = `hash-${rawId}`;
-      Object.assign(msg, { type, directPath: '/v/t62.7118-24/fake', filehash, mimetype: blob ? blob.type : extra.mimetype || 'application/octet-stream', size: extra.size || (blob ? blob.size : 0), mediaData: { mediaStage: 'INIT', filehash } }, extra);
+      // objectHash: o arquivo fica guardado sob o filehash do mediaObject (o do mediaData é outro)
+      const dataHash = extra.objectHash ? `antigo-${filehash}` : filehash;
+      Object.assign(msg, { type, directPath: '/v/t62.7118-24/fake', filehash: dataHash, mimetype: blob ? blob.type : extra.mimetype || 'application/octet-stream', size: extra.size || (blob ? blob.size : 0), mediaData: { mediaStage: 'INIT', filehash: dataHash }, mediaObject: { filehash } }, extra);
+      delete msg.objectHash;
+      delete msg.slow;
       if (extra.cached && blob) { MEDIA_CACHE.set(filehash, blob); msg.mediaData.mediaStage = 'RESOLVED'; }
       msg.downloadMedia = async (opts) => {
         F.downloads.push({ id: rawId, type, viewOnce: Boolean(msg.isViewOnce), opts });
         if (msg.isViewOnce) F.forbidden.push('downloadMedia:view-once');
         await wait(60);
         if (!blob || extra.gone) { msg.mediaData.mediaStage = 'ERROR_MISSING'; return; }
+        if (extra.slow) {
+          // termina o pedido, mas o arquivo só aparece depois (mediaStage FETCHING)
+          msg.mediaData.mediaStage = 'FETCHING';
+          setTimeout(() => { MEDIA_CACHE.set(filehash, blob); msg.mediaData.mediaStage = 'RESOLVED'; }, 1500);
+          return;
+        }
         MEDIA_CACHE.set(filehash, blob);
         msg.mediaData.mediaStage = 'RESOLVED';
       };
@@ -764,11 +847,11 @@
     switch (m.kind) {
       case 'image':
         if (m.media === 'revoked') return media('image', null, { mimetype: 'image/jpeg', size: 4000, gone: true });
-        return media('image', blobs[m.media], { caption: m.caption || '', cached: m.media === 'img1' });
+        return media('image', blobs[m.media], { caption: m.caption || '', cached: m.media === 'img1', objectHash: m.media === 'img2' });
       case 'sticker':
         return media('sticker', blobs[m.media], { cached: true });
       case 'voice':
-        return media('ptt', blobs.voice, { duration: 12 });
+        return media('ptt', blobs.voice, { duration: 12, slow: true });
       case 'video':
         return media('video', null, { mimetype: 'video/mp4', size: 300 * 1024 * 1024, duration: 34 });
       case 'document':

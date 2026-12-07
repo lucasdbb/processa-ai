@@ -71,11 +71,11 @@ footer{max-width:860px;margin:0 auto;padding:0 14px 30px;color:var(--muted);font
 @media print{header.top{position:static}body{background:#fff;color:#000}.b{border-color:#ccc}}
 `;
 
-function kindLabel(kind: ChatKind, L: Labels): string {
+export function kindLabel(kind: ChatKind, L: Labels): string {
   return kind === 'group' ? L.group : kind === 'individual' ? L.individual : L.unknownKind;
 }
 
-function periodText(h: ChatHeader, L: Labels, locale: Locale): string {
+export function periodText(h: ChatHeader, L: Labels, locale: Locale): string {
   if (!h.from && !h.to) return L.periodAll;
   const f = (ymd: string) => {
     const [y, m, d] = ymd.split('-').map(Number);

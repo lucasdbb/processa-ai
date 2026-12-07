@@ -14,6 +14,7 @@ import type {
 import { mergeContacts } from './contacts';
 import { renderChatHtml, type ChatHeader } from './html';
 import { renderChatJson } from './json';
+import { renderChatMd } from './markdown';
 import { labelsFor, type Labels } from './labels';
 import { safeName, UniqueNames, zipName } from './names';
 import { renderReportJson, renderReportText, type ChatSummaryReport, type MissingMedia } from './report';
@@ -179,6 +180,8 @@ export class ExportJob {
         if (this.current && this.current.index === msg.index) {
           this.current.phase = msg.phase;
           if (msg.read) this.current.read = msg.read;
+          if (typeof msg.total === 'number') this.current.total = msg.total;
+          else delete this.current.total;
         }
         this.state = msg.paused ? 'paused' : 'running';
         break;
@@ -292,6 +295,7 @@ export class ExportJob {
       this.zip.addText(`${base}.json`, renderChatJson(header, tl.messages, { undated: tl.undated, out_of_range: tl.outOfRange }));
     }
     if (req.formats.includes('xlsx')) this.zip.addBytes(`${base}.xlsx`, chatXlsx(tl.messages, this.L, req.locale), true);
+    if (req.formats.includes('md')) this.zip.addText(`${base}.md`, renderChatMd(header, tl.messages, this.L, req.locale));
     const missing: MissingMedia[] = tl.messages
       .filter((m) => m.media && m.media.status !== 'saved')
       .map((m) => ({ when: m.date, timeText: m.timeText, type: m.type, status: m.media!.status, name: m.media!.name || '', reason: m.media!.reason }));

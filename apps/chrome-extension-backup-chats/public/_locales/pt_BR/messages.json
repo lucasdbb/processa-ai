@@ -201,13 +201,22 @@
     "message": "Formatos"
   },
   "formatsHint": {
-    "message": "HTML abre no navegador com visual de chat; XLSX, no Excel; JSON, em outros programas. Dá para marcar mais de um."
+    "message": "HTML abre no navegador com visual de chat; XLSX, no Excel; JSON, em outros programas; MD (Markdown), em editores de texto e de notas ou numa IA. Dá para marcar mais de um."
   },
-  "includeMedia": {
-    "message": "Incluir mídias"
+  "mediaLabel": {
+    "message": "Mídias"
   },
-  "includeMediaHint": {
-    "message": "Fotos, figurinhas, vídeos, áudios e documentos vão numa pasta junto da conversa, um arquivo por vez, pelo próprio WhatsApp Web. O que não estiver disponível fica listado no relatório."
+  "mediaWith": {
+    "message": "Com mídias"
+  },
+  "mediaWithout": {
+    "message": "Só o texto (rápido)"
+  },
+  "mediaWithHint": {
+    "message": "Primeiro sai o texto inteiro; depois as fotos, figurinhas, vídeos, áudios e documentos, um arquivo por vez, pelo próprio WhatsApp Web. Demora mais. O que não estiver disponível fica listado no relatório."
+  },
+  "mediaWithoutHint": {
+    "message": "Só as mensagens, bem mais rápido. Cada mídia aparece no lugar dela na conversa como \"não incluída\"."
   },
   "contactsIntro": {
     "message": "Exporta o número das conversas individuais e os membros dos grupos marcados na lista. Números repetidos viram um contato só."
@@ -360,6 +369,31 @@
   },
   "phaseMedia": {
     "message": "$NAME$: baixando mídias ($COUNT$)",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "phaseMediaOf": {
+    "message": "$NAME$: baixando mídias ($COUNT$ de $TOTAL$)",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      },
+      "total": {
+        "content": "$3"
+      }
+    }
+  },
+  "phaseHistory": {
+    "message": "$NAME$: lendo o histórico ($COUNT$ lidas)",
     "placeholders": {
       "name": {
         "content": "$1"

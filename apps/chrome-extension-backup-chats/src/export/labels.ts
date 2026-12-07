@@ -33,6 +33,9 @@ export interface Labels {
   mediaReasons: Record<string, string>;
   openFile: string;
   deleted: string;
+  /** Marcas de mensagem encaminhada e editada (Markdown). */
+  forwarded: string;
+  edited: string;
   quoted: string;
   sheetMessages: string;
   sheetContacts: string;
@@ -101,9 +104,14 @@ const ptBR: Labels = {
     'download-slow': 'o download pelo WhatsApp Web demorou demais',
     'download-failed': 'o WhatsApp Web não conseguiu baixar o arquivo',
     'message-gone': 'a mensagem não estava mais no WhatsApp Web',
+    pending: 'não baixada: a exportação parou antes',
+    cancelled: 'não baixada: a exportação foi cancelada antes',
+    'not-in-zip': 'não entrou no .zip',
   },
   openFile: 'Abrir arquivo',
   deleted: 'Mensagem apagada',
+  forwarded: 'encaminhada',
+  edited: 'editada',
   quoted: 'Resposta a',
   sheetMessages: 'Mensagens',
   sheetContacts: 'Contatos',
@@ -139,6 +147,7 @@ const ptBR: Labels = {
     '- conversa.html: abre no navegador, com o visual de chat e as mídias.',
     '- conversa.xlsx: abre no Excel, Google Planilhas ou LibreOffice.',
     '- conversa.json: dados estruturados para outros programas.',
+    '- conversa.md: texto em Markdown, para editores de notas, documentos ou uma IA.',
     '- relatorio.txt: o que foi exportado, o que ficou de fora e por quê.',
     '',
     'Extensão independente, sem vínculo com o WhatsApp ou com a Meta.',
@@ -188,9 +197,14 @@ const en: Labels = {
     'download-slow': 'the download through WhatsApp Web took too long',
     'download-failed': 'WhatsApp Web could not download the file',
     'message-gone': 'the message was no longer in WhatsApp Web',
+    pending: 'not downloaded: the export stopped before',
+    cancelled: 'not downloaded: the export was cancelled before',
+    'not-in-zip': 'did not make it into the .zip',
   },
   openFile: 'Open file',
   deleted: 'Deleted message',
+  forwarded: 'forwarded',
+  edited: 'edited',
   quoted: 'Reply to',
   sheetMessages: 'Messages',
   sheetContacts: 'Contacts',
@@ -226,6 +240,7 @@ const en: Labels = {
     '- chat.html: opens in the browser, with a chat look and the media.',
     '- chat.xlsx: opens in Excel, Google Sheets or LibreOffice.',
     '- chat.json: structured data for other programs.',
+    '- chat.md: Markdown text, for note editors, documents or an AI.',
     '- report.txt: what was exported, what was left out and why.',
     '',
     'Independent extension, not affiliated with WhatsApp or Meta.',

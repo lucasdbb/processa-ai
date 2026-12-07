@@ -201,13 +201,22 @@
     "message": "Formats"
   },
   "formatsHint": {
-    "message": "HTML opens in the browser with a chat look; XLSX in Excel; JSON in other programs. You can pick more than one."
+    "message": "HTML opens in the browser with a chat look; XLSX in Excel; JSON in other programs; MD (Markdown) in text and note editors or an AI. You can pick more than one."
   },
-  "includeMedia": {
-    "message": "Include media"
+  "mediaLabel": {
+    "message": "Media"
   },
-  "includeMediaHint": {
-    "message": "Photos, stickers, videos, audio and documents go in a folder next to the chat, one file at a time, through WhatsApp Web itself. Anything unavailable is listed in the report."
+  "mediaWith": {
+    "message": "With media"
+  },
+  "mediaWithout": {
+    "message": "Text only (fast)"
+  },
+  "mediaWithHint": {
+    "message": "The whole text comes first; then photos, stickers, videos, audio and documents, one file at a time, through WhatsApp Web itself. Takes longer. Anything unavailable is listed in the report."
+  },
+  "mediaWithoutHint": {
+    "message": "Only the messages, much faster. Each media item shows up in its place in the chat as \"not included\"."
   },
   "contactsIntro": {
     "message": "Exports the number of the individual chats and the members of the groups checked in the list. Repeated numbers become a single contact."
@@ -360,6 +369,31 @@
   },
   "phaseMedia": {
     "message": "$NAME$: downloading media ($COUNT$)",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "phaseMediaOf": {
+    "message": "$NAME$: downloading media ($COUNT$ of $TOTAL$)",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      },
+      "total": {
+        "content": "$3"
+      }
+    }
+  },
+  "phaseHistory": {
+    "message": "$NAME$: reading the history ($COUNT$ read)",
     "placeholders": {
       "name": {
         "content": "$1"

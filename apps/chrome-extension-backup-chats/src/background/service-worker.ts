@@ -3,7 +3,7 @@
 // lateral mostrar o progresso mesmo depois de fechado e reaberto.
 
 import type { RuntimeMsg, TabMsg } from '../shared/protocol';
-import type { ExportRequest, JobSnapshot } from '../shared/types';
+import { CHAT_FORMATS, CONTACT_FORMATS, type ExportRequest, type JobSnapshot } from '../shared/types';
 
 const OFFSCREEN_URL = 'offscreen/offscreen.html';
 const WA_ORIGIN = 'https://web.whatsapp.com/';
@@ -72,8 +72,8 @@ function isActive(job: JobSnapshot | null): boolean {
 function validRequest(r: ExportRequest): boolean {
   if (!r || !Array.isArray(r.chats) || !r.chats.length || r.chats.length > 5000) return false;
   if (!Array.isArray(r.formats) || !r.formats.length) return false;
-  if (r.kind === 'chats') return r.formats.every((f) => ['html', 'xlsx', 'json'].includes(f));
-  if (r.kind === 'contacts') return r.formats.every((f) => ['xlsx', 'csv', 'json', 'vcf'].includes(f));
+  if (r.kind === 'chats') return r.formats.every((f) => (CHAT_FORMATS as readonly string[]).includes(f));
+  if (r.kind === 'contacts') return r.formats.every((f) => (CONTACT_FORMATS as readonly string[]).includes(f));
   return false;
 }
 

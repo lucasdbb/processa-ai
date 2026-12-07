@@ -3,8 +3,8 @@ $ npm test
  RUN  v5.1.2 <pasta da extensão>
 
 
- Test Files  6 passed (6)
-      Tests  83 passed (83)
-   Start at  16:45:12
-   Duration  1.16s (tests 82%, import 13%, transform 4%, worker 1%)
+ Test Files  7 passed (7)
+      Tests  91 passed (91)
+   Start at  19:00:37
+   Duration  1.20s (tests 82%, import 13%, transform 3%, worker 1%)
 

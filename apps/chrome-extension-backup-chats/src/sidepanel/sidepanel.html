@@ -80,18 +80,19 @@
           <button type="button" class="chip" data-format="html" aria-pressed="true">HTML</button>
           <button type="button" class="chip" data-format="xlsx" aria-pressed="false">XLSX</button>
           <button type="button" class="chip" data-format="json" aria-pressed="false">JSON</button>
+          <button type="button" class="chip" data-format="md" aria-pressed="false">MD</button>
         </div>
         <p class="hint" data-i18n="formatsHint"></p>
       </fieldset>
 
-      <div class="field">
-        <label class="switch">
-          <input id="include-media" type="checkbox" role="switch">
-          <span class="switch-track" aria-hidden="true"></span>
-          <span data-i18n="includeMedia"></span>
-        </label>
-        <p class="hint" data-i18n="includeMediaHint"></p>
-      </div>
+      <fieldset class="field">
+        <legend class="input-label" data-i18n="mediaLabel"></legend>
+        <div class="chip-row" role="radiogroup" data-i18n-attr="aria-label:mediaLabel">
+          <button type="button" class="chip" role="radio" data-media="with" aria-checked="true" data-i18n="mediaWith"></button>
+          <button type="button" class="chip" role="radio" data-media="without" aria-checked="false" data-i18n="mediaWithout"></button>
+        </div>
+        <p id="media-hint" class="hint" aria-live="polite"></p>
+      </fieldset>
     </section>
 
     <section id="panel-contacts" class="card" role="tabpanel" aria-labelledby="tab-contacts" hidden>

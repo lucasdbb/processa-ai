@@ -32,8 +32,11 @@ export interface ChatSummary {
   lastTs?: number;
 }
 
-export type ChatFormat = 'html' | 'xlsx' | 'json';
-export type ContactFormat = 'xlsx' | 'csv' | 'json' | 'vcf';
+/** Formatos aceitos (o service worker recusa qualquer outro). */
+export const CHAT_FORMATS = ['html', 'xlsx', 'json', 'md'] as const;
+export const CONTACT_FORMATS = ['xlsx', 'csv', 'json', 'vcf'] as const;
+export type ChatFormat = (typeof CHAT_FORMATS)[number];
+export type ContactFormat = (typeof CONTACT_FORMATS)[number];
 export type PaceName = 'calmo' | 'normal' | 'rapido';
 export type Locale = 'pt-BR' | 'en';
 
@@ -154,7 +157,7 @@ export interface JobSnapshot {
   startedAt: number;
   updatedAt: number;
   total: number;
-  current: { index: number; title: string; phase: string; read: number } | null;
+  current: { index: number; title: string; phase: string; read: number; total?: number } | null;
   chats: ChatProgress[];
   endReason: EndReason | null;
   /** Detalhe técnico quando a interface do WhatsApp mudou (qual parte não foi reconhecida). */

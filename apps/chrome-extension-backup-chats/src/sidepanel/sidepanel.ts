@@ -95,7 +95,8 @@ function applyPrefs(): void {
   document.querySelectorAll<HTMLButtonElement>('[data-cformat]').forEach((b) => b.setAttribute('aria-pressed', String(prefs.cformats.includes(b.dataset.cformat as ContactFormat))));
   document.querySelectorAll<HTMLButtonElement>('[data-period]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.period === prefs.period)));
   $('dates').hidden = prefs.period !== 'range';
-  $<HTMLInputElement>('include-media').checked = prefs.includeMedia;
+  document.querySelectorAll<HTMLButtonElement>('[data-media]').forEach((b) => b.setAttribute('aria-checked', String((b.dataset.media === 'with') === prefs.includeMedia)));
+  $('media-hint').textContent = t(prefs.includeMedia ? 'mediaWithHint' : 'mediaWithoutHint');
   $<HTMLSelectElement>('pace').value = prefs.pace;
   $('pace-hint').textContent = t('paceHint', [olderLoadsPerMinute(prefs.pace)]);
   selectTab(prefs.tab, false);
@@ -433,7 +434,8 @@ function phaseText(j: JobSnapshot): string {
     case 'info': return t('phaseInfo', [name]);
     case 'members': return t('phaseMembers', [name, num(cur.read)]);
     case 'paused': return t('phasePausedShort', [name]);
-    case 'media': return t('phaseMedia', [name, num(cur.read)]);
+    case 'media': return cur.total ? t('phaseMediaOf', [name, num(cur.read), num(cur.total)]) : t('phaseMedia', [name, num(cur.read)]);
+    case 'history': return t('phaseHistory', [name, num(cur.read)]);
     default: return t('phaseReading', [name, num(cur.read)]);
   }
 }
@@ -674,10 +676,11 @@ function bind(): void {
     savePrefs();
     if (prefs.period === 'range') $('date-from').focus();
   }));
-  $('include-media').addEventListener('change', (e) => {
-    prefs.includeMedia = (e.target as HTMLInputElement).checked;
+  document.querySelectorAll<HTMLButtonElement>('[data-media]').forEach((b) => b.addEventListener('click', () => {
+    prefs.includeMedia = b.dataset.media === 'with';
+    applyPrefs();
     savePrefs();
-  });
+  }));
   $('pace').addEventListener('change', (e) => {
     prefs.pace = (e.target as HTMLSelectElement).value as PaceName;
     applyPrefs();

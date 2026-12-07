@@ -29,8 +29,8 @@ Aviso: o Backup de Chats para WA é uma extensão independente. Não tem víncul
 
 Backup de conversas em lote
 • Abra o WhatsApp Web, clique no ícone e escolha as conversas e os grupos (com busca e "selecionar todas").
-• Escolha o período (tudo ou de/até) e o formato: HTML para ler offline com visual de chat, XLSX (Excel) ou JSON. Dá para marcar mais de um.
-• Incluir mídias: fotos, figurinhas, vídeos, áudios e documentos vão numa pasta junto da conversa, um arquivo por vez. O HTML mostra as mídias a partir dessa pasta.
+• Escolha o período (tudo ou de/até) e o formato: HTML para ler offline com visual de chat, XLSX (Excel), JSON ou MD (Markdown, para editores de texto e de notas ou uma IA). Dá para marcar mais de um.
+• Com mídias ou só o texto: com mídias, fotos, figurinhas, vídeos, áudios e documentos vão numa pasta junto da conversa, um arquivo por vez, depois do texto. Só o texto é bem mais rápido.
 • O resultado é um .zip com uma pasta por conversa e um relatório do que foi exportado e do que ficou de fora.
 
 Exportação de contatos
@@ -45,7 +45,7 @@ Progresso em tempo real
 Só leitura, em ritmo humano
 • A extensão nunca envia, apaga, encaminha ou marca mensagens, não entra nem sai de grupos e não muda nada na sua conta.
 • As conversas são lidas sem serem abertas, a partir do que o WhatsApp Web já guarda no seu navegador. Quando isso não é possível, a extensão lê pela tela e deixa de fora as conversas não lidas, porque abri-las marcaria as mensagens como lidas.
-• Mensagens antigas são carregadas aos poucos, com pausas, no ritmo que você escolher (calmo, normal ou rápido).
+• O histórico é lido do que o WhatsApp Web já guarda no seu computador, sem abrir as conversas; mídias e cargas de mensagens antigas vêm aos poucos, com pausas, no ritmo que você escolher (calmo, normal ou rápido).
 
 Privacidade
 • Tudo é processado no seu navegador. Nenhuma conversa, contato ou mídia sai do seu computador.
@@ -79,8 +79,8 @@ Notice: Chat Backup for WA is an independent extension. It is not affiliated wit
 
 Batch chat backup
 • Open WhatsApp Web, click the icon and pick chats and groups (with search and "select all").
-• Choose the period (everything or from/to) and the format: HTML to read offline with a chat look, XLSX (Excel) or JSON. You can pick more than one.
-• Include media: photos, stickers, videos, audio and documents go in a folder next to the chat, one file at a time. The HTML shows the media from that folder.
+• Choose the period (everything or from/to) and the format: HTML to read offline with a chat look, XLSX (Excel), JSON or MD (Markdown, for text and note editors or an AI). You can pick more than one.
+• With media or text only: with media, photos, stickers, videos, audio and documents go in a folder next to the chat, one file at a time, after the text. Text only is much faster.
 • The result is a .zip with one folder per chat and a report of what was exported and what was left out.
 
 Contact export

@@ -11,7 +11,7 @@
 export const BRIDGE_IN = 'backup-chats:cs';
 export const BRIDGE_OUT = 'backup-chats:page';
 /** Igual à versão do manifest (conferido nos testes). */
-export const BRIDGE_VERSION = '1.1.1';
+export const BRIDGE_VERSION = '1.2.0';
 
 export interface StoreHello {
   version: string;
@@ -129,6 +129,23 @@ export interface StoreMsgs {
   anchorMissing?: boolean;
 }
 
+/** Uma página do histórico lida do banco local do WhatsApp Web (mensagens antes de uma referência). */
+export interface StoreHistory {
+  /**
+   * O banco local respondeu. false: sem a função nesta versão (sem-banco, sem-chave),
+   * referência não encontrada, erro ou lentidão: a leitura segue pelo carregador.
+   */
+  ok: boolean;
+  reason?: string;
+  /** Em ordem cronológica. */
+  msgs: StoreMsg[];
+  failedIds: string[];
+  /** A mais antiga desta página: a referência do próximo pedido. */
+  oldestId: string;
+  /** Quantas vieram (inclusive as que não são exportadas). 0 com ok: não há nada antes. */
+  count: number;
+}
+
 export type StoreMedia =
   | { ok: true; data: ArrayBuffer; mime: string; name: string }
   | { ok: false; status: 'unavailable' | 'not-loaded'; reason: string };
@@ -156,6 +173,8 @@ export type BridgeRequest =
    * `latest` = as mais recentes; senão, a partir da posição `from`.
    */
   | { type: 'msgs'; id: string; count: number; from?: number; before?: string; latest?: boolean }
+  /** Mensagens antes de `before`, do banco local (msgFindBefore). */
+  | { type: 'history'; id: string; before: string; count: number }
   | { type: 'media'; id: string; msg: string; maxBytes: number }
   | { type: 'members'; id: string }
   | { type: 'diag' };

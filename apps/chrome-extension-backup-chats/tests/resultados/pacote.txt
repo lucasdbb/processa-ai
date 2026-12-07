@@ -1,9 +1,9 @@
 $ sh scripts/build-zip.sh && CHROME_PATH=<Chrome for Testing 153.0.8010.12> NODE_PATH=<playwright> node tests/e2e/run-pacote.cjs
 # 07/12/2026 · Linux · Node v22.23.5 · sem interface (headless) · perfil limpo
 
-pacote backup-chats-1.1.1.zip · 31 itens · Chrome 153.0.8010.12
+pacote backup-chats-1.2.0.zip · 31 itens · Chrome 153.0.8010.12
 PASS  service worker do pacote iniciou  — chrome-extension://<id>/background.js
-PASS  manifest: versão 1.1.1, nome traduzido, sem campo key  — {"version":"1.1.1","name":"Backup de Chats para WA: conversas e contatos"}
+PASS  manifest: versão 1.2.0, nome traduzido, sem campo key  — {"version":"1.2.0","name":"Backup de Chats para WA: conversas e contatos"}
 PASS  permissões: só as quatro e o host do WhatsApp Web  — {"p":["sidePanel","storage","downloads","offscreen"],"h":["https://web.whatsapp.com/*"]}
 PASS  painel lê a lista pelos dados internos, com a ponte do pacote (44 + 1 arquivada)  — 45
 PASS  painel diz que lê pelos dados do WhatsApp Web  — Lendo pelos dados do WhatsApp Web: as conversas não são abertas e nada é marcado como lido.

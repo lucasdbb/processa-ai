@@ -14,7 +14,11 @@
 // SÓ LEITURA. Nunca chama funções que enviam, apagam, encaminham, arquivam ou marcam
 // mensagens (como sendSeen ou markUnread) e nunca abre conversas. As únicas funções do
 // WhatsApp chamadas são as que a própria tela usa para mostrar o que já é do usuário:
-//   - loadEarlierMsgs: carrega mensagens mais antigas (o mesmo que rolar até o topo);
+//   - msgFindBefore (ou msgFindQuery, nas versões anteriores): lê mensagens antigas do
+//     banco local do WhatsApp Web, no computador (só consulta; nada vai ao servidor);
+//   - Msg.getMessagesById: traz da memória do computador uma mensagem pelo identificador;
+//   - loadEarlierMsgs: carrega mensagens mais antigas (o mesmo que rolar até o topo), só
+//     quando o banco local não serve;
 //   - msg.downloadMedia: baixa o arquivo de uma mídia (o mesmo que a tela faz ao mostrá-la);
 //   - GroupMetadata.update: busca a lista de membros (o mesmo que abrir "Dados do grupo"),
 //     só quando ela não está na memória.
@@ -27,7 +31,7 @@
 
 import {
   BRIDGE_IN, BRIDGE_OUT, BRIDGE_VERSION,
-  type BridgeRequest, type StoreChat, type StoreChatInfo, type StoreHello, type StoreLoad, type StoreMedia,
+  type BridgeRequest, type StoreChat, type StoreChatInfo, type StoreHello, type StoreHistory, type StoreLoad, type StoreMedia,
   type StoreMember, type StoreMembers, type StoreMsg, type StoreMsgs,
 } from '../shared/store-types';
 
@@ -42,6 +46,14 @@ const WA = {
   contactCollection: { module: 'WAWebContactCollection', name: 'ContactCollection' },
   /** loadEarlierMsgs({ chat }) (forma atual) ou loadEarlierMsgs(chat) (antiga). */
   loadMessages: 'WAWebChatLoadMessages',
+  /**
+   * Banco local de mensagens: msgFindBefore({ anchor, count }) → { messages, status }
+   * (WhatsApp >= 2.3000.1034162388) ou msgFindQuery('before', chave) (antes). Conferido
+   * no wa-js: src/whatsapp/functions/msgFindByDirection.ts e msgFindQuery.ts.
+   */
+  dbFind: 'WAWebDBMessageFindLocal',
+  /** MsgKey.fromString(id): a chave de uma mensagem a partir do texto (wa-js: src/whatsapp/misc/MsgKey.ts). */
+  msgKey: 'WAWebMsgKey',
   /** toPn(lid): número de telefone de um contato com identificador privado (LID). */
   lidUtils: 'WAWebLidMigrationUtils',
   /** getPhoneNumber(wid): outra forma de achar o número de um LID. */
@@ -490,6 +502,88 @@ function start(): void {
     return result(false, 'carregador-incompativel');
   }
 
+  // ─── Histórico pelo banco local ───
+
+  function msgKeyClass(): Model {
+    const mod = req(WA.msgKey);
+    if (mod && typeof mod.fromString === 'function') return mod;
+    if (mod && mod.default && typeof mod.default.fromString === 'function') return mod.default;
+    return null;
+  }
+
+  function msgKeyOf(id: string): Model {
+    const K = msgKeyClass();
+    if (!K || !id) return null;
+    try {
+      return K.fromString(id) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  type DbFinder = { kind: 'before' | 'legacy'; call: (anchor: Model, count: number) => unknown };
+
+  function dbFinder(): DbFinder | null {
+    const mod = req(WA.dbFind);
+    if (!mod) return null;
+    if (typeof mod.msgFindBefore === 'function') return { kind: 'before', call: (anchor, count) => mod.msgFindBefore({ anchor, count }) };
+    if (typeof mod.msgFindByDirection === 'function') return { kind: 'before', call: (anchor, count) => mod.msgFindByDirection({ anchor, count, direction: 'before' }) };
+    if (typeof mod.msgFindQuery === 'function') {
+      // forma antiga (wa-js, getMessages): a própria chave recebe count e direction
+      return { kind: 'legacy', call: (anchor, count) => mod.msgFindQuery('before', Object.assign(anchor, { count, direction: 'before' })) };
+    }
+    return null;
+  }
+
+  /** Uma consulta ao banco por vez: a seguinte espera a que passou do prazo. */
+  let historyPending: Promise<void> | null = null;
+  const HISTORY_MS = 20000;
+
+  async function history(r: { id: string; before: string; count: number }): Promise<StoreHistory> {
+    const fail = (reason: string): StoreHistory => {
+      note(`banco:${reason}`);
+      return { ok: false, reason, msgs: [], failedIds: [], oldestId: '', count: 0 };
+    };
+    if (!findChat(r.id)) return fail('conversa-sumiu');
+    const finder = dbFinder();
+    if (!finder) return fail('sem-banco');
+    const anchor = msgKeyOf(r.before);
+    if (!anchor) return fail('sem-chave');
+    if (historyPending && (await settle(historyPending, HISTORY_MS)).state === 'timeout') return fail('banco-lento');
+    const count = Math.min(Math.max(1, Math.floor(r.count) || 1), 1000);
+    const call = invoke(() => finder.call(anchor, count));
+    const tracked: Promise<void> = call.then(noop, noop).finally(() => {
+      if (historyPending === tracked) historyPending = null;
+    });
+    historyPending = tracked;
+    const res = await settle(call, HISTORY_MS);
+    if (res.state === 'timeout') return fail('banco-lento');
+    if (res.state === 'error') return fail('banco-com-erro');
+    const value: Model = res.value;
+    const list: Model[] | null = Array.isArray(value) ? value : value && Array.isArray(value.messages) ? value.messages : null;
+    if (value && typeof value.status === 'number' && value.status === 404) return fail('referencia-nao-encontrada');
+    if (!list) return fail('formato-desconhecido');
+    // em ordem cronológica, venha a lista da mais nova para a mais antiga ou o contrário
+    let raw = list.filter((m) => m && typeof m === 'object');
+    if (raw.length > 1 && (num(get(raw[0], 't')) || 0) > (num(get(raw[raw.length - 1], 't')) || 0)) raw = raw.slice().reverse();
+    const sorted = raw
+      .map((m, i) => ({ m, i, t: num(get(m, 't')) || 0 }))
+      .sort((a, b) => a.t - b.t || a.i - b.i)
+      .map((x) => x.m);
+    const out: StoreMsg[] = [];
+    const failedIds: string[] = [];
+    sorted.forEach((m, i) => {
+      try {
+        const msg = serialize(m);
+        if (msg) out.push(msg);
+      } catch {
+        note('mensagem-ilegivel');
+        failedIds.push(widString(get(m, 'id')) || `banco-${r.before}-${i}`);
+      }
+    });
+    return { ok: true, msgs: out, failedIds, oldestId: sorted.length ? widString(get(sorted[0], 'id')) : '', count: sorted.length };
+  }
+
   function vcardName(vcard: string): string {
     const m = /(?:^|\n)FN[^:\n]*:([^\r\n]*)/i.exec(vcard || '');
     return m ? m[1].replace(/\\([,;\\])/g, '$1').trim() : '';
@@ -656,31 +750,52 @@ function start(): void {
 
   // ─── Mídias ───
 
-  function findMsg(chatId: string, msgId: string): Model {
+  /**
+   * A mensagem (modelo, com downloadMedia): na conversa, na coleção de mensagens ou,
+   * se saiu da memória (lida pelo banco local), pelo identificador, como o
+   * whatsapp-web.js faz (Msg.getMessagesById).
+   */
+  async function findMsg(chatId: string, msgId: string): Promise<Model> {
     const chat = findChat(chatId);
     const inChat = chat ? msgsOf(chat).find((m) => widString(get(m, 'id')) === msgId) : null;
-    if (inChat) return inChat;
+    if (inChat && typeof inChat.downloadMedia === 'function') return inChat;
+    const M = collections().Msg;
     try {
-      const M = collections().Msg;
-      return M && typeof M.get === 'function' ? M.get(msgId) : null;
+      const inStore = M && typeof M.get === 'function' ? M.get(msgId) : null;
+      if (inStore) return inStore;
     } catch {
-      return null;
+      // segue para a busca pelo identificador
     }
+    if (M && typeof M.getMessagesById === 'function') {
+      const r = await settle(invoke(() => M.getMessagesById([msgId])), 15000);
+      if (r.state === 'ok') {
+        const v: Model = r.value;
+        const list: Model[] = Array.isArray(v) ? v : v && Array.isArray(v.messages) ? v.messages : [];
+        const found = list.find((m) => m && widString(get(m, 'id')) === msgId) || list[0];
+        if (found) return found;
+      }
+    }
+    return inChat || null;
   }
 
   function cachedBlob(msg: Model): Blob | null {
     const mediaData = get(msg, 'mediaData');
     const mediaObject = get(msg, 'mediaObject');
-    const filehash = str(get(mediaData, 'filehash')) || str(get(mediaObject, 'filehash')) || str(get(msg, 'filehash'));
+    // o whatsapp-web.js procura pelo filehash do mediaObject (resolveMediaBlob); os outros
+    // ficam de reserva
+    const hashes = [str(get(mediaObject, 'filehash')), str(get(mediaData, 'filehash')), str(get(msg, 'filehash'))]
+      .filter((h, i, all) => h && all.indexOf(h) === i);
     const mod = req(WA.mediaCache.module);
-    if (filehash && mod) {
-      for (const name of WA.mediaCache.names) {
-        const cache = mod[name];
-        try {
-          const blob = cache && typeof cache.get === 'function' ? cache.get(filehash) : null;
-          if (blob instanceof Blob && blob.size) return blob;
-        } catch {
-          // cache desta versão diferente
+    if (mod) {
+      for (const filehash of hashes) {
+        for (const name of WA.mediaCache.names) {
+          const cache = mod[name];
+          try {
+            const blob = cache && typeof cache.get === 'function' ? cache.get(filehash) : null;
+            if (blob instanceof Blob && blob.size) return blob;
+          } catch {
+            // cache desta versão diferente
+          }
         }
       }
     }
@@ -704,8 +819,20 @@ function start(): void {
   const MAX_DOWNLOADS = 2;
   const DOWNLOAD_MS = 90000;
 
+  /** Depois do download, o arquivo pode demorar um pouco a aparecer (mediaStage FETCHING). */
+  async function waitBlob(msg: Model, ms: number): Promise<Blob | null> {
+    const until = Date.now() + ms;
+    for (;;) {
+      const blob = cachedBlob(msg);
+      if (blob) return blob;
+      const stage = str(get(get(msg, 'mediaData'), 'mediaStage'));
+      if (/ERROR|MISSING|EXPIRED/i.test(stage) || Date.now() >= until) return null;
+      await sleep(250);
+    }
+  }
+
   async function media(chatId: string, msgId: string, maxBytes: number): Promise<StoreMedia> {
-    const msg = findMsg(chatId, msgId);
+    const msg = await findMsg(chatId, msgId);
     if (!msg) return { ok: false, status: 'not-loaded', reason: 'message-gone' };
     // visualização única: abrir marcaria como vista, e o WhatsApp não guarda o arquivo
     if (get(msg, 'isViewOnce')) return { ok: false, status: 'unavailable', reason: 'view-once' };
@@ -723,8 +850,8 @@ function start(): void {
       const tracked: Promise<void> = call.then(noop, noop).finally(() => downloads.delete(tracked));
       downloads.add(tracked);
       const r = await settle(call, DOWNLOAD_MS);
+      blob = r.state === 'timeout' ? cachedBlob(msg) : await waitBlob(msg, 10000);
       const stage = str(get(get(msg, 'mediaData'), 'mediaStage'));
-      blob = cachedBlob(msg);
       if (!blob && /ERROR|MISSING|EXPIRED/i.test(stage)) return { ok: false, status: 'unavailable', reason: 'expired' };
       if (!blob && r.state === 'timeout') {
         note('download-lento');
@@ -797,6 +924,7 @@ function start(): void {
         contact: Boolean(contactCollection()),
         groupMetadata: Boolean(groupMetadataCollection()),
         loader: Boolean(earlierLoader()),
+        history: Boolean(dbFinder() && msgKeyClass()),
         lid: Boolean(req(WA.lidUtils)),
         me: meIds().size > 0,
         quoted: Boolean(req(WA.quotedUtils)),
@@ -820,7 +948,11 @@ function start(): void {
       msgFields: sampleMsg ? ['t', 'type', 'body', 'author', 'mediaData', 'quotedMsg'].filter((f) => get(sampleMsg, f) !== undefined) : [],
       loadState: sample ? Boolean(get(get(sample, 'msgs'), 'msgLoadState')) : null,
       loaderForm,
-      pending: { loads: pendingLoads.size, downloads: downloads.size, members: Boolean(membersPending) },
+      historyApi: (() => {
+        const f = dbFinder();
+        return f ? f.kind : null;
+      })(),
+      pending: { loads: pendingLoads.size, downloads: downloads.size, members: Boolean(membersPending), history: Boolean(historyPending) },
       errors: [...errors],
     };
   }
@@ -837,6 +969,8 @@ function start(): void {
         return chatInfo(r.id);
       case 'load':
         return loadEarlier(r.id);
+      case 'history':
+        return history(r);
       case 'msgs':
         return msgs(r);
       case 'media':

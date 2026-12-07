@@ -32,7 +32,7 @@ async function waitJob(panel, test, timeout) {
 
 const COPY = {
   'pt-BR': {
-    s1: ['Escolha as conversas e o formato', 'Busca, "selecionar todas", período e mídias. HTML para ler offline, XLSX ou JSON, ou vários de uma vez.'],
+    s1: ['Escolha as conversas e o formato', 'Busca, "selecionar todas", período, com mídias ou só o texto. HTML para ler offline, XLSX, JSON ou Markdown, ou vários de uma vez.'],
     s2: ['Acompanhe cada conversa', 'Qual está sendo lida, quantas faltam e o que deu errado. Cancelar entrega o que já foi feito.'],
     s3: ['Contatos de conversas e grupos', 'Números das conversas individuais e membros dos grupos, em XLSX, CSV, JSON ou VCF, sem repetidos.'],
     s4: ['Leia offline, no seu computador', 'Um .zip com uma pasta por conversa e as mídias ao lado. Nada é enviado para servidores.'],
@@ -41,7 +41,7 @@ const COPY = {
     overline: 'A Nova Advocacia',
   },
   en: {
-    s1: ['Pick the chats and the format', 'Search, "select all", date range and media. HTML to read offline, XLSX or JSON, or several at once.'],
+    s1: ['Pick the chats and the format', 'Search, "select all", date range, with media or text only. HTML to read offline, XLSX, JSON or Markdown, or several at once.'],
     s2: ['Follow each chat', 'Which one is being read, how many are left and what went wrong. Cancelling keeps what is done.'],
     s3: ['Contacts from chats and groups', 'Numbers from individual chats and group members, as XLSX, CSV, JSON or VCF, with no duplicates.'],
     s4: ['Read offline, on your computer', 'One .zip with a folder per chat and the media next to it. Nothing is sent to any server.'],

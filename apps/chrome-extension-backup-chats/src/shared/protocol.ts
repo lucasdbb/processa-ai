@@ -39,7 +39,8 @@ export type CsToOff =
   | { t: 'media-failed'; index: number; file: string }
   | { t: 'contacts'; index: number; contacts: RawContact[] }
   | { t: 'chat-end'; index: number; status: 'done' | 'partial' | 'skipped' | 'error'; reason: string; notes: ChatNotes; detail?: string }
-  | { t: 'progress'; index: number; phase: string; read: number; paused: boolean }
+  /** `total`: quantos itens a fase tem, quando se sabe (ex.: mídias a baixar). */
+  | { t: 'progress'; index: number; phase: string; read: number; paused: boolean; total?: number }
   | { t: 'end'; reason: EndReason; detail: string };
 
 /** Documento offscreen → content script (pela porta). */

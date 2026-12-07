@@ -24,7 +24,7 @@ import { buildTimeline, reachedBefore } from '../export/timeline';
 import { jitter, PACES, type Pace } from '../shared/pace';
 import { PORT_PREFIX, type ChatNotes, type CsToOff, type OffToCs } from '../shared/protocol';
 import { endOfDay, looksLikePhone, normalizePhone, parseRelativeDivider, startOfDay } from '../shared/parse';
-import type { StoreChat, StoreChatInfo, StoreLoad, StoreMedia, StoreMembers, StoreMsg, StoreMsgs } from '../shared/store-types';
+import type { StoreChat, StoreChatInfo, StoreHistory, StoreLoad, StoreMedia, StoreMembers, StoreMsg, StoreMsgs } from '../shared/store-types';
 import { MEDIA_TYPES, mapStoreMsg } from '../shared/wa-map';
 import type {
   ChatKind, ChatsRequest, ChatSummary, ContactsRequest, EndReason, ExportRequest, MessageType, RawContact, RawItem, RawMedia,
@@ -36,6 +36,10 @@ const MAX_SCROLLS = 20000;
 const MAX_LOADS = 5000;
 /** Mensagens por pedido à ponte. */
 const MSG_PAGE = 500;
+/** Limite de segurança de páginas do histórico lidas do banco local (500 mensagens cada). */
+const MAX_HISTORY_PAGES = 4000;
+/** Pausa entre páginas do banco local: é uma consulta no computador, nada vai ao servidor. */
+const HISTORY_PAUSE_MS = 200;
 /** Carga que vale esperar e pedir de novo: o WhatsApp está ocupado ou a carga anterior ainda corre. */
 const RETRY_LOAD = new Set(['whatsapp-carregando', 'carregador-lento', 'sem-resposta:load']);
 /**
@@ -251,9 +255,9 @@ export class Reader {
 
   private total = 0;
 
-  private progress(index: number, phase: string, read: number, paused = false): void {
+  private progress(index: number, phase: string, read: number, paused = false, total?: number): void {
     if (!paused) this.lastRead = read;
-    this.post({ t: 'progress', index, phase, read, paused });
+    this.post({ t: 'progress', index, phase, read, paused, ...(typeof total === 'number' ? { total } : {}) });
     const text = paused
       ? chrome.i18n.getMessage('bannerPaused')
       : chrome.i18n.getMessage('bannerReading', [String(Math.max(index, 0) + 1), String(this.total)]);
@@ -436,80 +440,70 @@ export class Reader {
     const seen = new Set<string>();
     /** Mensagens que a ponte não conseguiu ler (contadas uma vez cada). */
     const unreadable = new Set<string>();
+    /** Mídias a baixar depois do texto (fase final). */
+    const mediaQueue: { item: RawItem; msg: StoreMsg; done: boolean }[] = [];
     let minOrder = 0;
     let maxOrder = -1;
     let mediaCount = 0;
-    let mediaTried = 0;
     let oldestMs: number | null = null;
-    /** A mensagem mais antiga já lida da memória: as mais antigas vêm antes dela. */
+    /** A mensagem mais antiga já lida: as mais antigas vêm antes dela. */
     let anchor = '';
+    let readFailed = false;
+    /** Por que o banco local não serviu (vai no detalhe técnico, se a conversa não sair completa). */
+    let dbReason = '';
+    // o banco local do WhatsApp Web (msgFindBefore) diz com certeza quando não há nada antes
+    const dbReady = Boolean(S.helloSeen()?.modules?.history);
 
     /** Mídia de uma mensagem: pelo próprio WhatsApp Web, uma por vez, com pausa. */
-    const fetchMedia = async (item: RawItem, msg: StoreMsg): Promise<boolean> => {
+    const fetchMedia = async (item: RawItem, msg: StoreMsg): Promise<void> => {
       const name = msg.filename || undefined;
-      if (!req.includeMedia || !inRange(item)) {
-        item.media = { status: 'skipped', name };
-        return false;
-      }
-      if (!msg.media) {
-        item.media = { status: 'not-loaded', name };
-        return false;
-      }
-      if (this.cancelled) {
-        item.media = { status: 'not-loaded', reason: 'cancelled', name };
-        return false;
-      }
-      this.progress(index, 'media', ++mediaTried);
       const res = await S.call<StoreMedia>({ type: 'media', id, msg: msg.id, maxBytes: MAX_MEDIA_BYTES }, 150000).catch((err): StoreMedia => ({
         ok: false, status: 'not-loaded', reason: errCode(err),
       }));
-      let saved = false;
       if (res.ok) {
         const blob = new Blob([res.data], { type: res.mime || msg.mime || 'application/octet-stream' });
         const n = String(++mediaCount).padStart(4, '0');
         // a data da mensagem na frente do nome: a pasta fica em ordem cronológica
         const when = msg.t > 0 ? `${fileStamp(new Date(msg.t * 1000))}-` : '';
         const file = `${L.folderMedia}/${when}${slugs[item.type] || 'midia'}-${n}.${extensionFor(blob.type, FALLBACK_EXT[item.type] || 'bin')}`;
-        saved = await this.sendMedia(index, file, blob);
+        const saved = await this.sendMedia(index, file, blob);
         item.media = saved ? { status: 'saved', file, mime: blob.type, bytes: blob.size, name } : { status: 'unavailable', reason: 'not-in-zip', name };
       } else {
         item.media = { status: res.status, reason: res.reason, name };
       }
       await this.pause(this.pace.step, index);
-      return saved;
     };
 
     /**
      * Converte e envia um lote de mensagens. `older`: o lote vem antes de tudo o que já
      * foi enviado (ganha posições menores). Cada lote vai para o .zip assim que chega:
      * cancelar ou fechar a aba entrega o que já foi lido. A ordem final é a da data
-     * exata de cada mensagem (export/timeline.ts).
+     * exata de cada mensagem (export/timeline.ts). As mídias ficam para o fim: o texto
+     * inteiro sai primeiro.
      */
-    const take = async (msgs: StoreMsg[], older: boolean): Promise<void> => {
+    const take = (msgs: StoreMsg[], older: boolean): void => {
       const fresh = msgs.filter((m) => m && m.id && !seen.has(m.id));
       for (const m of fresh) seen.add(m.id);
       if (!fresh.length) return;
       const base = older && maxOrder >= 0 ? minOrder - fresh.length : maxOrder + 1;
       const batch: RawItem[] = [];
-      const flush = () => {
-        if (batch.length) this.post({ t: 'items', index, items: batch.splice(0, batch.length) });
-      };
-      // as mais recentes primeiro, como quem sobe a conversa
-      const mapped = fresh.map((m, i) => ({ msg: m, item: mapStoreMsg(m, base + i, req.locale) }));
-      for (const { msg } of mapped) if (msg.t > 0 && (oldestMs === null || msg.t * 1000 < oldestMs)) oldestMs = msg.t * 1000;
-      for (let i = mapped.length - 1; i >= 0; i--) {
-        const { item, msg } = mapped[i];
-        if (!item) continue;
-        if (MEDIA_TYPES.has(item.type) && (await fetchMedia(item, msg))) {
-          // a mídia já está no .zip: a mensagem vai junto, na hora
-          flush();
-          this.post({ t: 'items', index, items: [item] });
-          continue;
+      fresh.forEach((m, i) => {
+        if (m.t > 0 && (oldestMs === null || m.t * 1000 < oldestMs)) oldestMs = m.t * 1000;
+        const item = mapStoreMsg(m, base + i, req.locale);
+        if (!item) return;
+        if (MEDIA_TYPES.has(item.type)) {
+          const name = m.filename || undefined;
+          if (!req.includeMedia || !inRange(item)) item.media = { status: 'skipped', name };
+          else if (!m.media) item.media = { status: 'not-loaded', name };
+          else {
+            // baixada na fase final; se a exportação parar antes, fica registrada assim
+            item.media = { status: 'not-loaded', reason: 'pending', name };
+            mediaQueue.push({ item, msg: m, done: false });
+          }
         }
         batch.push(item);
-        if (batch.length >= 300) flush();
-      }
-      flush();
+      });
+      for (let i = 0; i < batch.length; i += 300) this.post({ t: 'items', index, items: batch.slice(i, i + 300) });
       if (maxOrder < 0) {
         minOrder = base;
         maxOrder = base + fresh.length - 1;
@@ -535,15 +529,15 @@ export class Reader {
         if (!p) return false;
         if (from === 0) anchor = p.firstId;
         for (const f of p.failedIds) unreadable.add(f);
-        await take(p.msgs, false);
+        take(p.msgs, false);
         if (from + MSG_PAGE >= p.total) return true;
       }
     };
 
     /**
-     * Lê para trás: das mais recentes (na primeira vez) ou de antes da mensagem de
-     * referência, até a mais antiga que está na memória. Cada página vai para o .zip
-     * assim que chega: cancelar no meio guarda as mais recentes.
+     * Lê a memória para trás: das mais recentes (na primeira vez) ou de antes da
+     * mensagem de referência, até a mais antiga que está na memória. Cada página vai
+     * para o .zip assim que chega: cancelar no meio guarda as mais recentes.
      * `moved`: apareceram mensagens antes da referência. null: a ponte falhou.
      */
     const readBack = async (): Promise<{ moved: boolean } | null> => {
@@ -553,12 +547,13 @@ export class Reader {
         const p = await page(anchor ? { before: anchor } : { latest: true });
         if (!p) return null;
         if (p.anchorMissing || (p.start > 0 && !p.firstId)) {
-          // a referência saiu da conversa (ou não tem identificador): confere tudo
+          // a referência não está na memória (veio do banco local) ou não tem
+          // identificador: confere a memória inteira
           const before = seen.size;
           return (await readAll()) ? { moved: moved || seen.size > before } : null;
         }
         for (const f of p.failedIds) unreadable.add(f);
-        await take(p.msgs, Boolean(anchor));
+        take(p.msgs, Boolean(anchor));
         if (!p.firstId) return { moved }; // nada antes da referência
         moved = true;
         anchor = p.firstId;
@@ -566,92 +561,185 @@ export class Reader {
       }
     };
 
-    // 0. Primeira carga de mensagens antigas, antes de enviar qualquer coisa: se o
+    /**
+     * O resto do histórico, direto do banco local do WhatsApp Web, 500 mensagens por
+     * consulta. Lista vazia aqui quer dizer que não há nada antes neste computador.
+     * true: chegou ao fim (ou ao período, ou foi cancelado); false: o banco não serviu.
+     */
+    const readHistory = async (): Promise<boolean> => {
+      for (let pages = 0; ; pages++) {
+        if (this.cancelled) {
+          notes.stop = 'cancelled';
+          return true;
+        }
+        if (oldestMs !== null && oldestMs < startMs) {
+          notes.stop = 'period';
+          return true;
+        }
+        if (pages >= MAX_HISTORY_PAGES) {
+          notes.stop = 'limit';
+          return true;
+        }
+        if (!anchor) {
+          dbReason = 'sem-referencia';
+          return false;
+        }
+        if (pages) await this.pause(HISTORY_PAUSE_MS, index);
+        if (this.cancelled) {
+          notes.stop = 'cancelled';
+          return true;
+        }
+        this.progress(index, 'history', seen.size);
+        const h = await S.call<StoreHistory>({ type: 'history', id, before: anchor, count: MSG_PAGE }, 45000).catch((err): StoreHistory => ({
+          ok: false, reason: errCode(err), msgs: [], failedIds: [], oldestId: '', count: 0,
+        }));
+        if (!h.ok) {
+          dbReason = h.reason || 'erro';
+          return false;
+        }
+        if (!h.count) {
+          notes.stop = 'top';
+          return true;
+        }
+        for (const f of h.failedIds) unreadable.add(f);
+        take(h.msgs, true);
+        notes.olderLoads++;
+        if (!h.oldestId || h.oldestId === anchor) {
+          dbReason = 'sem-progresso';
+          return false;
+        }
+        anchor = h.oldestId;
+      }
+    };
+
+    /**
+     * Reserva do banco local: o carregador do WhatsApp (o mesmo pedido da tela ao chegar
+     * ao topo), uma carga por pausa. "Acabou" só quando o WhatsApp diz (noEarlier).
+     */
+    let lastLoad = null as StoreLoad | null;
+    const readWithLoader = async (initial: StoreLoad | null): Promise<void> => {
+      let last = initial;
+      let failing = initial ? !initial.ok : false;
+      let stale = initial && initial.ok && initial.added === 0 && !initial.noEarlier ? 1 : 0;
+      while (!readFailed) {
+        if (this.cancelled) {
+          notes.stop = 'cancelled';
+          break;
+        }
+        if (oldestMs !== null && oldestMs < startMs) {
+          notes.stop = 'period';
+          break;
+        }
+        if (last && last.noEarlier) {
+          notes.stop = 'top';
+          break;
+        }
+        // o WhatsApp continuou lento ou com erro mesmo depois de esperar e pedir de novo
+        if (failing) {
+          notes.stop = 'stuck';
+          break;
+        }
+        // três cargas seguidas sem nada novo, sem o WhatsApp dizer que acabou
+        if (stale >= 3) {
+          notes.stop = 'unconfirmed';
+          break;
+        }
+        if (notes.olderLoads >= MAX_LOADS) {
+          notes.stop = 'limit';
+          break;
+        }
+        if (last) await this.pause(this.pace.older, index);
+        if (this.cancelled) {
+          notes.stop = 'cancelled';
+          break;
+        }
+        this.progress(index, 'older', seen.size);
+        last = await this.loadOlder(id, index);
+        const got = await readBack();
+        if (!got) {
+          readFailed = true;
+          break;
+        }
+        failing = !last.ok && !got.moved;
+        if (got.moved) {
+          notes.olderLoads++;
+          stale = 0;
+        } else if (last.ok) {
+          stale++;
+        }
+      }
+      lastLoad = last;
+    };
+
+    // 0. Sem o banco local, a primeira carga vem antes de enviar qualquer coisa: se o
     //    carregador do WhatsApp não existir ou não funcionar, a conversa ainda pode ir
     //    pela tela. Falha passageira (lento, sem internet) não muda de caminho.
-    this.progress(index, 'older', 0);
-    const first = await this.loadOlder(id, index);
-    if (this.cancelled) return { status: 'error', reason: 'cancelled', notes: { ...notes, stop: 'cancelled' } };
-    if (!first.ok && !TRANSIENT_LOAD.has(first.reason || '')) throw new StoreFallback(first.reason || 'carregador');
+    let first: StoreLoad | null = null;
+    if (!dbReady) {
+      this.progress(index, 'older', 0);
+      first = await this.loadOlder(id, index);
+      if (this.cancelled) return { status: 'error', reason: 'cancelled', notes: { ...notes, stop: 'cancelled' } };
+      if (!first.ok && !TRANSIENT_LOAD.has(first.reason || '')) throw new StoreFallback(first.reason || 'carregador');
+      if (first.ok && first.added > 0) notes.olderLoads++;
+    }
     this.post({ t: 'chat-meta', index, kind: info.kind, phone: info.phone, source: 'store' });
-    if (first.ok && first.added > 0) notes.olderLoads++;
 
     // 1. O que o WhatsApp Web tem na memória, das mais recentes para trás
     this.progress(index, 'reading', 0);
-    let readFailed = (await readBack()) === null;
+    readFailed = (await readBack()) === null;
     // nada lido e nada enviado: a tela ainda pode servir
     if (readFailed && !seen.size) throw new StoreFallback('mensagens-ilegiveis');
+    if (!seen.size && dbReady && !this.cancelled && !readFailed) {
+      // memória vazia (conversa que o WhatsApp ainda não carregou): uma carga traz as
+      // mais recentes, que servem de referência para o banco local
+      this.progress(index, 'older', 0);
+      first = await this.loadOlder(id, index);
+      if (first.ok && first.added > 0) notes.olderLoads++;
+      readFailed = (await readBack()) === null;
+    }
     // nenhuma mensagem, sem o WhatsApp dizer que a conversa acabou: suspeito; a tela
     // pode mostrar mais. Arquivadas não estão na lista da tela: seguem por aqui.
-    if (!seen.size && !first.noEarlier && !this.cancelled && !chat.archived) throw new StoreFallback('sem-mensagens');
+    if (!seen.size && !(first && first.noEarlier) && !this.cancelled && !chat.archived) throw new StoreFallback('sem-mensagens');
 
-    // 2. Mensagens mais antigas, uma carga por pausa (o mesmo pedido que a tela faz ao
-    //    chegar ao topo da conversa); cada carga é lida e enviada assim que chega.
-    //    "Acabou" só quando o WhatsApp diz (noEarlier): lista vazia também acontece
-    //    quando a carga falha.
-    let last = first;
-    let failing = !first.ok;
-    let stale = first.ok && first.added === 0 && !first.noEarlier ? 1 : 0;
-    while (!readFailed) {
-      if (this.cancelled) {
-        notes.stop = 'cancelled';
-        break;
-      }
-      if (oldestMs !== null && oldestMs < startMs) {
-        notes.stop = 'period';
-        break;
-      }
-      if (last.noEarlier) {
-        notes.stop = 'top';
-        break;
-      }
-      // o WhatsApp continuou lento ou com erro mesmo depois de esperar e pedir de novo
-      if (failing) {
-        notes.stop = 'stuck';
-        break;
-      }
-      // três cargas seguidas sem nada novo, sem o WhatsApp dizer que acabou
-      if (stale >= 3) {
-        notes.stop = 'unconfirmed';
-        break;
-      }
-      if (notes.olderLoads >= MAX_LOADS) {
-        notes.stop = 'limit';
-        break;
-      }
-      await this.pause(this.pace.older, index);
-      if (this.cancelled) {
-        notes.stop = 'cancelled';
-        break;
-      }
-      this.progress(index, 'older', seen.size);
-      last = await this.loadOlder(id, index);
-      const got = await readBack();
-      if (!got) {
-        readFailed = true;
-        break;
-      }
-      failing = !last.ok && !got.moved;
-      if (got.moved) {
-        notes.olderLoads++;
-        stale = 0;
-      } else if (last.ok) {
-        stale++;
-      }
-    }
+    // 2. O resto do histórico: pelo banco local; se ele não servir, pelo carregador
+    let viaDb = false;
+    if (dbReady && !readFailed && !this.cancelled) viaDb = await readHistory();
+    if (!viaDb && !readFailed && !this.cancelled && notes.stop !== 'period') await readWithLoader(dbReady ? null : first);
+    if (this.cancelled) notes.stop = 'cancelled';
     this.progress(index, 'reading', seen.size);
 
     // 3. Conferência: tudo o que está na memória agora (mensagens que chegaram durante a
     //    leitura, ou que o WhatsApp pôs fora da ordem esperada); só o que faltou vai
     if (!this.cancelled && !readFailed && !(await readAll())) readFailed = true;
     if (unreadable.size) notes.unreadable = unreadable.size;
-    if (this.cancelled) return { status: seen.size ? 'partial' : 'error', reason: 'cancelled', notes: { ...notes, stop: 'cancelled' } };
+    const cancelledReading = this.cancelled;
+
+    // 4. Mídias, depois do texto inteiro: as mais recentes primeiro, uma por vez. Cada
+    //    uma vai para o .zip e a mensagem é reenviada com o arquivo.
+    if (mediaQueue.length && !cancelledReading) {
+      mediaQueue.sort((x, y) => y.msg.t - x.msg.t);
+      let n = 0;
+      for (const q of mediaQueue) {
+        if (this.cancelled) break;
+        this.progress(index, 'media', ++n, false, mediaQueue.length);
+        await fetchMedia(q.item, q.msg);
+        q.done = true;
+        this.post({ t: 'items', index, items: [q.item] });
+      }
+    }
+    // cancelado antes de baixar todas: as que faltaram ficam registradas com o motivo
+    const left = mediaQueue.filter((q) => !q.done);
+    for (const q of left) q.item.media = { status: 'not-loaded', reason: 'cancelled', name: q.msg.filename || undefined };
+    for (let i = 0; i < left.length; i += 300) this.post({ t: 'items', index, items: left.slice(i, i + 300).map((q) => q.item) });
+
+    if (cancelledReading) return { status: seen.size ? 'partial' : 'error', reason: 'cancelled', notes: { ...notes, stop: 'cancelled' } };
     if (readFailed || unreadable.size) {
       const detail = readFailed ? 'dados-internos:leitura-falhou' : `dados-internos:${unreadable.size}-ilegiveis`;
       return { status: seen.size ? 'partial' : 'error', reason: 'read-failed', notes, detail };
     }
     if (notes.stop === 'limit' || notes.stop === 'stuck' || notes.stop === 'unconfirmed') {
-      return { status: 'partial', reason: notes.stop, notes, detail: last.ok ? undefined : `carregador:${last.reason || '?'}` };
+      const why = [dbReason ? `banco:${dbReason}` : '', lastLoad && !lastLoad.ok ? `carregador:${lastLoad.reason || '?'}` : ''].filter(Boolean).join('; ');
+      return { status: 'partial', reason: notes.stop, notes, detail: why || undefined };
     }
     return { status: 'done', reason: '', notes };
   }

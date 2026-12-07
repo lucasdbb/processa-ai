@@ -127,6 +127,9 @@ const daysAgo = (n, h = 0, m = 0) => {
     downloads: window.__fixture.downloads,
     storeLoads: window.__fixture.storeLoads,
     maxLoadsRunning: window.__fixture.maxLoadsRunning,
+    dbPages: window.__fixture.dbPages,
+    maxDbRunning: window.__fixture.maxDbRunning,
+    byId: window.__fixture.byId,
     groupFetches: window.__fixture.groupFetches,
     chatOpen: window.__fixture.chatOpen,
     mediaSizes: window.__fixture.mediaSizes,
@@ -191,8 +194,9 @@ const daysAgo = (n, h = 0, m = 0) => {
   if (want('conversas')) {
     const { wa, panel } = await fresh();
     await selectChats(panel, ['Ana Souza', '+55 11 91234-5678', 'Família Silva', 'Grupo Não Lido', ['Carlos', 1], 'José Lima']);
-    await setFormats(panel, 'data-format', ['html', 'xlsx', 'json']);
-    if (!(await panel.isChecked('#include-media'))) await panel.check('#include-media');
+    await setFormats(panel, 'data-format', ['html', 'xlsx', 'json', 'md']);
+    await panel.click('[data-media="with"]');
+    check('escolha "Com mídias" marcada, com a dica do tempo', (await panel.getAttribute('[data-media="with"]', 'aria-checked')) === 'true' && /Demora mais/.test(await panel.textContent('#media-hint')), await panel.textContent('#media-hint'));
     await panel.selectOption('#pace', 'rapido');
     check('botão diz quantas conversas', (await panel.textContent('#btn-export-label')) === 'Exportar 6 conversas', await panel.textContent('#btn-export-label'));
     await wa.bringToFront();
@@ -206,6 +210,8 @@ const daysAgo = (n, h = 0, m = 0) => {
     check('nenhuma função que marca, envia ou apaga foi chamada', fx.forbidden.length === 0, fx.forbidden);
     check('mídias baixadas com as opções do próprio WhatsApp Web', fx.downloads.length > 0 && fx.downloads.every((d) => JSON.stringify(d.opts) === JSON.stringify(DOWNLOAD_OPTIONS)), fx.downloads.map((d) => d.type));
     check('visualização única nunca é baixada', !fx.downloads.some((d) => d.viewOnce));
+    check('histórico pelo banco local, sem o carregador e sem duas consultas juntas', fx.dbPages >= 6 && fx.storeLoads === 0 && fx.maxDbRunning === 1, { consultas: fx.dbPages, cargas: fx.storeLoads, max: fx.maxDbRunning });
+    check('mídias de mensagens fora da memória buscadas pelo identificador', fx.byId > 0, fx.byId);
 
     const { files } = await zipOf(job);
     const names = Object.keys(files);
@@ -258,6 +264,11 @@ const daysAgo = (n, h = 0, m = 0) => {
     check('nomes que só diferem no acento: o José certo', jose.messages[0].text === 'Sou o José com acento');
     const report = text(files, 'relatorio.txt');
     check('relatório diz como foi lido', /Leitura: pelos dados do WhatsApp Web, sem abrir as conversas/.test(report) && /visualização única/.test(report), report.split('\r\n').find((l) => l.startsWith('Leitura')));
+    const md = text(files, 'conversas/Ana Souza/conversa.md');
+    check('Markdown: título, um título por dia e cada mensagem com hora e autor', md.startsWith('# Ana Souza\n') && /\n## \d{2}\/\d{2}\/\d{4}\n/.test(md) && md.includes('· Ana Souza**  \nBom dia! Tudo certo para a reunião?') && md.includes('· Você**  \nTudo certo 😀 até amanhã.'), md.slice(0, 300));
+    check('Markdown: imagem embutida, documento como link, mídia que faltou com o motivo', /!\[Imagem\]\(midias\/\d{4}-\d{2}-\d{2}_[\d-]+-imagem-\d{4}\.(jpg|png)\)/.test(md) && /\[contrato-honorarios\.pdf\]\(midias\/[^)]+\.pdf\)/.test(md) && md.includes('visualização única: o WhatsApp não deixa salvar'));
+    check('Markdown: texto com HTML sai literal (sem virar HTML)', md.includes('Combinado \\<b>sem HTML\\</b> & "aspas"'));
+    check('LEIA-ME explica o conversa.md', /conversa\.md: texto em Markdown/.test(text(files, 'LEIA-ME.txt')));
     check('painel: "Exportação concluída"', (await panel.textContent('#job-title')) === 'Exportação concluída');
   }
 
@@ -289,7 +300,22 @@ const daysAgo = (n, h = 0, m = 0) => {
 
   // ── 4. Conversa grande ──
   if (want('grande')) {
-    const { wa, panel } = await fresh();
+    {
+      // pelo banco local (o caminho principal da 1.2.0)
+      const { wa, panel } = await fresh();
+      const t0 = Date.now();
+      const job = await exportOne(panel, wa, 'Arquivo Morto', 300000);
+      const secs = Math.round((Date.now() - t0) / 1000);
+      const { files } = await zipOf(job);
+      const big = json(files, 'conversas/Arquivo Morto/conversa.json');
+      const nums = big.messages.map((m) => Number((m.text.match(/(\d+)$/) || [])[1]));
+      const fx = await fixture(wa);
+      const notes = reportChat(files, 'Arquivo Morto').notes;
+      check('banco local: 5.200 mensagens, em ordem, sem repetir', big.messages.length === 5200 && nums.every((n, i) => n === i + 1), big.messages.length);
+      check('banco local: "início da conversa" confirmado pela consulta vazia, sem o carregador', notes.stop === 'top' && fx.storeLoads === 0 && fx.dbPages === 12 && fx.maxDbRunning === 1, { ...notes, consultas: fx.dbPages, cargas: fx.storeLoads, segundos: secs });
+    }
+    // pelo carregador (reserva quando o banco local não existe)
+    const { wa, panel } = await fresh('?banco=sem');
     await selectChats(panel, ['Arquivo Morto']);
     await setFormats(panel, 'data-format', ['json']);
     await panel.selectOption('#pace', 'rapido');
@@ -313,7 +339,7 @@ const daysAgo = (n, h = 0, m = 0) => {
 
   // ── 5. Cancelar no meio ──
   if (want('cancelar')) {
-    const { wa, panel } = await fresh();
+    const { wa, panel } = await fresh('?banco=sem');
     await selectChats(panel, ['Arquivo Morto', 'Contato 01']);
     await setFormats(panel, 'data-format', ['json']);
     await panel.selectOption('#pace', 'rapido');
@@ -337,7 +363,7 @@ const daysAgo = (n, h = 0, m = 0) => {
 
   // ── 6. Fechar a aba no meio ──
   if (want('aba')) {
-    const { wa, panel } = await fresh();
+    const { wa, panel } = await fresh('?banco=sem');
     await selectChats(panel, ['Arquivo Morto']);
     await setFormats(panel, 'data-format', ['json']);
     await panel.selectOption('#pace', 'rapido');
@@ -395,7 +421,7 @@ const daysAgo = (n, h = 0, m = 0) => {
 
   // ── 8. Reserva: sem o carregador de mensagens antigas, a conversa vai pela tela ──
   if (want('reserva')) {
-    const { wa, panel } = await fresh('?dados=sem-carregador');
+    const { wa, panel } = await fresh('?dados=sem-carregador&banco=sem');
     await selectChats(panel, ['Ana Souza', 'Grupo Não Lido', 'Arquivada Antiga']);
     await setFormats(panel, 'data-format', ['json']);
     await panel.selectOption('#pace', 'rapido');
@@ -429,7 +455,7 @@ const daysAgo = (n, h = 0, m = 0) => {
 
   // ── 10. Nada exportado: sem .zip vazio, com diagnóstico ──
   if (want('vazio')) {
-    const { wa, panel } = await fresh('?dados=sem-carregador');
+    const { wa, panel } = await fresh('?dados=sem-carregador&banco=sem');
     const before = await sw.evaluate(() => chrome.downloads.search({}).then((r) => r.length));
     await selectChats(panel, ['Grupo Não Lido']);
     await wa.bringToFront();
@@ -493,7 +519,7 @@ const daysAgo = (n, h = 0, m = 0) => {
     }
     {
       // a 2.ª carga passa do prazo da ponte (20 s) e só termina depois
-      const { wa, panel } = await fresh('?carregador=lento&carga=5');
+      const { wa, panel } = await fresh('?carregador=lento&carga=5&banco=sem');
       const job = await exportOne(panel, wa, 'Ana Souza', 240000);
       const c = job && job.chats[0];
       const fx = await fixture(wa);
@@ -504,7 +530,7 @@ const daysAgo = (n, h = 0, m = 0) => {
     }
     {
       // depois da 1.ª carga, o carregador dá erro (ex.: sem internet)
-      const { wa, panel } = await fresh('?carregador=falha&carga=5');
+      const { wa, panel } = await fresh('?carregador=falha&carga=5&banco=sem');
       const job = await exportOne(panel, wa, 'Ana Souza');
       const c = job && job.chats[0];
       check('carregador com erro: a conversa sai incompleta (não "completa")', c && c.status === 'partial' && c.reason === 'stuck' && /carregador-com-erro/.test(c.detail || ''), c && [c.status, c.reason, c.detail]);
@@ -515,7 +541,7 @@ const daysAgo = (n, h = 0, m = 0) => {
     }
     {
       // depois da 1.ª carga, lista vazia sem o WhatsApp dizer que acabou
-      const { wa, panel } = await fresh('?carregador=sem-fim&carga=5');
+      const { wa, panel } = await fresh('?carregador=sem-fim&carga=5&banco=sem');
       const job = await exportOne(panel, wa, 'Ana Souza');
       const c = job && job.chats[0];
       const fx = await fixture(wa);
@@ -530,7 +556,7 @@ const daysAgo = (n, h = 0, m = 0) => {
 
   // ── 12. Cargas grandes e mensagem nova no meio da leitura ──
   if (want('carga')) {
-    const { wa, panel } = await fresh('?carga=1500');
+    const { wa, panel } = await fresh('?carga=1500&banco=sem');
     await selectChats(panel, ['Arquivo Morto']);
     await setFormats(panel, 'data-format', ['json']);
     await panel.selectOption('#pace', 'rapido');
@@ -551,7 +577,7 @@ const daysAgo = (n, h = 0, m = 0) => {
 
   // ── 13. Aba escondida: pausa e avisa o painel também pelos dados internos ──
   if (want('pausa')) {
-    const { wa, panel } = await fresh();
+    const { wa, panel } = await fresh('?banco=sem');
     await selectChats(panel, ['Arquivo Morto']);
     await setFormats(panel, 'data-format', ['json']);
     await panel.selectOption('#pace', 'rapido');
@@ -577,6 +603,76 @@ const daysAgo = (n, h = 0, m = 0) => {
     const { files } = await zipOf(job);
     const big = json(files, 'conversas/Arquivo Morto/conversa.json');
     check('depois de voltar, termina completa', job && job.chats[0].status === 'done' && big.messages.length === 5200, job && [job.chats[0].status, big && big.messages.length]);
+  }
+
+  // ── 14. Banco local: ordem invertida, forma antiga e erro no meio ──
+  if (want('banco')) {
+    for (const [mode, label] of [['desc', 'páginas da mais nova para a mais antiga'], ['antigo', 'só a forma antiga (msgFindQuery)'], ['quebra', 'erro na 2.ª consulta: segue pelo carregador']]) {
+      const { wa, panel } = await fresh(`?banco=${mode}`);
+      const job = await exportOne(panel, wa, 'Arquivo Morto', 600000);
+      const { files } = await zipOf(job);
+      const big = json(files, 'conversas/Arquivo Morto/conversa.json');
+      const nums = big.messages.map((m) => Number((m.text.match(/(\d+)$/) || [])[1]));
+      const fx = await fixture(wa);
+      const ok = job && job.chats[0].status === 'done' && big.messages.length === 5200 && nums.every((n, i) => n === i + 1);
+      const path = mode === 'quebra' ? fx.dbPages === 2 && fx.storeLoads > 0 : fx.dbPages === 12 && fx.storeLoads === 0;
+      check(`banco local, ${label}: 5.200 mensagens em ordem`, ok && path, { status: job && job.chats[0].status, n: big.messages.length, consultas: fx.dbPages, cargas: fx.storeLoads });
+    }
+  }
+
+  // ── 15. Só o texto (rápido) ──
+  if (want('texto')) {
+    const { wa, panel } = await fresh();
+    await selectChats(panel, ['Ana Souza', 'Família Silva']);
+    await setFormats(panel, 'data-format', ['json', 'md']);
+    await panel.click('[data-media="without"]');
+    check('escolha "Só o texto (rápido)" marcada, com a dica', (await panel.getAttribute('[data-media="without"]', 'aria-checked')) === 'true' && /bem mais rápido/.test(await panel.textContent('#media-hint')), await panel.textContent('#media-hint'));
+    await panel.selectOption('#pace', 'normal');
+    await wa.bringToFront();
+    const t0 = Date.now();
+    await panel.click('#btn-export');
+    const job = await waitJobEnd(panel, 120000);
+    const secs = (Date.now() - t0) / 1000;
+    const fx = await fixture(wa);
+    check('só o texto: nenhuma mídia baixada', fx.downloads.length === 0 && fx.byId === 0, fx.downloads.length);
+    const { files } = await zipOf(job);
+    const ana = json(files, 'conversas/Ana Souza/conversa.json');
+    const medias = ana.messages.filter((m) => m.media);
+    check('só o texto: todas as mensagens, cada mídia no lugar como "não incluída"', ana.messages.length === 18 && medias.length > 0 && medias.every((m) => m.media.status === 'skipped') && !Object.keys(files).some((n) => n.includes('/midias/')), { n: ana.messages.length, medias: medias.map((m) => m.media.status) });
+    check('só o texto: rápido mesmo no ritmo Normal', job.chats.every((c) => c.status === 'done') && secs < 25, { segundos: secs });
+    check('só o texto: o Markdown diz "não incluída"', text(files, 'conversas/Ana Souza/conversa.md').includes('não incluída (opção desligada)'));
+    // a escolha fica guardada para a próxima vez
+    await panel.click('#btn-new');
+    await panel.waitForSelector('#form-view:not([hidden])', { timeout: 20000 });
+    await panel.reload();
+    await panel.waitForSelector('[data-media="without"][aria-checked="true"]', { timeout: 10000 }).catch(() => null);
+    check('a escolha "Só o texto" fica guardada', (await panel.getAttribute('[data-media="without"]', 'aria-checked')) === 'true');
+    await panel.click('[data-media="with"]');
+  }
+
+  // ── 16. Mídias depois do texto: cancelar durante as mídias não corta a conversa ──
+  if (want('midias')) {
+    const { wa, panel } = await fresh();
+    await selectChats(panel, ['Ana Souza']);
+    await setFormats(panel, 'data-format', ['json']);
+    await panel.click('[data-media="with"]');
+    await panel.selectOption('#pace', 'calmo');
+    await wa.bringToFront();
+    await panel.click('#btn-export');
+    const inMedia = await waitFor(async () => {
+      const j = await jobOf(panel);
+      return j && j.current && j.current.phase === 'media' && j.current.total ? j.current : null;
+    }, 60000, 150);
+    check('fase de mídias depois do texto, com "N de M"', inMedia && inMedia.total >= 5 && /baixando mídias \(\d+ de \d+\)/.test(await panel.textContent('#job-current')), { atual: inMedia, painel: await panel.textContent('#job-current') });
+    await panel.click('#btn-cancel');
+    await panel.click('#cancel-ok');
+    const job = await waitJobEnd(panel, 60000);
+    const c = job && job.chats[0];
+    const { files } = await zipOf(job);
+    const ana = json(files, 'conversas/Ana Souza/conversa.json');
+    const cancelled = ana ? ana.messages.filter((m) => m.media && m.media.reason === 'cancelled') : [];
+    check('cancelar nas mídias: a conversa sai inteira (18), não incompleta', job && job.endReason === 'cancelled' && c.status === 'done' && ana.messages.length === 18 && !ana.incomplete, c && [c.status, c.reason, ana && ana.messages.length]);
+    check('as mídias que faltaram ficam registradas como canceladas', cancelled.length > 0 && /não baixada: a exportação foi cancelada antes/.test(text(files, 'relatorio.txt')), cancelled.length);
   }
 
   check('sem erros de console no painel', consoleErrors.length === 0, consoleErrors.slice(0, 5));
