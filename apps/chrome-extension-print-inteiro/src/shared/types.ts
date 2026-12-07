@@ -139,6 +139,10 @@ export interface CaptureContext {
   origIndex?: number;
   origUrl?: string;
   origPinned?: boolean;
+  /** Escopo de zoom da aba antes do lote (para devolver no fim). */
+  origZoomScope?: 'per-origin' | 'per-tab';
   /** A extensão pediu <all_urls> para este lote e deve retirá-lo no fim. */
   removeAllUrls?: boolean;
+  /** Aba da página da extensão que comanda o lote (se ela fechar, o service worker arruma). */
+  appTabId?: number;
 }
