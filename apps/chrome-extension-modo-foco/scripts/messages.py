@@ -36,8 +36,7 @@ M = {
   'focusHeading': ('Foco em andamento', 'Focus in progress'),
   'timerLabel': ('Tempo restante', 'Time left'),
   'focusUntil': ('Bloqueado até $TIME$', 'Blocked until $TIME$'),
-  'focusLockedNote': ('Não dá para cancelar, pausar nem encurtar. Você pode adicionar sites e prolongar o tempo.',
-                      "You can't cancel, pause or shorten it. You can add sites and extend the time."),
+  'focusLockedNote': ('Não dá para cancelar, pausar nem encurtar.', "You can't cancel, pause or shorten it."),
   'extendHeading': ('Prolongar', 'Extend'),
   'extendButton': ('+$MIN$ min', '+$MIN$ min'),
   'extendButtonLabel': ('Prolongar $MIN$ minutos', 'Extend by $MIN$ minutes'),
@@ -67,8 +66,7 @@ M = {
   'errTooLong': ('O foco pode ir no máximo até 12 horas a partir de agora.', 'Focus can last at most 12 hours from now.'),
   'errInactive': ('O foco já terminou.', 'Focus has already ended.'),
   'errGeneric': ('Algo deu errado. Tente de novo.', 'Something went wrong. Please try again.'),
-  'footerLimits': ('Vale só neste navegador e fora da aba anônima. Desativar a extensão desfaz o bloqueio.',
-                   'Works only in this browser and outside incognito. Disabling the extension lifts the block.'),
+  'footerLimits': ('Não vale na aba anônima nem com a extensão desativada.', "Doesn't apply in incognito or with the extension disabled."),
   'blockedPageTitle': ('Site bloqueado · Modo Foco', 'Site blocked · Focus Mode'),
   'blockedHeading': ('$SITE$ está bloqueado', '$SITE$ is blocked'),
   'blockedHeadingGeneric': ('Este site está bloqueado', 'This site is blocked'),
@@ -83,11 +81,39 @@ M = {
   'doneOpenSite': ('Abrir $SITE$', 'Open $SITE$'),
   'notifyDoneTitle': ('Foco concluído', 'Focus complete'),
   'notifyDoneMessage': ('Os sites bloqueados voltaram a abrir. Bom trabalho!', 'Your blocked sites are open again. Well done!'),
+  'brandOverline': ('A Nova Advocacia', 'A Nova Advocacia'),
+  'brandSub': ('Bloqueio de sites', 'Site blocker'),
+  'statsTodayOne': ('Hoje: $COUNT$ foco · $DURATION$', 'Today: $COUNT$ session · $DURATION$'),
+  'statsTodayMany': ('Hoje: $COUNT$ focos · $DURATION$', 'Today: $COUNT$ sessions · $DURATION$'),
+  'summaryTitle': ('Foco concluído', 'Focus complete'),
+  'summaryText': ('$DURATION$ · terminou às $TIME$.', '$DURATION$ · ended at $TIME$.'),
+  'summaryAttemptsNone': ('Nenhuma tentativa de abrir os sites bloqueados.', 'No attempts to open the blocked sites.'),
+  'summaryAttemptsOne': ('$COUNT$ tentativa bloqueada.', '$COUNT$ attempt blocked.'),
+  'summaryAttemptsMany': ('$COUNT$ tentativas bloqueadas.', '$COUNT$ attempts blocked.'),
+  'summaryDismiss': ('Fechar resumo', 'Close summary'),
+  'suggestionsLabel': ('Sugestões', 'Suggestions'),
+  'suggestionAddLabel': ('Adicionar $SITE$ à lista', 'Add $SITE$ to the list'),
+  'endPreview': ('$DURATION$ · termina às $TIME$', '$DURATION$ · ends at $TIME$'),
+  'endPreviewTomorrow': ('$DURATION$ · termina amanhã às $TIME$', '$DURATION$ · ends tomorrow at $TIME$'),
+  'startedAt': ('Iniciado às $TIME$', 'Started at $TIME$'),
+  'attemptsOne': ('$COUNT$ tentativa bloqueada neste foco', '$COUNT$ attempt blocked this session'),
+  'attemptsMany': ('$COUNT$ tentativas bloqueadas neste foco', '$COUNT$ attempts blocked this session'),
+  'blockedAttempts': ('Você já tentou abrir $SITE$ $COUNT$ vezes neste foco.', "You've tried to open $SITE$ $COUNT$ times this session."),
+  'blockedTabTitle': ('$TIME$ · bloqueado', '$TIME$ · blocked'),
+  'blockedTip1': ('Respire fundo. A vontade de abrir este site passa em poucos segundos.', 'Take a breath. The urge to open this site fades in a few seconds.'),
+  'blockedTip2': ('Lembrou de algo importante? Anote e resolva quando o foco acabar.', 'Remembered something important? Write it down and handle it after focus ends.'),
+  'blockedTip3': ('Volte para a tarefa que você escolheu. Ela rende mais do que esta aba.', 'Go back to the task you chose. It is worth more than this tab.'),
+  'blockedTip4': ('Feche esta aba e siga em frente.', 'Close this tab and keep going.'),
+  'blockedTip5': ('Cada tentativa resistida conta. Continue.', 'Every attempt you resist counts. Keep going.'),
+  'blockedTip6': ('O tempo de foco foi escolha sua. Honre o combinado com você.', 'This focus time was your choice. Keep the promise you made to yourself.'),
+  'commandOpen': ('Abrir o Modo Foco', 'Open Focus Mode'),
+  'footerShortcut': ('Atalho: $KEYS$', 'Shortcut: $KEYS$'),
 }
 
 # Ordem fixa dos valores passados em chrome.i18n.getMessage(chave, [valores]):
-# numa mensagem com sites e horário, os sites vêm primeiro ($1) e o horário depois ($2).
-ORDER = ['SITE', 'SITES', 'INPUT', 'MIN', 'MAX', 'TIME']
+# site/sites, entrada, contagem, minutos, máximo, duração, horário e teclas, nesta ordem
+# (ex.: em "$DURATION$ · termina às $TIME$", a duração é $1 e o horário é $2).
+ORDER = ['SITE', 'SITES', 'INPUT', 'COUNT', 'MIN', 'MAX', 'DURATION', 'TIME', 'KEYS']
 
 def entry(text, key):
     out = {'message': text}

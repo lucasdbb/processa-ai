@@ -117,7 +117,7 @@
     }
   },
   "focusLockedNote": {
-    "message": "Não dá para cancelar, pausar nem encurtar. Você pode adicionar sites e prolongar o tempo."
+    "message": "Não dá para cancelar, pausar nem encurtar."
   },
   "extendHeading": {
     "message": "Prolongar"
@@ -263,7 +263,7 @@
     "message": "Algo deu errado. Tente de novo."
   },
   "footerLimits": {
-    "message": "Vale só neste navegador e fora da aba anônima. Desativar a extensão desfaz o bloqueio."
+    "message": "Não vale na aba anônima nem com a extensão desativada."
   },
   "blockedPageTitle": {
     "message": "Site bloqueado · Modo Foco"
@@ -323,5 +323,174 @@
   },
   "notifyDoneMessage": {
     "message": "Os sites bloqueados voltaram a abrir. Bom trabalho!"
+  },
+  "brandOverline": {
+    "message": "A Nova Advocacia"
+  },
+  "brandSub": {
+    "message": "Bloqueio de sites"
+  },
+  "statsTodayOne": {
+    "message": "Hoje: $COUNT$ foco · $DURATION$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "statsTodayMany": {
+    "message": "Hoje: $COUNT$ focos · $DURATION$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "summaryTitle": {
+    "message": "Foco concluído"
+  },
+  "summaryText": {
+    "message": "$DURATION$ · terminou às $TIME$.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "summaryAttemptsNone": {
+    "message": "Nenhuma tentativa de abrir os sites bloqueados."
+  },
+  "summaryAttemptsOne": {
+    "message": "$COUNT$ tentativa bloqueada.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryAttemptsMany": {
+    "message": "$COUNT$ tentativas bloqueadas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryDismiss": {
+    "message": "Fechar resumo"
+  },
+  "suggestionsLabel": {
+    "message": "Sugestões"
+  },
+  "suggestionAddLabel": {
+    "message": "Adicionar $SITE$ à lista",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "endPreview": {
+    "message": "$DURATION$ · termina às $TIME$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "endPreviewTomorrow": {
+    "message": "$DURATION$ · termina amanhã às $TIME$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "startedAt": {
+    "message": "Iniciado às $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "attemptsOne": {
+    "message": "$COUNT$ tentativa bloqueada neste foco",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "attemptsMany": {
+    "message": "$COUNT$ tentativas bloqueadas neste foco",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "blockedAttempts": {
+    "message": "Você já tentou abrir $SITE$ $COUNT$ vezes neste foco.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "blockedTabTitle": {
+    "message": "$TIME$ · bloqueado",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "blockedTip1": {
+    "message": "Respire fundo. A vontade de abrir este site passa em poucos segundos."
+  },
+  "blockedTip2": {
+    "message": "Lembrou de algo importante? Anote e resolva quando o foco acabar."
+  },
+  "blockedTip3": {
+    "message": "Volte para a tarefa que você escolheu. Ela rende mais do que esta aba."
+  },
+  "blockedTip4": {
+    "message": "Feche esta aba e siga em frente."
+  },
+  "blockedTip5": {
+    "message": "Cada tentativa resistida conta. Continue."
+  },
+  "blockedTip6": {
+    "message": "O tempo de foco foi escolha sua. Honre o combinado com você."
+  },
+  "commandOpen": {
+    "message": "Abrir o Modo Foco"
+  },
+  "footerShortcut": {
+    "message": "Atalho: $KEYS$",
+    "placeholders": {
+      "keys": {
+        "content": "$1"
+      }
+    }
   }
 }

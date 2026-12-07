@@ -17,7 +17,7 @@ if grep -q '"key"' manifest.json; then
   echo "manifest.json tem o campo key: a Web Store recusa itens novos com ele." >&2
   exit 1
 fi
-for f in icons/icon-16.png icons/icon-32.png icons/icon-48.png icons/icon-128.png \
+for f in fonts/sora.woff2 fonts/inter.woff2 fonts/OFL-Sora.txt fonts/OFL-Inter.txt icons/icon-16.png icons/icon-32.png icons/icon-48.png icons/icon-128.png \
          _locales/en/messages.json _locales/pt_BR/messages.json src/background.js src/blocked.html src/popup.html; do
   [ -f "$f" ] || { echo "Arquivo ausente: $f" >&2; exit 1; }
 done
@@ -25,6 +25,6 @@ done
 mkdir -p dist
 OUT="dist/modo-foco-$VERSION.zip"
 rm -f "$OUT"
-zip -q -r -X "$OUT" manifest.json _locales icons src -x '*.DS_Store' -x '*/.*'
+zip -q -r -X "$OUT" manifest.json _locales icons fonts src -x '*.DS_Store' -x '*/.*'
 echo "Pacote: $OUT"
 unzip -l "$OUT"

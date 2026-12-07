@@ -3,7 +3,7 @@
   "name": "__MSG_extName__",
   "short_name": "__MSG_extShortName__",
   "description": "__MSG_extDescription__",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "default_locale": "en",
   "minimum_chrome_version": "116",
   "icons": {
@@ -24,6 +24,14 @@
     "service_worker": "src/background.js",
     "type": "module"
   },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+F"
+      },
+      "description": "__MSG_commandOpen__"
+    }
+  },
   "permissions": [
     "declarativeNetRequestWithHostAccess",
     "storage",
@@ -35,8 +43,12 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["src/blocked.html"],
-      "matches": ["*://*/*"]
+      "resources": [
+        "src/blocked.html"
+      ],
+      "matches": [
+        "*://*/*"
+      ]
     }
   ]
 }

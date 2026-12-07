@@ -39,10 +39,10 @@ Requested at runtime, one site at a time (for example *://*.instagram.com/*), on
 ### storage
 
 ```
-Stores, only on the user's device (chrome.storage.local), the block list and the absolute end time of the current focus session, so the session survives closing Chrome, restarting the computer and service worker suspension. Nothing is synced or sent anywhere.
+Stores, only on the user's device (chrome.storage.local): the block list; the absolute start and end time of the current focus session and how many times each blocked site was opened during it (shown to the user as "blocked attempts"); the last finished session, for the summary card; a history of the last 100 sessions with start, end, length, number of sites and number of attempts but no site names (shown as "today: N sessions"); and the last duration picked. chrome.storage.session briefly keeps sites waiting for the user's answer to Chrome's permission prompt. This lets a session survive closing Chrome, restarting the computer and service worker suspension. Nothing is synced or sent anywhere.
 ```
 
-> Guarda só no aparelho a lista de sites e o horário absoluto de término do foco, para o foco sobreviver a fechar o Chrome, reiniciar o computador e à suspensão do service worker. Nada é sincronizado nem enviado.
+> Guarda só no aparelho: a lista de sites; o início e o término do foco atual e quantas vezes cada site bloqueado foi aberto nele (o "tentativas bloqueadas" da tela); o último foco concluído, para o resumo; um histórico dos últimos 100 focos com início, término, duração, número de sites e de tentativas, sem os nomes dos sites (o "Hoje: N focos"); e a última duração escolhida. O `chrome.storage.session` guarda por pouco tempo os sites que esperam a resposta ao pedido de permissão. Nada é sincronizado nem enviado.
 
 ### alarms
 
@@ -60,17 +60,37 @@ Shows a single "Focus complete" notification when a focus session ends (includin
 
 > Mostra uma única notificação "Foco concluído" quando o foco termina, inclusive ao reabrir o Chrome depois do término.
 
+### Atalho de teclado (não é permissão)
+
+O atalho `Alt+Shift+F` vem da chave `commands` do manifest (comando reservado `_execute_action`, que abre o popup). Não é uma permissão e não aparece nesta aba. Referência: https://developer.chrome.com/docs/extensions/reference/api/commands.
+
 ## Remote code (código remoto)
 
-Escolher **"No, I am not using remote code"**. Todo o JavaScript está no pacote: não há scripts externos, `eval` nem bibliotecas baixadas.
+Escolher **"No, I am not using remote code"**. Todo o JavaScript e as fontes estão no pacote: não há scripts externos, `eval`, Google Fonts nem bibliotecas baixadas.
 
 ## Data usage (uso de dados)
 
-Não marcar nenhuma categoria de dados: a extensão não coleta nem transmite dados do usuário.
+**Correção em relação à versão 1.0.0.** A orientação anterior era não marcar nenhuma categoria. A FAQ de dados do usuário da Web Store diz o contrário para dados que ficam no aparelho:
 
-Marcar as três declarações:
-- I do not sell or transfer user data to third parties, outside of the approved use cases.
-- I do not use or transfer user data for purposes that are unrelated to my item's single purpose.
-- I do not use or transfer user data to determine creditworthiness or for lending purposes.
+> "Extensions are required to disclose how they handle user data, even when data is processed or stored locally on a user's device and is not transmitted to external servers or third parties."
+> ([User Data FAQ, pergunta 3](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq))
 
-**Política de privacidade:** `store/privacy-policy.html`. Ela precisa estar num endereço público, por exemplo no GitHub Pages do repositório. Coloque esse endereço no campo "Privacy policy".
+A mesma FAQ inclui, entre os dados do usuário, a atividade de navegação: "any information about the websites or other web resources a user requests or interacts with, including the domains or URLs the browser interacts with" (pergunta 4).
+
+O Modo Foco faz isso, sempre no aparelho e sem enviar nada:
+- confere o endereço das abas **só dos sites da lista**, para mandá-las à página de bloqueio;
+- guarda a lista de domínios e quantas vezes cada site bloqueado foi aberto durante o foco.
+
+Por isso:
+
+1. Na pergunta "What personal and sensitive data do you plan to collect from users now or in the future?", marque **só Web history** ("The list of web pages a user has visited, as well as associated data such as page title and time of visit"). É a categoria mais próxima da contagem de tentativas por site. Não marque as outras: Personally identifiable information, Health information, Financial and payment information, Authentication information, Personal communications, Location, User activity e Website content.
+2. Marque as três declarações. Na imagem da documentação elas aparecem assim:
+   - I do not sell user data to third parties.
+   - I do not use or transfer user data for purposes that are unrelated to my item's single purpose.
+   - I do not use or transfer user data to determine creditworthiness or for lending purposes.
+
+O painel avisa que esse formulário aparece publicamente na página do item. A ficha da loja vai mostrar *Web history*, e a descrição e a política explicam que nada sai do computador.
+
+Os nomes e as definições acima vêm da imagem do formulário na página [Fill out the privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy), atualizada pela última vez em 2020. O painel atual pode ter mudado algum texto: confira na hora de preencher. Nenhuma conta de desenvolvedor foi usada.
+
+**Política de privacidade:** `store/privacy-policy.html`, no visual da A Nova Advocacia. Ela explica o que a extensão usa e guarda, por quanto tempo e como apagar, como a FAQ sugere (pergunta 7). Precisa estar num endereço público, por exemplo no GitHub Pages do repositório. Coloque esse endereço no campo "Privacy policy". Publicada junto com a pasta da extensão, a página usa as fontes de `fonts/`; sozinha, usa as fontes do sistema.

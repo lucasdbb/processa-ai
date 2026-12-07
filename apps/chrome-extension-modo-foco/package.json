@@ -1,6 +1,6 @@
 {
   "name": "modo-foco",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Extensão do Chrome que bloqueia sites escolhidos por um tempo definido. Este arquivo só serve para rodar os testes; não vai no pacote da Web Store.",
   "type": "module",

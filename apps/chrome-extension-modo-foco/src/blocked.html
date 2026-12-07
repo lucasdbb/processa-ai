@@ -1,35 +1,52 @@
 <!doctype html>
-<html>
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Modo Foco</title>
   <link rel="icon" href="../icons/icon-32.png">
-  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="base.css">
   <link rel="stylesheet" href="blocked.css">
 </head>
-<body>
-  <main class="page">
-    <div class="panel">
-      <img class="logo" src="../icons/icon-128.png" alt="" width="72" height="72">
+<body class="blocked-page">
+  <main class="stage">
+    <p class="overline"><span class="glow-dot" aria-hidden="true"></span><span data-i18n="extShortName">Modo Foco</span><span aria-hidden="true">·</span><span data-i18n="brandOverline">A Nova Advocacia</span></p>
 
-      <section id="active-view" aria-labelledby="blocked-heading" hidden>
-        <h1 id="blocked-heading"></h1>
-        <p id="timer" class="timer huge" role="timer" data-i18n-attr="aria-label:timerLabel">00:00</p>
-        <p id="until" class="until"></p>
-        <p class="encourage" data-i18n="blockedEncourage"></p>
-      </section>
+    <section id="active-view" class="view" aria-labelledby="blocked-heading" hidden>
+      <div class="ring ring-hero">
+        <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="ring-gradient" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#00F0FF"/>
+              <stop offset="100%" stop-color="#6366F1"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-track" cx="60" cy="60" r="52" stroke-width="5"/>
+          <circle id="ring-progress" class="ring-progress" cx="60" cy="60" r="52" stroke-width="5"/>
+        </svg>
+        <div class="ring-center">
+          <p id="timer" class="timer" role="timer" data-i18n-attr="aria-label:timerLabel">00:00</p>
+          <p id="until" class="until"></p>
+        </div>
+      </div>
+      <h1 id="blocked-heading" class="headline"></h1>
+      <p id="attempts" class="badge badge-purple" hidden></p>
+      <p id="tip" class="tip"></p>
+    </section>
 
-      <section id="ending-view" hidden>
-        <h1 data-i18n="endingText"></h1>
-      </section>
+    <section id="ending-view" class="view" hidden>
+      <h1 class="headline" data-i18n="endingText"></h1>
+    </section>
 
-      <section id="done-view" aria-labelledby="done-heading" hidden>
-        <h1 id="done-heading" data-i18n="doneHeading"></h1>
-        <p data-i18n="doneText"></p>
-        <a id="open-site" class="button primary" hidden></a>
-      </section>
-    </div>
+    <section id="done-view" class="view" aria-labelledby="done-heading" hidden>
+      <div class="done-check" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19.5 7"/></svg>
+      </div>
+      <h1 id="done-heading" class="headline" data-i18n="doneHeading"></h1>
+      <p class="tip" data-i18n="doneText"></p>
+      <a id="open-site" class="btn-primary" hidden></a>
+    </section>
+
     <p class="limits hint" data-i18n="blockedLimits"></p>
   </main>
   <script type="module" src="blocked.js"></script>

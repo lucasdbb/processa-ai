@@ -7,7 +7,9 @@
 //   sites      lista de domínios (ex.: "instagram.com")
 //   focus      { startedAt, endAt, sites, minutes } ou null. endAt é o horário
 //              ABSOLUTO de término; nada depende de contador em memória.
-//   lastFocus  último foco concluído, para a página de bloqueio dizer "concluído"
+//              attempts: { site: n } conta as tentativas bloqueadas neste foco.
+//   lastFocus  último foco concluído (resumo no popup e "concluído" na página de bloqueio)
+//   history    focos concluídos (até 100), para a estatística do dia; fica só no navegador
 //   revoked    sites do foco cujo acesso o usuário retirou em chrome://extensions
 //
 // Bloqueio: uma regra dinâmica do declarativeNetRequest por site, que redireciona a
@@ -24,7 +26,9 @@ import * as C from './core.js';
 const BLOCK_PAGE = '/src/blocked.html';
 const ALARM_END = 'focus-end';
 const ALARM_TICK = 'focus-tick';
-const DEFAULTS = { sites: [], focus: null, lastFocus: null, revoked: [] };
+const DEFAULTS = { sites: [], focus: null, lastFocus: null, history: [], revoked: [] };
+const BADGE_BG = '#00F0FF'; // Electric Cyan (design system ANA)
+const BADGE_TEXT = '#020408';
 
 // Operações que leem e gravam o estado rodam uma por vez
 let chain = Promise.resolve();
@@ -35,7 +39,9 @@ function serialized(task) {
 }
 
 const getState = () => chrome.storage.local.get(DEFAULTS);
-const blockUrl = (site) => chrome.runtime.getURL(`${BLOCK_PAGE}?site=${encodeURIComponent(site)}`);
+// from=start: aba redirecionada pela própria extensão (ao iniciar ou ao adicionar um
+// site), que não conta como tentativa de abrir o site
+const blockUrl = (site, from) => chrome.runtime.getURL(`${BLOCK_PAGE}?site=${encodeURIComponent(site)}${from ? `&from=${from}` : ''}`);
 const msg = (key, subs) => chrome.i18n.getMessage(key, subs) || key;
 
 // ─── Regras de bloqueio ───
@@ -67,7 +73,7 @@ async function clearRules() {
 
 // Abas já abertas nos sites bloqueados vão para a página de bloqueio. tab.url só vem
 // preenchida para os sites com permissão de host, que são justamente os da lista.
-async function redirectOpenTabs(sites) {
+async function redirectOpenTabs(sites, from = 'start') {
   let tabs = [];
   try {
     tabs = await chrome.tabs.query({});
@@ -76,7 +82,7 @@ async function redirectOpenTabs(sites) {
   }
   for (const tab of tabs) {
     const site = C.coveredBy(C.hostOf(tab.url || tab.pendingUrl || ''), sites);
-    if (site) chrome.tabs.update(tab.id, { url: blockUrl(site) }).catch(() => {});
+    if (site) chrome.tabs.update(tab.id, { url: blockUrl(site, from) }).catch(() => {});
   }
 }
 
@@ -96,7 +102,10 @@ async function clearAlarms() {
 async function updateBadge(focus, now = Date.now()) {
   const text = C.isActive(focus, now) ? C.badgeText(C.remainingMs(focus.endAt, now)) : '';
   await chrome.action.setBadgeText({ text });
-  if (text) await chrome.action.setBadgeBackgroundColor({ color: '#0F5F59' });
+  if (!text) return;
+  await chrome.action.setBadgeBackgroundColor({ color: BADGE_BG });
+  // texto escuro sobre o ciano (setBadgeTextColor existe desde o Chrome 110)
+  if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: BADGE_TEXT }).catch(() => {});
 }
 
 // ─── Ciclo do foco ───
@@ -105,7 +114,8 @@ async function finishFocus(state, now) {
   await clearRules();
   await clearAlarms();
   const lastFocus = { ...state.focus, finishedAt: now };
-  await chrome.storage.local.set({ focus: null, lastFocus, revoked: [] });
+  const history = C.addToHistory(state.history, C.historyEntry(state.focus));
+  await chrome.storage.local.set({ focus: null, lastFocus, history, revoked: [] });
   await updateBadge(null);
   notifyDone();
 }
@@ -170,7 +180,7 @@ async function addSite(input) {
     const focus = { ...state.focus, sites: [...state.focus.sites, domain] };
     await chrome.storage.local.set({ sites, focus });
     await applyRules(focus.sites);
-    await redirectOpenTabs([domain]);
+    await redirectOpenTabs([domain], 'start');
   } else {
     await chrome.storage.local.set({ sites });
   }
@@ -230,6 +240,31 @@ async function startFocus(minutesInput) {
   return { ok: true, focus };
 }
 
+// A página de bloqueio avisa cada vez que alguém tenta abrir um site da lista.
+// A mesma navegação pode chegar duas vezes (regra do Chrome e segunda barreira):
+// uma segunda tentativa da mesma aba em menos de 2 s não conta.
+const lastAttemptByTab = new Map();
+
+async function recordAttempt(site, tabId) {
+  const now = Date.now();
+  if (tabId != null) {
+    if (now - (lastAttemptByTab.get(tabId) || 0) < 2000) return { ok: true, repeated: true };
+    lastAttemptByTab.set(tabId, now);
+  }
+  const state = await getState();
+  const focus = C.recordAttempt(state.focus, String(site || ''), now);
+  if (!focus) return { ok: false, error: 'inactive' };
+  await chrome.storage.local.set({ focus });
+  return { ok: true, count: focus.attempts[C.coveredBy(String(site), focus.sites)] };
+}
+
+// O resumo do último foco no popup some quando a pessoa fecha
+async function dismissSummary() {
+  const { lastFocus } = await getState();
+  if (lastFocus) await chrome.storage.local.set({ lastFocus: { ...lastFocus, dismissed: true } });
+  return { ok: true };
+}
+
 async function extendFocus(addMinutes) {
   const state = await getState();
   const r = C.extendEnd(state.focus, Date.now(), Number(addMinutes));
@@ -241,7 +276,7 @@ async function extendFocus(addMinutes) {
   return { ok: true, focus };
 }
 
-async function handle(message) {
+async function handle(message, sender) {
   switch (message && message.type) {
     case 'getState':
       return { ok: true, state: await reconcile(), now: Date.now() };
@@ -255,6 +290,10 @@ async function handle(message) {
       return startFocus(message.minutes);
     case 'extend':
       return extendFocus(message.minutes);
+    case 'attempt':
+      return recordAttempt(message.site, sender && sender.tab ? sender.tab.id : null);
+    case 'dismissSummary':
+      return dismissSummary();
     default:
       // não existe pedido de cancelar, pausar ou encurtar o foco
       return { ok: false, error: 'unknown' };
@@ -264,7 +303,7 @@ async function handle(message) {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // só as páginas da própria extensão (popup e página de bloqueio)
   if (sender.id !== chrome.runtime.id || !String(sender.url || '').startsWith(chrome.runtime.getURL(''))) return undefined;
-  serialized(() => handle(message)).then(sendResponse, (err) =>
+  serialized(() => handle(message, sender)).then(sendResponse, (err) =>
     sendResponse({ ok: false, error: 'internal', detail: String((err && err.message) || err) }));
   return true;
 });

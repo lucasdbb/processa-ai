@@ -117,7 +117,7 @@
     }
   },
   "focusLockedNote": {
-    "message": "You can't cancel, pause or shorten it. You can add sites and extend the time."
+    "message": "You can't cancel, pause or shorten it."
   },
   "extendHeading": {
     "message": "Extend"
@@ -263,7 +263,7 @@
     "message": "Something went wrong. Please try again."
   },
   "footerLimits": {
-    "message": "Works only in this browser and outside incognito. Disabling the extension lifts the block."
+    "message": "Doesn't apply in incognito or with the extension disabled."
   },
   "blockedPageTitle": {
     "message": "Site blocked · Focus Mode"
@@ -323,5 +323,174 @@
   },
   "notifyDoneMessage": {
     "message": "Your blocked sites are open again. Well done!"
+  },
+  "brandOverline": {
+    "message": "A Nova Advocacia"
+  },
+  "brandSub": {
+    "message": "Site blocker"
+  },
+  "statsTodayOne": {
+    "message": "Today: $COUNT$ session · $DURATION$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "statsTodayMany": {
+    "message": "Today: $COUNT$ sessions · $DURATION$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "summaryTitle": {
+    "message": "Focus complete"
+  },
+  "summaryText": {
+    "message": "$DURATION$ · ended at $TIME$.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "summaryAttemptsNone": {
+    "message": "No attempts to open the blocked sites."
+  },
+  "summaryAttemptsOne": {
+    "message": "$COUNT$ attempt blocked.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryAttemptsMany": {
+    "message": "$COUNT$ attempts blocked.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryDismiss": {
+    "message": "Close summary"
+  },
+  "suggestionsLabel": {
+    "message": "Suggestions"
+  },
+  "suggestionAddLabel": {
+    "message": "Add $SITE$ to the list",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "endPreview": {
+    "message": "$DURATION$ · ends at $TIME$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "endPreviewTomorrow": {
+    "message": "$DURATION$ · ends tomorrow at $TIME$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "startedAt": {
+    "message": "Started at $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "attemptsOne": {
+    "message": "$COUNT$ attempt blocked this session",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "attemptsMany": {
+    "message": "$COUNT$ attempts blocked this session",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "blockedAttempts": {
+    "message": "You've tried to open $SITE$ $COUNT$ times this session.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "blockedTabTitle": {
+    "message": "$TIME$ · blocked",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "blockedTip1": {
+    "message": "Take a breath. The urge to open this site fades in a few seconds."
+  },
+  "blockedTip2": {
+    "message": "Remembered something important? Write it down and handle it after focus ends."
+  },
+  "blockedTip3": {
+    "message": "Go back to the task you chose. It is worth more than this tab."
+  },
+  "blockedTip4": {
+    "message": "Close this tab and keep going."
+  },
+  "blockedTip5": {
+    "message": "Every attempt you resist counts. Keep going."
+  },
+  "blockedTip6": {
+    "message": "This focus time was your choice. Keep the promise you made to yourself."
+  },
+  "commandOpen": {
+    "message": "Open Focus Mode"
+  },
+  "footerShortcut": {
+    "message": "Shortcut: $KEYS$",
+    "placeholders": {
+      "keys": {
+        "content": "$1"
+      }
+    }
   }
 }

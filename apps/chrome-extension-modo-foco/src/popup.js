@@ -1,15 +1,20 @@
 // Modo Foco: popup. Mostra e pede; quem decide é o service worker (background.js).
 import * as C from './core.js';
-import { t, localizePage, listText, endText } from './i18n.js';
+import { t, locale, localizePage, listText, endText } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
-let state = { sites: [], focus: null, revoked: [] };
+const RING_LENGTH = 2 * Math.PI * 52;
+const SUMMARY_MAX_AGE = 12 * 60 * 60 * 1000;
+let state = { sites: [], focus: null, lastFocus: null, history: [], revoked: [] };
 let dialogMode = null; // { kind: 'start', minutes } | { kind: 'extend', minutes }
 let dialogTimer = null;
 let reloading = false;
+let reloadAgain = false;
+let hasShortcut = false;
 
 const send = (message) => chrome.runtime.sendMessage(message);
 const active = () => C.isActive(state.focus, Date.now());
+const plural = (n, one, many, subs) => t(n === 1 ? one : many, subs);
 
 // ─── Mensagens de erro ───
 
@@ -46,8 +51,6 @@ function announce(text) {
 
 // ─── Estado ───
 
-let reloadAgain = false;
-
 async function load() {
   if (reloading) {
     reloadAgain = true; // um pedido no meio de outro não se perde: roda de novo no fim
@@ -68,40 +71,18 @@ async function load() {
 }
 
 function render() {
+  const now = Date.now();
   const isActive = active();
   $('focus-view').hidden = !isActive;
   $('extend-view').hidden = !isActive;
   $('start-view').hidden = isActive;
 
-  const list = $('site-list');
-  list.textContent = '';
-  for (const site of state.sites) {
-    const li = document.createElement('li');
-    const name = document.createElement('span');
-    name.className = 'name';
-    name.textContent = site;
-    li.append(name);
-    if (isActive) {
-      const lock = document.createElement('span');
-      lock.className = 'lock';
-      lock.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></svg>';
-      const label = document.createElement('span');
-      label.className = 'visually-hidden';
-      label.textContent = t('lockedSiteLabel');
-      lock.append(label);
-      li.append(lock);
-    } else {
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'remove';
-      remove.textContent = '×';
-      remove.setAttribute('aria-label', t('removeSiteLabel', [site]));
-      remove.addEventListener('click', () => onRemove(site));
-      li.append(remove);
-    }
-    list.append(li);
-  }
-  $('empty').hidden = state.sites.length > 0;
+  renderStats(now);
+  renderSummary(now, isActive);
+  // durante o foco e com o resumo aberto, o rodapé fica só com os limites (popup até 600 px)
+  $('shortcut').hidden = isActive || !hasShortcut || !$('summary').hidden;
+  renderList(isActive);
+  renderSuggestions();
 
   const noSites = state.sites.length === 0;
   $('btn-start').disabled = noSites;
@@ -112,34 +93,131 @@ function render() {
   if (revoked.length) $('revoked').textContent = t('revokedWarning', [listText(revoked)]);
 
   if (isActive) {
-    const now = Date.now();
     $('until').textContent = t('focusUntil', [endText(now, state.focus.endAt)]);
+    $('started').textContent = t('startedAt', [C.formatClock(state.focus.startedAt, locale())]);
+    const attempts = C.totalAttempts(state.focus);
+    $('attempts').hidden = attempts === 0;
+    $('attempts').textContent = plural(attempts, 'attemptsOne', 'attemptsMany', [String(attempts)]);
     for (const btn of document.querySelectorAll('[data-extend]')) {
       btn.disabled = !C.extendEnd(state.focus, now, Number(btn.dataset.extend)).ok;
     }
+  } else {
+    renderEndPreview();
   }
   tick();
 }
 
+function renderStats(now) {
+  const today = C.dayStats(state.history, now);
+  $('stats-today').hidden = today.count === 0;
+  if (today.count) {
+    $('stats-today').textContent = plural(today.count, 'statsTodayOne', 'statsTodayMany', [String(today.count), C.formatDuration(today.minutes)]);
+  }
+}
+
+function renderSummary(now, isActive) {
+  const last = state.lastFocus;
+  const show = Boolean(!isActive && last && last.finishedAt && !last.dismissed && now - last.finishedAt < SUMMARY_MAX_AGE);
+  $('summary').hidden = !show;
+  if (!show) return;
+  $('summary-line').textContent = t('summaryText', [C.formatDuration(C.sessionMinutes(last)), C.formatClock(last.endAt, locale())]);
+  const attempts = C.totalAttempts(last);
+  $('summary-attempts').textContent = attempts
+    ? plural(attempts, 'summaryAttemptsOne', 'summaryAttemptsMany', [String(attempts)])
+    : t('summaryAttemptsNone');
+}
+
+function renderList(isActive) {
+  const list = $('site-list');
+  list.textContent = '';
+  list.classList.toggle('locked', isActive); // durante o foco: pílulas compactas
+  for (const site of state.sites) {
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = site;
+    li.append(name);
+    if (isActive) {
+      const lock = document.createElement('span');
+      lock.className = 'lock';
+      lock.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+      const label = document.createElement('span');
+      label.className = 'visually-hidden';
+      label.textContent = t('lockedSiteLabel');
+      lock.append(label);
+      li.append(lock);
+    } else {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'icon-btn remove';
+      remove.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+      remove.setAttribute('aria-label', t('removeSiteLabel', [site]));
+      remove.title = t('removeSiteLabel', [site]);
+      remove.addEventListener('click', () => onRemove(site));
+      li.append(remove);
+    }
+    list.append(li);
+  }
+  // a dica (URL completa, subdomínios) aparece enquanto a lista está vazia
+  $('site-hint').hidden = state.sites.length > 0 || isActive;
+}
+
+function renderSuggestions() {
+  const box = $('suggestion-chips');
+  // durante o foco e com o resumo do último foco aberto, as sugestões saem para o
+  // popup caber na tela (600 px); digitar o site continua valendo
+  const items = active() || !$('summary').hidden ? [] : C.availableSuggestions(state.sites);
+  $('suggestions').hidden = items.length === 0;
+  box.textContent = '';
+  for (const item of items) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.dataset.suggest = item.domain;
+    chip.setAttribute('aria-label', t('suggestionAddLabel', [item.domain]));
+    const plus = document.createElement('span');
+    plus.className = 'plus';
+    plus.setAttribute('aria-hidden', 'true');
+    plus.textContent = '+';
+    chip.append(plus, item.label);
+    chip.addEventListener('click', () => addDomain(item.domain));
+    box.append(chip);
+  }
+}
+
+function renderEndPreview() {
+  const minutes = C.validateMinutes($('minutes').value);
+  if (!minutes.ok) {
+    $('end-preview').textContent = '';
+    return;
+  }
+  const now = Date.now();
+  const endAt = C.computeEnd(now, minutes.minutes);
+  const time = C.formatClock(endAt, locale());
+  const key = C.isNextDay(now, endAt) ? 'endPreviewTomorrow' : 'endPreview';
+  $('end-preview').textContent = t(key, [C.formatDuration(minutes.minutes), time]);
+}
+
 function tick() {
   if (!state.focus) return;
-  const remaining = C.remainingMs(state.focus.endAt, Date.now());
+  const now = Date.now();
+  const remaining = C.remainingMs(state.focus.endAt, now);
   $('timer').textContent = C.formatCountdown(remaining);
+  const fraction = C.remainingFraction(state.focus, now);
+  const ring = $('ring-progress');
+  ring.style.strokeDasharray = `${RING_LENGTH}`;
+  ring.style.strokeDashoffset = `${RING_LENGTH * (1 - fraction)}`;
+  ring.style.opacity = fraction > 0 ? '1' : '0';
   if (remaining <= 0) setTimeout(load, 800); // o service worker encerra o foco
 }
 
 // ─── Sites ───
 
-function onAddSubmit(event) {
-  event.preventDefault();
+// Adiciona um domínio já normalizado. O pedido de permissão precisa sair já, dentro
+// do clique. Se o popup fechar enquanto o Chrome pergunta, o service worker adiciona
+// o site quando a permissão chegar.
+function addDomain(domain) {
   showError('site-error', '', 'site-input');
-  const input = $('site-input').value;
-  const parsed = C.normalizeDomain(input);
-  if (!parsed.ok) {
-    showError('site-error', errorText(parsed.error, { input: input.trim() }), 'site-input');
-    return;
-  }
-  const domain = parsed.domain;
   if (state.sites.includes(domain)) {
     showError('site-error', t('errDuplicate', [domain]), 'site-input');
     return;
@@ -149,8 +227,6 @@ function onAddSubmit(event) {
     showError('site-error', t('errCovered', [cover]), 'site-input');
     return;
   }
-  // O pedido de permissão precisa sair já, dentro do clique. Se o popup fechar
-  // enquanto o Chrome pergunta, o service worker adiciona o site quando a permissão chegar.
   send({ type: 'pendingSite', site: domain }).catch(() => {});
   chrome.permissions.request({ origins: [C.originPattern(domain)] })
     .then(async (granted) => {
@@ -170,13 +246,21 @@ function onAddSubmit(event) {
     .catch(() => showError('site-error', t('errGeneric'), 'site-input'));
 }
 
+function onAddSubmit(event) {
+  event.preventDefault();
+  const input = $('site-input').value;
+  const parsed = C.normalizeDomain(input);
+  if (!parsed.ok) {
+    showError('site-error', errorText(parsed.error, { input: input.trim() }), 'site-input');
+    return;
+  }
+  addDomain(parsed.domain);
+}
+
 async function onRemove(site) {
   const res = await send({ type: 'removeSite', site });
-  if (!res || !res.ok) {
-    showError('site-error', errorText(res && res.error), null);
-  } else {
-    announce(t('statusRemoved', [site]));
-  }
+  if (!res || !res.ok) showError('site-error', errorText(res && res.error), null);
+  else announce(t('statusRemoved', [site]));
   await load();
   $('site-input').focus();
 }
@@ -188,6 +272,7 @@ function syncChips() {
   for (const chip of document.querySelectorAll('[data-minutes]')) {
     chip.setAttribute('aria-pressed', String(chip.dataset.minutes === value));
   }
+  renderEndPreview();
 }
 
 function onChip(event) {
@@ -291,6 +376,31 @@ function onConfirmOk() {
     .catch(() => showError('minutes-error', t('errGeneric'), null));
 }
 
+// ─── Atalho de teclado (o usuário pode trocar em chrome://extensions/shortcuts) ───
+
+async function renderShortcut() {
+  try {
+    const commands = await chrome.commands.getAll();
+    const open = commands.find((c) => c.name === '_execute_action');
+    if (!open || !open.shortcut) return;
+    const el = $('shortcut');
+    el.textContent = '';
+    const [before, after] = t('footerShortcut', ['{{K}}']).split('{{K}}');
+    el.append(before);
+    open.shortcut.split('+').forEach((key, i) => {
+      if (i) el.append('+');
+      const kbd = document.createElement('kbd');
+      kbd.textContent = key;
+      el.append(kbd);
+    });
+    el.append(after || '');
+    hasShortcut = true;
+    el.hidden = active() || !$('summary').hidden;
+  } catch {
+    // sem atalho: o rodapé só mostra os limites
+  }
+}
+
 // ─── Início ───
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -323,12 +433,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     clearInterval(dialogTimer);
     dialogMode = null;
   });
+  $('summary-close').addEventListener('click', async () => {
+    await send({ type: 'dismissSummary' });
+    await load();
+  });
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (changes.sites || changes.focus || changes.revoked)) load();
+    if (area === 'local' && (changes.sites || changes.focus || changes.revoked || changes.lastFocus || changes.history)) load();
   });
   setInterval(tick, 1000);
+  setInterval(() => { if (!active()) renderEndPreview(); }, 15000);
 
+  renderShortcut();
   await load();
   $('site-input').focus();
 });

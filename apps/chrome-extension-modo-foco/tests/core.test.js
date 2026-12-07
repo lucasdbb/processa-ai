@@ -158,3 +158,50 @@ test('formatClock e isNextDay', () => {
   assert.equal(C.isNextDay(start, end), true);
   assert.equal(C.isNextDay(start, C.computeEnd(start, 20)), false);
 });
+
+test('remainingFraction: anel de progresso de 1 (início) a 0 (fim)', () => {
+  const startedAt = Date.UTC(2026, 11, 7, 14, 0);
+  const focus = { startedAt, endAt: startedAt + 40 * MIN };
+  assert.equal(C.remainingFraction(focus, startedAt), 1);
+  assert.equal(C.remainingFraction(focus, startedAt + 10 * MIN), 0.75);
+  assert.equal(C.remainingFraction(focus, focus.endAt), 0);
+  assert.equal(C.remainingFraction(focus, focus.endAt + MIN), 0);
+  assert.equal(C.remainingFraction(focus, startedAt - 60 * MIN), 1, 'relógio atrasado não passa de 1');
+  assert.equal(C.remainingFraction(null, startedAt), 0);
+});
+
+test('availableSuggestions: some o que já está ou está coberto na lista', () => {
+  const domains = (sites) => C.availableSuggestions(sites).map((s) => s.domain);
+  assert.equal(domains([]).length, C.SUGGESTIONS.length);
+  assert.ok(!domains(['instagram.com']).includes('instagram.com'));
+  assert.ok(!domains(['whatsapp.com']).includes('web.whatsapp.com'), 'whatsapp.com cobre web.whatsapp.com');
+  assert.ok(domains(['web.whatsapp.com']).includes('instagram.com'));
+  for (const s of C.SUGGESTIONS) assert.equal(C.normalizeDomain(s.domain).domain, s.domain, `${s.domain} já normalizado`);
+});
+
+test('recordAttempt: conta por site, só durante o foco e só em site bloqueado', () => {
+  const now = Date.UTC(2026, 11, 7, 14, 0);
+  let focus = { startedAt: now, endAt: now + 30 * MIN, sites: ['instagram.com', 'web.whatsapp.com'] };
+  focus = C.recordAttempt(focus, 'm.instagram.com', now + MIN);
+  focus = C.recordAttempt(focus, 'instagram.com', now + 2 * MIN);
+  focus = C.recordAttempt(focus, 'web.whatsapp.com', now + 3 * MIN);
+  assert.deepEqual(focus.attempts, { 'instagram.com': 2, 'web.whatsapp.com': 1 });
+  assert.equal(C.totalAttempts(focus), 3);
+  assert.equal(C.recordAttempt(focus, 'example.com', now + MIN), null, 'site fora da lista');
+  assert.equal(C.recordAttempt(focus, 'instagram.com', focus.endAt), null, 'foco terminado');
+  assert.equal(C.totalAttempts(null), 0);
+});
+
+test('histórico: entrada do foco, limite de tamanho e estatística do dia', () => {
+  const day = new Date(2026, 11, 7, 9, 0).getTime();
+  const focus = { startedAt: day, endAt: day + 25 * MIN, sites: ['a.com', 'b.com'], attempts: { 'a.com': 2 } };
+  const entry = C.historyEntry(focus);
+  assert.deepEqual(entry, { startedAt: day, endAt: day + 25 * MIN, minutes: 25, sites: 2, attempts: 2 });
+  let history = [];
+  for (let i = 0; i < C.MAX_HISTORY + 5; i++) history = C.addToHistory(history, { ...entry, startedAt: day - i });
+  assert.equal(history.length, C.MAX_HISTORY);
+  const yesterday = { ...entry, startedAt: day - 24 * 60 * MIN, minutes: 90 };
+  const stats = C.dayStats([yesterday, entry, { ...entry, minutes: 50 }], day + 8 * 60 * MIN);
+  assert.deepEqual(stats, { count: 2, minutes: 75 });
+  assert.deepEqual(C.dayStats([], day), { count: 0, minutes: 0 });
+});

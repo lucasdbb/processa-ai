@@ -45,7 +45,7 @@ async function waitFor(fn, timeout = 8000, step = 200) {
 // Cópia da extensão para teste: só o que vai no pacote + permissão de host na instalação
 function testCopy() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modo-foco-ext-'));
-  for (const item of ['manifest.json', '_locales', 'icons', 'src']) {
+  for (const item of ['manifest.json', '_locales', 'icons', 'fonts', 'src']) {
     fs.cpSync(path.join(SRC, item), path.join(dir, item), { recursive: true });
   }
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
@@ -89,7 +89,7 @@ function watch(page, label) {
   const blockedPrefix = () => `chrome-extension://${extId}/src/blocked.html`;
   const openPopup = async () => {
     const p = watch(await ctx.newPage(), 'popup');
-    await p.setViewportSize({ width: 380, height: 760 });
+    await p.setViewportSize({ width: 360, height: 600 }); // o tamanho máximo de um popup do Chrome
     await p.goto(`chrome-extension://${extId}/src/popup.html`);
     await p.waitForSelector('#btn-start', { state: 'attached' });
     await sleep(300);
@@ -102,6 +102,8 @@ function watch(page, label) {
     return p;
   };
   const storage = (page) => page.evaluate(() => chrome.storage.local.get(null));
+  const popupHeight = (page) => page.evaluate(() => document.documentElement.scrollHeight);
+  const clock = (ts) => new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
   const message = (page, msg) => page.evaluate((m) => chrome.runtime.sendMessage(m), msg);
 
   // ── 1. Lista vazia: não deixa iniciar ──
@@ -111,6 +113,23 @@ function watch(page, label) {
   check('lista vazia: explica que precisa de um site', await popup.isVisible('#start-hint') && /pelo menos um site/.test(await popup.textContent('#start-hint')));
   const emptyStart = await message(popup, { type: 'start', minutes: 25 });
   check('lista vazia: o service worker também recusa', emptyStart.ok === false && emptyStart.error === 'emptyList', JSON.stringify(emptyStart));
+  await popup.evaluate(() => document.fonts.ready);
+  const look = await popup.evaluate(() => ({
+    sub: document.querySelector('.brand-sub').textContent,
+    bg: getComputedStyle(document.body).backgroundColor,
+    sora: document.fonts.check('16px Sora'),
+    inter: document.fonts.check('16px Inter'),
+    title: getComputedStyle(document.querySelector('.brand-title')).fontFamily,
+  }));
+  check('design system ANA: fundo Deep Space, Sora e Inter carregadas', look.bg === 'rgb(5, 11, 17)' && look.sora && look.inter && /^Sora/.test(look.title), JSON.stringify(look));
+  check('design system ANA: assinatura "A Nova Advocacia"', look.sub === 'A Nova Advocacia');
+  const allSuggestions = await popup.$$eval('[data-suggest]', (els) => els.map((e) => e.dataset.suggest));
+  check('sugestões de um clique com a lista vazia', allSuggestions.length === 7 && allSuggestions.includes('web.whatsapp.com'), JSON.stringify(allSuggestions));
+  const commands = await popup.evaluate(() => chrome.commands.getAll());
+  const openCmd = commands.find((c) => c.name === '_execute_action');
+  check('atalho de teclado Alt+Shift+F para abrir o popup', openCmd && openCmd.shortcut === 'Alt+Shift+F', JSON.stringify(openCmd));
+  check('rodapé mostra o atalho', await popup.isVisible('#shortcut') && /Atalho:\s*Alt\s*\+\s*Shift\s*\+\s*F/.test(await popup.textContent('#shortcut')), await popup.textContent('#shortcut'));
+  check('popup vazio cabe nos 600 px', (await popupHeight(popup)) <= 600, String(await popupHeight(popup)));
   await popup.screenshot({ path: path.join(OUT, '01-lista-vazia.png') });
 
   // ── 2. Domínio inválido ──
@@ -144,6 +163,8 @@ function watch(page, label) {
   await add('m.instagram.com');
   check('subdomínio de item da lista: avisa que já está coberto', /Já bloqueado por instagram.com/.test(await popup.textContent('#site-error')), await popup.textContent('#site-error'));
   check('botão Iniciar liberado com a lista preenchida', await popup.isEnabled('#btn-start'));
+  const leftSuggestions = await popup.$$eval('[data-suggest]', (els) => els.map((e) => e.dataset.suggest));
+  check('sugestões já na lista somem', !leftSuggestions.includes('web.whatsapp.com') && !leftSuggestions.includes('instagram.com') && leftSuggestions.includes('youtube.com'), JSON.stringify(leftSuggestions));
 
   // aba já aberta antes do foco
   const openTab = await visit('https://web.whatsapp.com/');
@@ -153,11 +174,16 @@ function watch(page, label) {
   await popup.bringToFront();
   await popup.click('[data-minutes="25"]');
   check('atalho de 25 min marcado', (await popup.getAttribute('[data-minutes="25"]', 'aria-pressed')) === 'true' && (await popup.inputValue('#minutes')) === '25');
+  const preview25 = await popup.textContent('#end-preview');
+  check('prévia do término antes de iniciar', [clock(Date.now() + 25 * 60000), clock(Date.now() + 25 * 60000 - 60000)].some((t) => preview25 === `25 min · termina às ${t}`), preview25);
+  await popup.fill('#site-input', ''); // limpa a última mensagem de erro, que é passageira
+  check('popup com 2 sites cabe nos 600 px', (await popupHeight(popup)) <= 600, String(await popupHeight(popup)));
   await popup.fill('#minutes', '0');
   await popup.click('#btn-start');
   check('duração 0 recusada', /de 1 a 720 minutos/.test(await popup.textContent('#minutes-error')));
   await popup.fill('#minutes', '1');
   check('campo livre desmarca os atalhos', (await popup.getAttribute('[data-minutes="25"]', 'aria-pressed')) === 'false');
+  check('prévia acompanha o campo livre', /^1 min · termina às \d\d:\d\d$/.test(await popup.textContent('#end-preview')), await popup.textContent('#end-preview'));
   await popup.click('#btn-start');
   await waitFor(async () => popup.isVisible('#confirm'));
   const confirmText = await popup.textContent('#confirm-text');
@@ -183,7 +209,7 @@ function watch(page, label) {
 
   // ── 5. Bloqueio: aba já aberta, aba nova, subdomínio ──
   await waitFor(async () => openTab.url().startsWith(blockedPrefix()), 5000);
-  check('aba do WhatsApp Web que já estava aberta foi redirecionada', openTab.url() === `${blockedPrefix()}?site=web.whatsapp.com`, openTab.url());
+  check('aba do WhatsApp Web que já estava aberta foi redirecionada (marcada para não contar como tentativa)', openTab.url() === `${blockedPrefix()}?site=web.whatsapp.com&from=start`, openTab.url());
   const hitsBefore = hits['web.whatsapp.com'] || 0;
   const newTab = await visit('https://web.whatsapp.com/');
   check('WhatsApp Web em aba nova cai na página de bloqueio', newTab.url() === `${blockedPrefix()}?site=web.whatsapp.com`, newTab.url());
@@ -201,6 +227,20 @@ function watch(page, label) {
   check('página de bloqueio: horário de término', (await newTab.textContent('#until')) === `Liberado às ${new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(s1.focus.endAt))}`, await newTab.textContent('#until'));
   check('página de bloqueio: linha com os limites', /aba anônima/.test(await newTab.textContent('.limits')));
   check('ícone mostra o tempo restante', /^1m$/.test(await sw.evaluate(() => chrome.action.getBadgeText({}))));
+  check('ícone com as cores ANA (texto escuro sobre ciano)', JSON.stringify(await sw.evaluate(() => chrome.action.getBadgeBackgroundColor({}))) === '[0,240,255,255]'
+    && JSON.stringify(await sw.evaluate(() => chrome.action.getBadgeTextColor({}))) === '[2,4,8,255]');
+  check('título da aba de bloqueio mostra a contagem', /^0[01]:[0-5]\d · bloqueado$/.test(await newTab.title()), await newTab.title());
+  const second = await visit('https://web.whatsapp.com/conversa');
+  await waitFor(async () => ((await storage(popup)).focus.attempts || {})['web.whatsapp.com'] === 2, 5000);
+  const attemptsNow = (await storage(popup)).focus.attempts || {};
+  check('tentativas contadas por site, sem contar a aba trazida no início nem em dobro',
+    Object.keys(attemptsNow).length === 2 && attemptsNow['web.whatsapp.com'] === 2 && attemptsNow['instagram.com'] === 1, JSON.stringify(attemptsNow));
+  await waitFor(async () => second.isVisible('#attempts'), 4000);
+  check('página de bloqueio mostra as tentativas', (await second.textContent('#attempts')) === 'Você já tentou abrir web.whatsapp.com 2 vezes neste foco.', await second.textContent('#attempts'));
+  await second.reload();
+  await sleep(800);
+  check('recarregar a página de bloqueio não conta como tentativa', ((await storage(popup)).focus.attempts || {})['web.whatsapp.com'] === 2);
+  await second.screenshot({ path: path.join(OUT, '03a-pagina-de-bloqueio.png') });
 
   // ── 6. Durante o foco: remover e encurtar falham; adicionar funciona ──
   await popup.bringToFront();
@@ -209,6 +249,9 @@ function watch(page, label) {
   const buttons = (await popup.$$eval('button', (els) => els.filter((b) => b.offsetParent).map((b) => b.textContent.trim()))).join(' | ');
   check('popup: sem cancelar, pausar ou encurtar', !/cancel|pausa|encurt|parar/i.test(buttons), buttons);
   check('popup: sem a área de iniciar', await popup.isHidden('#start-view'));
+  await waitFor(async () => /3 tentativas/.test(await popup.textContent('#attempts')), 3000);
+  check('popup: tentativas bloqueadas no foco', (await popup.textContent('#attempts')) === '3 tentativas bloqueadas neste foco', await popup.textContent('#attempts'));
+  check('popup em foco cabe nos 600 px', (await popupHeight(popup)) <= 600, String(await popupHeight(popup)));
   await popup.screenshot({ path: path.join(OUT, '03-popup-em-foco.png') });
   const tries = {
     remover: await message(popup, { type: 'removeSite', site: 'instagram.com' }),
@@ -269,6 +312,20 @@ function watch(page, label) {
   await popup.reload();
   await sleep(500);
   check('depois do fim, remover site volta a funcionar', (await popup.$$('#site-list .remove')).length === 3);
+  check('popup mostra o resumo do foco concluído', await popup.isVisible('#summary')
+    && /^1 min · terminou às \d\d:\d\d\.$/.test(await popup.textContent('#summary-line'))
+    && /^\d+ tentativas? bloqueadas?\.$/.test(await popup.textContent('#summary-attempts')),
+    `${await popup.textContent('#summary-line')} | ${await popup.textContent('#summary-attempts')}`);
+  check('estatística do dia no cabeçalho', (await popup.textContent('#stats-today')) === 'Hoje: 1 foco · 1 min', await popup.textContent('#stats-today'));
+  check('histórico guardado só no navegador', ((await storage(popup)).history || []).length === 1);
+  check('com o resumo aberto, o popup cabe nos 600 px', (await popupHeight(popup)) <= 600, String(await popupHeight(popup)));
+  await popup.screenshot({ path: path.join(OUT, '05-resumo.png') });
+  await popup.click('#summary-close');
+  await waitFor(async () => popup.isHidden('#summary'), 3000);
+  check('fechar o resumo', await popup.isHidden('#summary') && (await storage(popup)).lastFocus.dismissed === true);
+  await popup.click('[data-suggest="youtube.com"]');
+  await waitFor(async () => (await storage(popup)).sites.includes('youtube.com'), 5000);
+  check('sugestão adiciona o site com um clique', (await storage(popup)).sites.includes('youtube.com'));
 
   // ── 9. Fechar o Chrome e reabrir depois do término (o tempo passa com ele fechado) ──
   await popup.fill('#minutes', '1');
@@ -287,12 +344,15 @@ function watch(page, label) {
   const reopened = await visit('https://instagram.com/');
   check('Chrome reaberto depois do término: site abre', Boolean(await reopened.$('#real')), reopened.url());
   check('Chrome reaberto depois do término: notificação "Foco concluído"', Boolean((await sw.evaluate(() => chrome.notifications.getAll()))['focus-done']));
+  await popup.reload();
+  await sleep(500);
+  check('estatística do dia soma os dois focos', (await popup.textContent('#stats-today')) === 'Hoje: 2 focos · 2 min', await popup.textContent('#stats-today'));
 
   // ── 10. Prolongar durante o foco (e não encurtar) ──
   await popup.fill('#minutes', '5');
   await popup.click('#btn-start');
   await waitFor(async () => popup.isVisible('#confirm'));
-  check('confirmação com 3 sites', /Os sites web.whatsapp.com, instagram.com e facebook.com ficarão bloqueados/.test(await popup.textContent('#confirm-text')), await popup.textContent('#confirm-text'));
+  check('confirmação com 4 sites', /Os sites web.whatsapp.com, instagram.com, facebook.com e youtube.com ficarão bloqueados/.test(await popup.textContent('#confirm-text')), await popup.textContent('#confirm-text'));
   await popup.click('#confirm-ok');
   await waitFor(async () => popup.isVisible('#extend-view'), 5000);
   const before = (await storage(popup)).focus.endAt;
@@ -303,7 +363,10 @@ function watch(page, label) {
   await waitFor(async () => (await storage(popup)).focus.endAt !== before, 5000);
   const after = (await storage(popup)).focus.endAt;
   check('prolongar 15 min funciona', after - before === 15 * 60000, `${(after - before) / 60000} min`);
-  check('"Bloqueado até" acompanha o novo término', (await popup.textContent('#until')) === `Bloqueado até ${new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(after))}`);
+  // o popup redesenha depois de pedir o estado ao service worker: espera o redesenho
+  const untilText = `Bloqueado até ${clock(after)}`;
+  await waitFor(async () => (await popup.textContent('#until')) === untilText, 3000);
+  check('"Bloqueado até" acompanha o novo término', (await popup.textContent('#until')) === untilText, await popup.textContent('#until'));
   const tooLong = await message(popup, { type: 'extend', minutes: 720 });
   check('prolongar além de 12 h a partir de agora é recusado', tooLong.error === 'tooLong');
   await popup.screenshot({ path: path.join(OUT, '04-popup-prolongado.png') });

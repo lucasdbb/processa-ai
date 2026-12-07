@@ -125,6 +125,81 @@ export function reconcileAction(focus, now) {
   return isActive(focus, now) ? 'apply' : 'finish';
 }
 
+// Fração do foco que ainda falta (1 no início, 0 no fim), para o anel de progresso.
+// Com o relógio atrasado para antes do início, fica em 1.
+export function remainingFraction(focus, now) {
+  if (!focus || !(focus.endAt > focus.startedAt)) return 0;
+  const total = focus.endAt - focus.startedAt;
+  return Math.min(1, Math.max(0, (focus.endAt - now) / total));
+}
+
+// ─── Sugestões de um clique ───
+
+export const SUGGESTIONS = [
+  { label: 'WhatsApp Web', domain: 'web.whatsapp.com' },
+  { label: 'Instagram', domain: 'instagram.com' },
+  { label: 'YouTube', domain: 'youtube.com' },
+  { label: 'Facebook', domain: 'facebook.com' },
+  { label: 'X', domain: 'x.com' },
+  { label: 'TikTok', domain: 'tiktok.com' },
+  { label: 'Netflix', domain: 'netflix.com' },
+];
+
+// Sugestões que ainda não estão (nem cobertas) na lista
+export function availableSuggestions(sites) {
+  return SUGGESTIONS.filter((s) => !coveredBy(s.domain, sites));
+}
+
+// ─── Tentativas bloqueadas ───
+
+// Soma uma tentativa ao site da lista que cobre o host. Devolve o foco atualizado,
+// ou null se não há foco ativo ou o site não está bloqueado.
+export function recordAttempt(focus, host, now) {
+  if (!isActive(focus, now)) return null;
+  const site = coveredBy(host, focus.sites);
+  if (!site) return null;
+  const attempts = { ...(focus.attempts || {}) };
+  attempts[site] = (attempts[site] || 0) + 1;
+  return { ...focus, attempts };
+}
+
+export function totalAttempts(focus) {
+  return Object.values((focus && focus.attempts) || {}).reduce((sum, n) => sum + (Number(n) || 0), 0);
+}
+
+// ─── Histórico (só no navegador) ───
+
+export const MAX_HISTORY = 100;
+
+export function sessionMinutes(session) {
+  return Math.max(0, Math.round((session.endAt - session.startedAt) / MINUTE));
+}
+
+export function historyEntry(focus) {
+  return {
+    startedAt: focus.startedAt,
+    endAt: focus.endAt,
+    minutes: sessionMinutes(focus),
+    sites: (focus.sites || []).length,
+    attempts: totalAttempts(focus),
+  };
+}
+
+export function addToHistory(history, entry) {
+  return [...(history || []), entry].slice(-MAX_HISTORY);
+}
+
+// Focos concluídos no dia de hoje (pelo dia em que começaram, no fuso do computador)
+export function dayStats(history, now) {
+  const today = new Date(now);
+  const sameDay = (ts) => {
+    const d = new Date(ts);
+    return d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate();
+  };
+  const sessions = (history || []).filter((s) => sameDay(s.startedAt));
+  return { count: sessions.length, minutes: sessions.reduce((sum, s) => sum + (s.minutes || 0), 0) };
+}
+
 // ─── Exibição ───
 
 const pad = (n) => String(n).padStart(2, '0');

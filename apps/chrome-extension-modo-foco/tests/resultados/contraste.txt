@@ -1,0 +1,21 @@
+$ python3 scripts/contrast.py
+  ok  18.89:1 (mín. 4.5) texto principal no fundo
+  ok  17.97:1 (mín. 4.5) texto nos cartões
+  ok  14.14:1 (mín. 4.5) nome do site na lista
+  ok  14.87:1 (mín. 4.5) texto dos chips
+  ok   7.71:1 (mín. 4.5) dicas e linha de limites (fundo)
+  ok   7.33:1 (mín. 4.5) dicas, rótulos e cabeçalho do foco (cartão)
+  ok   6.11:1 (mín. 4.5) texto de exemplo nos campos (placeholder)
+  ok  13.35:1 (mín. 4.5) prévia do término e cadeados
+  ok  10.93:1 (mín. 4.5) texto do chip marcado
+  ok   8.42:1 (mín. 4.5) selos roxos (tentativas, hoje)
+  ok   9.18:1 (mín. 4.5) mensagens de erro
+  ok  11.33:1 (mín. 4.5) aviso de acesso retirado
+  ok  13.55:1 (mín. 4.5) texto do diálogo de confirmação
+  ok   9.62:1 (mín. 4.5) texto do botão principal (ponta ciano)
+  ok   4.59:1 (mín. 4.5) texto do botão principal (ponta roxa)
+  ok   3.20:1 (mín. 3.0) borda dos campos de texto
+  ok   5.35:1 (mín. 3.0) borda do chip marcado
+  ok   9.05:1 (mín. 3.0) anel de foco do teclado (fundo)
+  ok   8.80:1 (mín. 3.0) anel de foco do teclado (cartão)
+Tudo dentro do AA.
