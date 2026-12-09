@@ -1,0 +1,14 @@
+Teste do pacote print-inteiro-1.0.0.zip: 11 de 11 passaram
+Data: 2026-12-09T23:18:10.530Z
+
+[ok]     pacote existe — /home/user/processa-ai/apps/chrome-extension-print-inteiro/pacote/print-inteiro-1.0.0.zip
+[ok]     sem host_permissions obrigatórias
+[ok]     permissões: activeTab, scripting, storage, unlimitedStorage — activeTab,scripting,storage,unlimitedStorage
+[ok]     <all_urls> só como opcional — ["<all_urls>"]
+[ok]     nome em português — Print Inteiro: página e site em PNG e PDF
+[ok]     nenhum acesso a sites na instalação — []
+[ok]     página inicial aberta na instalação — chrome-extension://clhcdamfncjkfhaikfhdecdjogldcopi/app.html#/
+[ok]     captura só com o clique no ícone (activeTab) — ok 5120
+[ok]     download do PNG pela página da extensão (sem a permissão downloads) — www.teste.local-46829_fixo_2026-12-09_23-18.png 89504e470d0a1a0a
+[ok]     histórico mostra a captura — 1
+[ok]     sem erros de script nas páginas da extensão

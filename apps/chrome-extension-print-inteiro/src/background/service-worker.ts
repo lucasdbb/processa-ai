@@ -50,6 +50,8 @@ async function singleCapture(tab: chrome.tabs.Tab) {
   if (tab.id === undefined || busyTabs.has(tab.id)) return;
   const appUrl = chrome.runtime.getURL('app.html');
   if (tab.url && tab.url.startsWith(appUrl)) return;
+  // aba que está num lote do modo site (atalho apertado na janela de captura): ignora
+  if ((await allContexts()).some((c) => c.tabId === tab.id)) return;
   const tabId = tab.id;
   busyTabs.add(tabId);
   const settings = await loadSettings();

@@ -28,7 +28,7 @@ async function startSite() {
   return { server, hits, port, url: (p, host = 'www') => `http://${host}.teste.local:${port}${p}` };
 }
 
-async function launch(extDir, { lang = 'pt-BR', proxy } = {}) {
+async function launch(extDir, { lang = 'pt-BR', proxy, resolverRules = 'MAP *.teste.local 127.0.0.1' } = {}) {
   const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-e2e-'));
   const ctx = await chromium.launchPersistentContext(userDir, {
     headless: true,
@@ -44,7 +44,7 @@ async function launch(extDir, { lang = 'pt-BR', proxy } = {}) {
       `--load-extension=${extDir}`,
       '--no-sandbox',
       '--enable-unsafe-extension-debugging',
-      '--host-resolver-rules=MAP *.teste.local 127.0.0.1',
+      `--host-resolver-rules=${resolverRules}`,
       `--lang=${lang}`,
     ],
   });
@@ -76,11 +76,20 @@ async function waitFor(fn, { timeout = 60000, interval = 250, label = 'condiçã
   const t0 = Date.now();
   let last;
   while (Date.now() - t0 < timeout) {
+    // cada tentativa também tem prazo: um evaluate que nunca responde não trava a bateria
+    let timer;
     try {
-      last = await fn();
+      last = await Promise.race([
+        Promise.resolve().then(fn),
+        new Promise((_, rej) => {
+          timer = setTimeout(() => rej(new Error('tentativa sem resposta')), Math.max(1, timeout - (Date.now() - t0)));
+        }),
+      ]);
       if (last) return last;
     } catch (e) {
       last = e;
+    } finally {
+      clearTimeout(timer);
     }
     await new Promise((r) => setTimeout(r, interval));
   }

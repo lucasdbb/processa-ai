@@ -396,10 +396,10 @@ main:focus {
   background: var(--glass-bg);
   overflow: hidden;
 }
-.grid-card.status-failed {
+.grid-card.card-failed {
   border-color: rgba(239, 68, 68, 0.45);
 }
-.grid-card.status-capturing {
+.grid-card.card-capturing {
   border-color: rgba(0, 240, 255, 0.6);
 }
 .card-thumb {

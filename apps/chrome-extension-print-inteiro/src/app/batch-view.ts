@@ -63,7 +63,7 @@ export async function showBatch(view: HTMLElement, batchId: string) {
   const settingsLine = [
     t(s.width === 'desktop' ? 'widthDesktop' : s.width === 'tablet' ? 'widthTablet' : 'widthMobile', [WIDTHS[s.width]]),
     s.format.toUpperCase(),
-    t('waitShort', [String(s.extraWaitMs / 1000)]),
+    t('waitShort', [formatNumber(s.extraWaitMs / 1000)]),
   ].join(' · ');
   append(page, [
     h('p', { class: 'overline' }, h('span', { class: 'glow-dot', 'aria-hidden': 'true' }), t('batchOverline')),
@@ -259,7 +259,7 @@ export async function showBatch(view: HTMLElement, batchId: string) {
     const notes = it.status === 'ok' ? noteTexts(it) : [];
     return h(
       'li',
-      { class: `grid-card status-${it.status}` },
+      { class: `grid-card card-${it.status}` },
       thumb,
       h(
         'div',

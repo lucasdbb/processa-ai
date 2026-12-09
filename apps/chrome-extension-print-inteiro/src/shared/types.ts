@@ -139,6 +139,8 @@ export interface CaptureContext {
   origIndex?: number;
   origUrl?: string;
   origPinned?: boolean;
+  /** Grupo de abas de onde a aba saiu (para voltar para ele). */
+  origGroupId?: number;
   /** Escopo de zoom da aba antes do lote (para devolver no fim). */
   origZoomScope?: 'per-origin' | 'per-tab';
   /** A extensão pediu <all_urls> para este lote e deve retirá-lo no fim. */

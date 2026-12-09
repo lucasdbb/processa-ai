@@ -14,21 +14,39 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { AsyncLocalStorage } = require('node:async_hooks');
 const L = require('./lib.cjs');
 
 const results = [];
 let current = '';
+// Cada grupo roda num contexto próprio: se ele estourar o tempo e continuar rodando por
+// trás, o que ele verificar depois não entra no relatório nem no grupo seguinte.
+const groupStore = new AsyncLocalStorage();
 function check(name, ok, detail = '') {
-  results.push({ group: current, name, ok: Boolean(ok), detail: String(detail).slice(0, 400) });
-  console.log(`${ok ? 'ok  ' : 'FALHOU'} [${current}] ${name}${detail ? ` (${String(detail).slice(0, 200)})` : ''}`);
+  const st = groupStore.getStore();
+  if (st && st.dead) return;
+  const g = st ? st.name : current;
+  results.push({ group: g, name, ok: Boolean(ok), detail: String(detail).slice(0, 400) });
+  console.log(`${ok ? 'ok  ' : 'FALHOU'} [${g}] ${name}${detail ? ` (${String(detail).slice(0, 200)})` : ''}`);
 }
+const GROUP_LIMIT_MS = 6 * 60 * 1000;
 async function group(name, fn) {
   current = name;
+  const st = { name, dead: false };
   const t0 = Date.now();
+  let timer;
   try {
-    await fn();
+    await Promise.race([
+      groupStore.run(st, fn),
+      new Promise((_, rej) => {
+        timer = setTimeout(() => rej(new Error(`o grupo passou de ${GROUP_LIMIT_MS / 60000} min`)), GROUP_LIMIT_MS);
+      }),
+    ]);
   } catch (e) {
     check('sem erro inesperado', false, e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e);
+  } finally {
+    clearTimeout(timer);
+    st.dead = true;
   }
   console.log(`   (${name}: ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 }
@@ -211,6 +229,12 @@ async function startBatchFromDiscover(app) {
       await app.locator('#wait').fill('0');
       const modeText = (await app.locator('.action-bar .hint').textContent()) || '';
       check('modo aba própria anunciado', /janela de captura/.test(modeText), modeText);
+      // a aba de origem num grupo de abas (com outra aba, para o grupo continuar existindo
+      // enquanto ela está na janela de captura): tem de voltar para o mesmo grupo
+      const groupId = await env.sw.evaluate(async (h) => {
+        const other = await chrome.tabs.create({ windowId: h.windowId, index: h.index + 1, url: 'about:blank', active: false });
+        return chrome.tabs.group({ tabIds: [h.id, other.id] });
+      }, homeTab);
       const navBefore = site.hits.length;
       batchId = await startBatchFromDiscover(app);
       const { items, batch } = await waitBatch(app, batchId);
@@ -228,8 +252,9 @@ async function startBatchFromDiscover(app) {
       const after = await env.sw.evaluate(async (id) => {
         const t = await chrome.tabs.get(id).catch(() => null);
         const wins = await chrome.windows.getAll();
-        return t ? { windowId: t.windowId, index: t.index, url: t.url, wins: wins.map((w) => w.type) } : null;
+        return t ? { windowId: t.windowId, index: t.index, url: t.url, groupId: t.groupId, wins: wins.map((w) => w.type) } : null;
       }, homeTab.id);
+      check('aba voltou para o mesmo grupo de abas', after && after.groupId === groupId, `${groupId} -> ${after && after.groupId}`);
       check('aba do usuário voltou à janela e posição de antes', after && after.windowId === homeTab.windowId && after.index === homeTab.index, JSON.stringify({ antes: homeTab, depois: after }));
       check('aba voltou ao endereço de antes', after && after.url === homeTab.url, after && after.url);
       check('janela de captura fechada', after && !after.wins.includes('popup'), after && after.wins);
@@ -337,30 +362,6 @@ async function startBatchFromDiscover(app) {
       check('celular: cabeçalho fixo só no topo', L.near(px[0], [255, 0, 255]) && !L.near(px[1], [255, 0, 255]), JSON.stringify(px));
     });
 
-    await group('lote A1: página sai do site por JavaScript (pede permissão; "Parar o lote")', async () => {
-      const app = discoverApp;
-      const src = (await L.readDb(app, batchId)).batch.sourceBatchId;
-      await app.goto(app.url().replace(/#.*/, `#/descobrir/${src}`));
-      await app.getByRole('button', { name: 'Desmarcar todas' }).waitFor();
-      await app.locator('#w-desktop').check();
-      await selectPaths(app, ['/js-sai', '/sobre']);
-      await app.locator('#wait').fill('0');
-      const id = await startBatchFromDiscover(app);
-      await app.getByRole('button', { name: 'Liberar e continuar' }).waitFor({ timeout: 90000 });
-      const text = (await app.locator('.run-panel .card-warn').textContent()) || '';
-      check('lote pausa e explica por que precisa do acesso', /levou para fora/.test(text), text.slice(0, 160));
-      await app.getByRole('button', { name: 'Parar o lote' }).click();
-      const { items, batch } = await waitBatch(app, id);
-      const by = Object.fromEntries(items.map((i) => [new URL(i.url).pathname, i]));
-      check('página que saiu: "levou para outro site"', by['/js-sai'].reason === 'other-site', `${by['/js-sai'].reason} ${by['/js-sai'].detail || ''}`);
-      check('o resto do lote fica cancelado', by['/sobre'].reason === 'cancelled' && batch.state === 'cancelled', `${by['/sobre'].reason} ${batch.state}`);
-      const after = await env.sw.evaluate(async (tid) => {
-        const t = await chrome.tabs.get(tid).catch(() => null);
-        return { url: t && t.url, windowId: t && t.windowId, popups: (await chrome.windows.getAll()).filter((w) => w.type === 'popup').length };
-      }, homeTab.id);
-      check('aba do usuário voltou ao endereço e à janela de antes', after.url === homeTab.url && after.windowId === homeTab.windowId && after.popups === 0, JSON.stringify(after));
-    });
-
     await group('página da extensão fechada no meio do lote (o service worker arruma)', async () => {
       const app = discoverApp;
       const src = (await L.readDb(app, batchId)).batch.sourceBatchId;
@@ -372,6 +373,7 @@ async function startBatchFromDiscover(app) {
       await L.waitFor(async () => (await L.readDb(app, id)).items.some((i) => i.status === 'ok'), { timeout: 120000, label: 'primeira página' });
       const reader = await env.ctx.newPage();
       await reader.goto(`chrome-extension://${env.extId}/app.html#/`);
+      discoverApp = reader;
       await app.close({ runBeforeUnload: false });
       const after = await L.waitFor(
         async () => {
@@ -387,7 +389,42 @@ async function startBatchFromDiscover(app) {
       check('aba do usuário de volta ao lugar', after.url === homeTab.url && after.windowId === homeTab.windowId, JSON.stringify(after));
       const { items, batch } = await waitBatch(reader, id, 60000);
       check('lote marcado como cancelado; o que foi capturado fica', batch.state === 'cancelled' && items.some((i) => i.status === 'ok'), `${batch.state} ${items.map((i) => i.status).join(',')}`);
-      discoverApp = reader;
+    });
+
+    await group('lote A1: página sai do site por JavaScript (pede permissão; "Parar o lote")', async () => {
+      const app = discoverApp;
+      const src = (await L.readDb(app, batchId)).batch.sourceBatchId;
+      await app.goto(app.url().replace(/#.*/, `#/descobrir/${src}`));
+      await app.getByRole('button', { name: 'Desmarcar todas' }).waitFor();
+      await app.locator('#w-desktop').check();
+      await selectPaths(app, ['/js-sai', '/sobre']);
+      await app.locator('#wait').fill('0');
+      const id = await startBatchFromDiscover(app);
+      await app.getByRole('button', { name: 'Liberar e continuar' }).waitFor({ timeout: 90000 });
+      const text = (await app.locator('.run-panel .card-warn').textContent()) || '';
+      check('lote pausa e explica por que precisa do acesso', /sai de/.test(text), text.slice(0, 160));
+      await app.getByRole('button', { name: 'Parar o lote' }).click();
+      const { items, batch } = await waitBatch(app, id);
+      const by = Object.fromEntries(items.map((i) => [new URL(i.url).pathname, i]));
+      check('página que saiu: "levou para outro site"', by['/js-sai'].reason === 'other-site', `${by['/js-sai'].reason} ${by['/js-sai'].detail || ''}`);
+      check('o resto do lote fica cancelado', by['/sobre'].reason === 'cancelled' && batch.state === 'cancelled', `${by['/sobre'].reason} ${batch.state}`);
+      const after = await env.sw.evaluate(async (tid) => {
+        const t = await chrome.tabs.get(tid).catch(() => null);
+        return { url: t && t.url, windowId: t && t.windowId, popups: (await chrome.windows.getAll()).filter((w) => w.type === 'popup').length };
+      }, homeTab.id);
+      check('aba do usuário voltou ao endereço e à janela de antes', after.url === homeTab.url && after.windowId === homeTab.windowId && after.popups === 0, JSON.stringify(after));
+      // O Chrome não devolve o activeTab sozinho: um lote novo na mesma aba precisa pedir o
+      // acesso de novo (e não travar esperando). Por isso este grupo é o último lote da aba.
+      await app.goto(app.url().replace(/#.*/, `#/descobrir/${src}`));
+      await app.getByRole('button', { name: 'Desmarcar todas' }).waitFor();
+      await selectPaths(app, ['/sobre']);
+      await app.locator('#wait').fill('0');
+      const id2 = await startBatchFromDiscover(app);
+      await app.getByRole('button', { name: 'Liberar e continuar' }).waitFor({ timeout: 90000 });
+      check('lote novo na mesma aba pede o acesso de novo', true);
+      await app.getByRole('button', { name: 'Parar o lote' }).click();
+      const r2 = await waitBatch(app, id2, 60000);
+      check('parar: lote novo cancelado, página com "o Chrome não deixou capturar"', r2.batch.state === 'cancelled' && r2.items[0].reason === 'no-access', `${r2.batch.state} ${r2.items[0].reason}`);
     });
 
     await group('editor: desenhar, desfocar, cortar, desfazer, salvar', async () => {

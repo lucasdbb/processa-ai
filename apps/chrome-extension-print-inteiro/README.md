@@ -108,7 +108,33 @@ Outros comandos:
 
 ## Testes e resultados
 
-As saídas reais estão em `tests/resultados/`:
+```sh
+npm test                      # unitários (Vitest), menos de 1 s
+npm run typecheck             # TypeScript estrito
+python3 scripts/contrast.py   # contraste AA
+
+# no Chrome de verdade: o Playwright não está nas dependências (para não baixar navegadores)
+npm i playwright              # em qualquer pasta; usa o Chrome/Chromium da máquina
+npm run build
+CHROME_PATH=/caminho/do/chrome NODE_PATH=/pasta/node_modules npm run test:e2e     # ~6 min
+sh scripts/build-zip.sh
+CHROME_PATH=/caminho/do/chrome NODE_PATH=/pasta/node_modules npm run test:pacote  # ~20 s
+CHROME_PATH=/caminho/do/chrome NODE_PATH=/pasta/node_modules npm run test:sites   # internet, ~10 min
+```
+
+Ferramentas externas usadas pelos testes:
+- `unzip`, para conferir os ZIPs;
+- `pdfinfo` e `pdftotext` (poppler-utils), para conferir os PDFs;
+- Pillow, só para regenerar os ícones.
+
+Nos testes daqui, as versões foram Playwright 1.63, Chrome for Testing 153 e Node 22.
+
+As saídas reais estão em `tests/resultados/`. Últimas execuções, todas passando:
+- em 09/12/2026: 86 unitários, 110 verificações de ponta a ponta, 11 do pacote e 38 pares
+  de cor;
+- em 07/12/2026: 27 casos em sites reais (ver a nota no arquivo sobre a versão do código).
+
+O que cada arquivo cobre:
 
 - `unitarios.txt`: Vitest. Cobre normalização e deduplicação de URLs, filtro de links
   perigosos, robots.txt, sitemap (comum, índice e `.gz`), descoberta contra um site falso
@@ -119,8 +145,12 @@ As saídas reais estão em `tests/resultados/`:
   Cobre cabeçalho fixo, imagens preguiçosas, página de 40.000 px, rolagem interna, página
   larga, iframe, banner de cookies, link de logout nunca pedido, 404, página lenta,
   login, outro site, arquivo, lote com pausa e cancelamento, ZIP e PDF, celular, editor,
-  subdomínios e interface em inglês. As cores dos pixels são conferidas.
+  subdomínios e interface em inglês. Também cobre a aba que volta para o grupo de abas, a
+  página que sai do site por JavaScript (o lote pede o acesso de novo, inclusive num lote
+  seguinte na mesma aba) e a página da extensão fechada no meio do lote (o service worker
+  arruma a janela). As cores dos pixels são conferidas.
 - `pacote.txt`: o `.zip` da loja carregado sem nenhuma permissão extra.
+- `tipos.txt` e `contraste.txt`: TypeScript estrito e as 38 combinações de cor (WCAG AA).
 - `sites-reais.md`: o roteiro de `docs/ROTEIRO-MANUAL.md` executado por script em 3 sites
   públicos (blog, loja, landing).
 
@@ -197,6 +227,28 @@ Como a A foi montada:
   - não é página (arquivo);
   - não abriu.
 
+## Por que o PDF usa um gerador próprio (e não pdf-lib ou jsPDF)
+
+A missão sugeria pdf-lib ou jsPDF para o PDF, e JSZip ou fflate para o ZIP. O ZIP usa o
+fflate. O PDF usa um gerador próprio e pequeno (`src/export/pdf.ts`), por causa da
+memória em lotes grandes:
+
+- **pdf-lib:** conferido no código-fonte, `PDFDocument.save()` devolve um
+  `Promise<Uint8Array>` com o arquivo inteiro (`serializeToBuffer`), e as imagens
+  embutidas ficam guardadas no documento até lá. Num lote de 300 páginas inteiras,
+  isso significa segurar todas as imagens e mais um buffer do tamanho do PDF ao mesmo
+  tempo.
+- **jsPDF:** a mesma checagem não foi feita.
+- **Gerador próprio:** escreve em fluxo. Cada página vira JPEG, é escrita no Blob de
+  saída e sai da memória antes da próxima. Ele só usa o necessário do formato: imagens
+  JPEG (DCTDecode), texto em Helvetica, links (`/Link` com `/Dest` e `/URI`) e marcadores
+  (`/Outlines`).
+
+Para compensar a ausência de uma biblioteca testada, o PDF gerado é validado em todo
+teste por dois leitores independentes: o pdf.js e o `pdfinfo`/`pdftotext` (poppler). Os
+testes conferem número de páginas, tamanhos, texto, links do sumário, destinos e
+marcadores.
+
 ## Permissões
 
 | permissão | por quê | aviso na instalação |
@@ -266,6 +318,10 @@ descobertas em tempo de execução.
   a imagem sai com menos pixels (a largura em px de CSS continua a pedida).
 - **Páginas do Chrome** (`chrome://`), Chrome Web Store e o leitor de PDF não deixam
   extensões rodarem script: só a parte visível, ou nada, com aviso.
+- **Grupo de abas:** a aba de origem volta para o grupo em que estava. Se ela era a única
+  aba do grupo, o Chrome desfaz o grupo quando ela vai para a janela de captura, e ela
+  volta para a mesma posição, fora de grupo. Recriar o grupo com nome e cor exigiria a
+  permissão `tabGroups`, que mostra aviso.
 - **A janela de captura precisa ficar visível**, ao lado ou na frente. Se ela for coberta
   ou minimizada, o Chrome para de pintar a página e o lote espera (botão "Mostrar a
   janela de captura").
@@ -295,6 +351,9 @@ descobertas em tempo de execução.
   regiões vivas, foco), mas não foi testada com um leitor real.
 - **Banners de cookies reais** (OneTrust, Cookiebot e outros): o clique foi testado só no
   banner do site de teste.
+- **Atalho apertado dentro da janela de captura** durante um lote: o service worker
+  ignora a aba que está num lote, mas o teste automático não consegue simular esse
+  clique na janela de captura.
 - **Barra de aviso de depuração do Chrome:** o argumento de que `chrome.debugger` mostra
   essa barra não aparece na documentação consultada e **não** foi usado na escolha A/B.
 - **Publicação na Chrome Web Store:** não publicada e sem conta de desenvolvedor, por regra

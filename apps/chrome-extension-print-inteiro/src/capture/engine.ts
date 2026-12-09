@@ -173,15 +173,22 @@ export async function captureVisible(queue: CaptureQueue, windowId: number): Pro
   throw new CaptureError('capture', last);
 }
 
-/** Miniatura JPEG (360 px de largura, topo da imagem) para a grade e o histórico. */
+/**
+ * Miniatura JPEG de 360 × 450 (topo da página, largura inteira) para a grade e o
+ * histórico. Página curta: completa com branco embaixo, para o cartão (sempre 4:5) não
+ * recortar as laterais.
+ */
 export function thumbFrom(c: OffscreenCanvas): Promise<Blob> {
   const tw = 360;
+  const th = 450;
   const scale = tw / c.width;
-  const th = Math.max(1, Math.min(450, Math.round(c.height * scale)));
+  const used = Math.max(1, Math.min(th, Math.round(c.height * scale)));
   const t = new OffscreenCanvas(tw, th);
   const ctx = t.getContext('2d')!;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, tw, th);
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(c, 0, 0, c.width, th / scale, 0, 0, tw, th);
+  ctx.drawImage(c, 0, 0, c.width, used / scale, 0, 0, tw, used);
   return t.convertToBlob({ type: 'image/jpeg', quality: 0.8 });
 }
 

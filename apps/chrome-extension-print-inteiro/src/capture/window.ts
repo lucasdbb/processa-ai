@@ -99,6 +99,7 @@ export async function openCaptureWindow(o: OpenOptions): Promise<CaptureContext>
       origIndex: tab.index,
       origUrl: tab.url,
       origPinned: tab.pinned,
+      origGroupId: typeof tab.groupId === 'number' && tab.groupId >= 0 ? tab.groupId : undefined,
       removeAllUrls: o.removeAllUrls,
       appTabId: o.appTabId,
     };
@@ -237,6 +238,8 @@ export async function restoreContext(ctx: CaptureContext): Promise<void> {
           // a janela de origem fechou: a aba ganha uma janela normal
           await chrome.windows.create({ tabId: ctx.tabId, type: 'normal', focused: false });
         }
+        // de volta ao grupo de abas (chrome.tabs.group, Chrome 88+), se ele ainda existir
+        if (ctx.origGroupId !== undefined && orig) await chrome.tabs.group({ groupId: ctx.origGroupId, tabIds: ctx.tabId }).catch(() => undefined);
         if (ctx.origPinned) await chrome.tabs.update(ctx.tabId, { pinned: true }).catch(() => undefined);
       }
       // a janela de captura fecha sozinha ao ficar sem abas; se sobrou, fecha

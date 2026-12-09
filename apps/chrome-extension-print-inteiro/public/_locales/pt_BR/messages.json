@@ -949,7 +949,7 @@
     "message": "Mostrar a janela de captura"
   },
   "lostAccessText": {
-    "message": "Uma página levou para fora de $P1$ e o Chrome retirou o acesso da extensão à aba. Para continuar o lote, libere o acesso a todos os sites durante a captura.",
+    "message": "O Chrome retirou o acesso da extensão à aba, o que acontece quando ela sai de $P1$ (neste lote ou antes dele). Para continuar, libere o acesso a todos os sites durante a captura, ou pare o lote e clique de novo no ícone da extensão na página.",
     "placeholders": {
       "p1": {
         "content": "$1"

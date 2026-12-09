@@ -73,9 +73,16 @@ async function shoot(lang) {
   const dir = path.join(OUT, lang === 'en' ? 'en' : 'pt-BR');
   fs.mkdirSync(dir, { recursive: true });
   const server = demoSite(lang === 'en' ? 'en' : 'pt-BR');
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const base = `http://www.teste.local:${server.address().port}`;
-  const env = await L.launch(L.variant(`loja-${lang}`, ['http://www.teste.local/*']), { lang });
+  // porta 80 para o endereço sair limpo nas imagens (se não der, qualquer porta)
+  await new Promise((r) => {
+    server.once('error', () => server.listen(0, '127.0.0.1', r));
+    server.listen(80, '127.0.0.1', r);
+  });
+  const port = server.address().port;
+  // .test é reservado para testes (RFC 2606): nenhum site real usa esse endereço
+  const host = 'www.atelie-exemplo.test';
+  const base = `http://${host}${port === 80 ? '' : `:${port}`}`;
+  const env = await L.launch(L.variant(`loja-${lang}`, [`http://${host}/*`]), { lang, resolverRules: `MAP ${host} 127.0.0.1` });
   const T = lang === 'en'
     ? { sub: 'Capture subpages', find: 'Find subpages', done: /Done/, none: 'Deselect all', save: 'Save' }
     : { sub: 'Capturar subpáginas', find: 'Buscar subpáginas', done: /Pronto/, none: 'Desmarcar todas', save: 'Salvar' };
@@ -161,10 +168,14 @@ async function shoot(lang) {
   console.log('imagens em', dir);
 }
 
-(async () => {
-  await shoot('pt-BR');
-  await shoot('en');
-})().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+module.exports = { demoSite };
+
+if (require.main === module) {
+  (async () => {
+    await shoot('pt-BR');
+    await shoot('en');
+  })().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

@@ -949,7 +949,7 @@
     "message": "Show the capture window"
   },
   "lostAccessText": {
-    "message": "A page went outside $P1$ and Chrome removed the extension's access to the tab. To continue the batch, allow access to all sites during the capture.",
+    "message": "Chrome removed the extension's access to the tab, which happens when the tab leaves $P1$ (in this batch or before it). To continue, allow access to all sites during the capture, or stop the batch and click the extension icon on the page again.",
     "placeholders": {
       "p1": {
         "content": "$1"
