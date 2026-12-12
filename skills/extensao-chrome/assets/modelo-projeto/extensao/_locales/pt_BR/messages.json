@@ -1,0 +1,74 @@
+{
+  "extName": {
+    "message": "Contador de Palavras (modelo)"
+  },
+  "extShortName": {
+    "message": "Contador"
+  },
+  "extDescription": {
+    "message": "Conta as palavras da página com um clique no ícone e guarda um histórico só no seu computador."
+  },
+  "actionTitle": {
+    "message": "Contar as palavras desta página"
+  },
+  "commandCount": {
+    "message": "Contar as palavras da página atual"
+  },
+  "badgeTitle": {
+    "message": "$COUNT$ palavras nesta página",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.234"
+      }
+    }
+  },
+  "badgeTitleOne": {
+    "message": "1 palavra nesta página"
+  },
+  "errorRestricted": {
+    "message": "O Chrome não deixa extensões lerem esta página (páginas do Chrome, da loja e de outras extensões são protegidas)."
+  },
+  "errorGeneric": {
+    "message": "Não deu para contar as palavras desta página."
+  },
+  "historyTitle": {
+    "message": "Histórico de contagens"
+  },
+  "historyIntro": {
+    "message": "Clique no ícone da extensão (ou Alt+Shift+K) numa página para contar as palavras dela."
+  },
+  "historyEmpty": {
+    "message": "Nenhuma contagem ainda."
+  },
+  "historyCaption": {
+    "message": "Últimas $MAX$ contagens, da mais nova para a mais antiga",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "colPage": {
+    "message": "Página"
+  },
+  "colWords": {
+    "message": "Palavras"
+  },
+  "colDate": {
+    "message": "Data"
+  },
+  "clearHistory": {
+    "message": "Apagar o histórico"
+  },
+  "historyCleared": {
+    "message": "Histórico apagado."
+  },
+  "privacyNote": {
+    "message": "Privacidade: a contagem acontece no seu navegador. Nada é enviado para fora; o histórico fica só neste computador e some se você desinstalar a extensão."
+  },
+  "untitled": {
+    "message": "(sem título)"
+  }
+}

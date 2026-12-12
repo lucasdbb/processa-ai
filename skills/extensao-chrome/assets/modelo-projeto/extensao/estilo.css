@@ -1,0 +1,120 @@
+/* Cores em variáveis, com tema claro e escuro. Todos os pares de texto/fundo e de
+   bordas estão em ../contraste.json e passam no WCAG AA (node contraste.mjs contraste.json). */
+:root {
+  color-scheme: light dark;
+  --fundo: #ffffff;
+  --superficie: #f3f4f6;
+  --texto: #1f2937;
+  --texto-suave: #4b5563;
+  --primaria: #4338ca;
+  --sobre-primaria: #ffffff;
+  --borda: #6b7280;
+  --foco: #4338ca;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #0f172a;
+    --superficie: #1e293b;
+    --texto: #e5e7eb;
+    --texto-suave: #9ca3af;
+    --primaria: #a5b4fc;
+    --sobre-primaria: #0f172a;
+    --borda: #64748b;
+    --foco: #a5b4fc;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+main {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 3rem;
+}
+
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  margin: 0 0 0.5rem;
+}
+
+a {
+  color: var(--primaria);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+}
+
+caption {
+  text-align: left;
+  color: var(--texto-suave);
+  padding-bottom: 0.5rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--borda);
+  vertical-align: top;
+}
+
+thead th {
+  background: var(--superficie);
+}
+
+.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+td:first-child {
+  overflow-wrap: anywhere;
+}
+
+.botao {
+  font: inherit;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--primaria);
+  background: var(--primaria);
+  color: var(--sobre-primaria);
+  cursor: pointer;
+}
+
+.botao:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* foco sempre visível no teclado */
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.privacidade {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  margin-top: 2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

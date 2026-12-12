@@ -1,0 +1,74 @@
+{
+  "extName": {
+    "message": "Word Counter (template)"
+  },
+  "extShortName": {
+    "message": "Counter"
+  },
+  "extDescription": {
+    "message": "Counts the words on the page with one click on the icon and keeps a history only on your computer."
+  },
+  "actionTitle": {
+    "message": "Count the words on this page"
+  },
+  "commandCount": {
+    "message": "Count the words on the current page"
+  },
+  "badgeTitle": {
+    "message": "$COUNT$ words on this page",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.234"
+      }
+    }
+  },
+  "badgeTitleOne": {
+    "message": "1 word on this page"
+  },
+  "errorRestricted": {
+    "message": "Chrome doesn't let extensions read this page (Chrome pages, the store and other extensions' pages are protected)."
+  },
+  "errorGeneric": {
+    "message": "Couldn't count the words on this page."
+  },
+  "historyTitle": {
+    "message": "Count history"
+  },
+  "historyIntro": {
+    "message": "Click the extension icon (or Alt+Shift+K) on a page to count its words."
+  },
+  "historyEmpty": {
+    "message": "No counts yet."
+  },
+  "historyCaption": {
+    "message": "Last $MAX$ counts, newest first",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "colPage": {
+    "message": "Page"
+  },
+  "colWords": {
+    "message": "Words"
+  },
+  "colDate": {
+    "message": "Date"
+  },
+  "clearHistory": {
+    "message": "Clear history"
+  },
+  "historyCleared": {
+    "message": "History cleared."
+  },
+  "privacyNote": {
+    "message": "Privacy: counting happens in your browser. Nothing is sent anywhere; the history stays only on this computer and is removed if you uninstall the extension."
+  },
+  "untitled": {
+    "message": "(untitled)"
+  }
+}

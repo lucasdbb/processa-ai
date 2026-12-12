@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Ícone do modelo: marcas de contagem (4 traços e 1 diagonal) num quadrado arredondado. -->
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4338ca"/>
+      <stop offset="1" stop-color="#0e7490"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="url(#fundo)"/>
+  <g stroke="#ffffff" stroke-width="10" stroke-linecap="round">
+    <line x1="36" y1="34" x2="36" y2="94"/>
+    <line x1="55" y1="34" x2="55" y2="94"/>
+    <line x1="74" y1="34" x2="74" y2="94"/>
+    <line x1="93" y1="34" x2="93" y2="94"/>
+    <line x1="24" y1="88" x2="104" y2="40"/>
+  </g>
+</svg>
