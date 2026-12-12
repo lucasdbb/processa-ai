@@ -199,7 +199,7 @@ M = {
   'modeAllUrlsAlready': ('(Esse acesso já está liberado.)', '(That access is already granted.)'),
   'captureN': ('Capturar {1} páginas', 'Capture {1} pages'),
   'captureNOne': ('Capturar 1 página', 'Capture 1 page'),
-  'captureNone': ('Escolha as páginas', 'Choose pages'),
+  'captureEmpty': ('Escolha as páginas', 'Choose pages'),
   'anotherRunning': ('Já há um lote em andamento: espere terminar.', 'A batch is already running: wait for it to finish.'),
   'allUrlsDenied': ('Sem o acesso, não dá para capturar estas páginas. Tire as páginas de subdomínios ou tente de novo e permita.', "Without access, these pages can't be captured. Remove subdomain pages or try again and allow."),
   'siteBatchTitle': ('Lote de {1}', 'Batch of {1}'),
@@ -345,6 +345,14 @@ def main():
   root = os.path.join(os.path.dirname(__file__), '..', 'public', '_locales')
   errors = []
   out = {'pt_BR': {}, 'en': {}}
+  # o Chrome não diferencia maiúsculas nos nomes: captureNOne e captureNone são a mesma
+  # mensagem, e a última apaga a outra sem nenhum erro
+  seen = {}
+  for key in M:
+    low = key.lower()
+    if low in seen:
+      errors.append('nomes iguais ignorando maiúsculas: %s e %s' % (seen[low], key))
+    seen[low] = key
   for key, (pt, en) in M.items():
     if not re.fullmatch(r'[A-Za-z0-9_@]+', key):
       errors.append('nome inválido: ' + key)

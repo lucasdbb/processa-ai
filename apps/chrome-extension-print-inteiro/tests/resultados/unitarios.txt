@@ -1,4 +1,4 @@
-Testes unitários (Vitest) — 2026-12-09T23:13:12Z
+Testes unitários (Vitest) — 2026-12-09T23:25:10Z
 Node v22.23.5
 
 
@@ -12,77 +12,65 @@ Node v22.23.5
  ✓ tests/unit/sitemap.test.ts > sitemap > lê uma lista de páginas (urlset) com namespace, entidades e CDATA 1ms
  ✓ tests/unit/sitemap.test.ts > sitemap > lê um índice de sitemaps, inclusive com prefixo de namespace 0ms
  ✓ tests/unit/sitemap.test.ts > sitemap > HTML (página "não encontrada" com código 200) não é sitemap 0ms
- ✓ tests/unit/sitemap.test.ts > sitemap > respeita o máximo de URLs 1ms
- ✓ tests/unit/sitemap.test.ts > sitemap > descompacta .gz e reconhece a assinatura 11ms
- ✓ tests/unit/sitemap.test.ts > sitemap > recusa .gz que descompacta além do limite (bomba de compressão) 15ms
- ✓ tests/unit/sitemap.test.ts > sitemap > .gz corrompido dá erro (a descoberta anota e segue) 8ms
+ ✓ tests/unit/sitemap.test.ts > sitemap > respeita o máximo de URLs 0ms
+ ✓ tests/unit/sitemap.test.ts > sitemap > descompacta .gz e reconhece a assinatura 8ms
+ ✓ tests/unit/sitemap.test.ts > sitemap > recusa .gz que descompacta além do limite (bomba de compressão) 10ms
+ ✓ tests/unit/sitemap.test.ts > sitemap > .gz corrompido dá erro (a descoberta anota e segue) 4ms
  ✓ tests/unit/discover.test.ts > descoberta > sem permissão: só os links da página, filtrados e sem nenhum pedido ao site 9ms
- ✓ tests/unit/discover.test.ts > descoberta > robots → índice de sitemaps → sitemap comum e .gz 12ms
+ ✓ tests/unit/discover.test.ts > descoberta > robots → índice de sitemaps → sitemap comum e .gz 11ms
  ✓ tests/unit/discover.test.ts > descoberta > sem "Sitemap:" no robots.txt, tenta /sitemap.xml e /sitemap_index.xml; HTML com 200 não conta 0ms
  ✓ tests/unit/discover.test.ts > descoberta > rastreio na profundidade 2: lê as páginas dos links e junta os links delas, sem ir além 2ms
  ✓ tests/unit/discover.test.ts > descoberta > profundidade 3 vai um nível além 1ms
- ✓ tests/unit/discover.test.ts > descoberta > robots.txt inacessível (erro 503): não rastreia, mas lê o sitemap e os links 1ms
+ ✓ tests/unit/discover.test.ts > descoberta > robots.txt inacessível (erro 503): não rastreia, mas lê o sitemap e os links 0ms
  ✓ tests/unit/discover.test.ts > descoberta > não lê os links de uma página que redireciona para outro site 0ms
  ✓ tests/unit/discover.test.ts > descoberta > respeita <base href> nos links relativos 0ms
  ✓ tests/unit/discover.test.ts > descoberta > link http:// do mesmo host num site https:// vira https:// 1ms
  ✓ tests/unit/discover.test.ts > descoberta > subdomínios entram só com a opção ligada 0ms
  ✓ tests/unit/discover.test.ts > descoberta > limite de leituras do rastreio, pausa entre pedidos e interrupção 2ms
- ✓ tests/unit/discover.test.ts > descoberta > começando num caminho (/news/), lê primeiro os sitemaps desse caminho 4ms
- ✓ tests/unit/discover.test.ts > descoberta > para de ler sitemaps quando a lista chega ao limite de páginas 5ms
- ✓ tests/unit/discover.test.ts > descoberta > sem links na captura: lê o HTML da própria página de partida 1ms
+ ✓ tests/unit/discover.test.ts > descoberta > começando num caminho (/news/), lê primeiro os sitemaps desse caminho 2ms
+ ✓ tests/unit/discover.test.ts > descoberta > para de ler sitemaps quando a lista chega ao limite de páginas 6ms
+ ✓ tests/unit/discover.test.ts > descoberta > sem links na captura: lê o HTML da própria página de partida 0ms
  ✓ tests/unit/i18n.test.ts > textos (chrome.i18n) > pt_BR e en têm as mesmas chaves e os mesmos marcadores 10ms
- ✓ tests/unit/i18n.test.ts > textos (chrome.i18n) > toda chave usada no código existe 3ms
+ ✓ tests/unit/i18n.test.ts > textos (chrome.i18n) > toda chave usada no código existe 2ms
  ✓ tests/unit/i18n.test.ts > textos (chrome.i18n) > toda forma no singular (…One) tem a forma base 0ms
- ✓ tests/unit/i18n.test.ts > textos (chrome.i18n) > nomes de mensagem válidos e limites da Web Store 2ms
+ ✓ tests/unit/i18n.test.ts > textos (chrome.i18n) > nenhum nome repete ignorando maiúsculas (o Chrome não diferencia e a última apaga a outra) 0ms
+ ✓ tests/unit/i18n.test.ts > textos (chrome.i18n) > nomes de mensagem válidos e limites da Web Store 1ms
+ ✓ tests/unit/pdf.test.ts > texto do PDF > WinAnsi: acentos do português ficam; o resto vira a letra base ou "?" 2ms
+ ✓ tests/unit/pdf.test.ts > texto do PDF > larguras da Helvetica e corte com reticências 1ms
+ ✓ tests/unit/pdf.test.ts > texto do PDF > UTF-16 para marcadores 0ms
+ ✓ tests/unit/pdf.test.ts > texto do PDF > lê o tamanho e as cores do JPEG 0ms
+ ✓ tests/unit/pdf.test.ts > PDF do lote > diagramação: sumário, páginas, fatias e numeração 1ms
+ ✓ tests/unit/pdf.test.ts > PDF do lote > o pdf.js abre; sumário com links, marcadores e cabeçalhos certos 109ms
  ✓ tests/unit/export.test.ts > nomes de arquivo > slug sem acento, minúsculo, só letras, números e hífen, cortado em fronteira de palavra 2ms
  ✓ tests/unit/export.test.ts > nomes de arquivo > nome a partir do caminho; a raiz vira o site; outro host vai na frente 1ms
  ✓ tests/unit/export.test.ts > nomes de arquivo > número com zeros, parte e extensão (pt e en) 0ms
  ✓ tests/unit/export.test.ts > nomes de arquivo > nomes do pacote e da captura avulsa, com data e hora locais 1ms
- ✓ tests/unit/export.test.ts > nomes de arquivo > nomes de um lote grande são únicos e seguros para Windows 9ms
+ ✓ tests/unit/export.test.ts > nomes de arquivo > nomes de um lote grande são únicos e seguros para Windows 8ms
  ✓ tests/unit/export.test.ts > index.csv > cabeçalho, BOM, separador ";" em português e CRLF 0ms
  ✓ tests/unit/export.test.ts > index.csv > em inglês usa vírgula; quebras de linha ficam entre aspas 0ms
  ✓ tests/unit/export.test.ts > index.csv > títulos que parecem fórmula ganham apóstrofo 0ms
- ✓ tests/unit/export.test.ts > ZIP > imagens guardadas sem recomprimir, CSV comprimido, conteúdo íntegro 18ms
- ✓ tests/unit/export.test.ts > ZIP > divide em volumes quando a próxima página não cabe; cada volume com o seu index.csv 4ms
+ ✓ tests/unit/export.test.ts > ZIP > imagens guardadas sem recomprimir, CSV comprimido, conteúdo íntegro 28ms
+ ✓ tests/unit/export.test.ts > ZIP > divide em volumes quando a próxima página não cabe; cada volume com o seu index.csv 2ms
  ✓ tests/unit/export.test.ts > ZIP > uma página maior que o limite fica sozinha num volume (não some) 0ms
+ ✓ tests/unit/pdf.test.ts > PDF do lote > a imagem da parte é escrita uma vez só, mesmo dividida em várias páginas 2ms
+ ✓ tests/unit/pdf.test.ts > PDF do lote > muitas páginas: sumário em várias folhas, com a continuação 39ms
+ ✓ tests/unit/pdf.test.ts > PDF do lote > JPEG inválido interrompe com erro claro 1ms
  ✓ tests/unit/url.test.ts > normalização > tira #âncora, rastreio (utm_*, gclid, fbclid...) e barra final; ordena os parâmetros 2ms
- ✓ tests/unit/url.test.ts > normalização > relativa à página, e só http(s) 1ms
+ ✓ tests/unit/url.test.ts > normalização > relativa à página, e só http(s) 0ms
  ✓ tests/unit/url.test.ts > normalização > a URL para abrir mantém a barra final e a ordem, sem # e sem rastreio 0ms
  ✓ tests/unit/url.test.ts > normalização > duplicatas viram a mesma chave 0ms
  ✓ tests/unit/url.test.ts > filtros > esquemas que não são página 0ms
  ✓ tests/unit/url.test.ts > filtros > arquivos (pdf, zip, imagens, vídeos, documentos) 1ms
  ✓ tests/unit/url.test.ts > filtros > ações perigosas: sair, excluir, cancelar, descadastrar, carrinho, tokens 1ms
- ✓ tests/unit/url.test.ts > filtros > não confunde texto comum com ação (falsos positivos evitados) 1ms
+ ✓ tests/unit/url.test.ts > filtros > não confunde texto comum com ação (falsos positivos evitados) 0ms
  ✓ tests/unit/url.test.ts > filtros > isDangerous olha o caminho e os parâmetros 0ms
  ✓ tests/unit/url.test.ts > escopo do site > mesma origem; outros sites e subdomínios ficam de fora 0ms
  ✓ tests/unit/url.test.ts > escopo do site > com subdomínios: o domínio base e os subdomínios, no mesmo esquema 0ms
  ✓ tests/unit/url.test.ts > escopo do site > padrões de permissão: só a origem (sem porta), ou o domínio com os subdomínios 0ms
- ✓ tests/unit/tree.test.ts > árvore de páginas > agrupa pelo primeiro trecho quando há 2 ou mais páginas; o resto fica na raiz 3ms
- ✓ tests/unit/tree.test.ts > árvore de páginas > subdomínios: raiz e grupos de cada host, o de partida primeiro 0ms
- ✓ tests/unit/tree.test.ts > árvore de páginas > busca no título e no endereço, sem acento nem maiúscula, com várias palavras 1ms
- ✓ tests/unit/tree.test.ts > árvore de páginas > caminho para mostrar vem decodificado 0ms
- ✓ tests/unit/tree.test.ts > árvore de páginas > seleção inicial: tudo se couber; senão, as mais próximas da página de partida 1ms
- ✓ tests/unit/tree.test.ts > árvore de páginas > o grupo da página de partida vem primeiro; seleção prefere links da página e o mesmo caminho 0ms
- ✓ tests/unit/tree.test.ts > árvore de páginas > estado do grupo e limites do lote 0ms
- ✓ tests/unit/pdf.test.ts > texto do PDF > WinAnsi: acentos do português ficam; o resto vira a letra base ou "?" 2ms
- ✓ tests/unit/pdf.test.ts > texto do PDF > larguras da Helvetica e corte com reticências 1ms
- ✓ tests/unit/pdf.test.ts > texto do PDF > UTF-16 para marcadores 0ms
- ✓ tests/unit/pdf.test.ts > texto do PDF > lê o tamanho e as cores do JPEG 1ms
- ✓ tests/unit/pdf.test.ts > PDF do lote > diagramação: sumário, páginas, fatias e numeração 1ms
- ✓ tests/unit/pdf.test.ts > PDF do lote > o pdf.js abre; sumário com links, marcadores e cabeçalhos certos 177ms
- ✓ tests/unit/pdf.test.ts > PDF do lote > a imagem da parte é escrita uma vez só, mesmo dividida em várias páginas 1ms
- ✓ tests/unit/pdf.test.ts > PDF do lote > muitas páginas: sumário em várias folhas, com a continuação 40ms
- ✓ tests/unit/pdf.test.ts > PDF do lote > JPEG inválido interrompe com erro claro 2ms
- ✓ tests/unit/editor.test.ts > modelo do editor > retângulo a partir de dois pontos em qualquer direção 2ms
- ✓ tests/unit/editor.test.ts > modelo do editor > desfazer e refazer; uma operação nova apaga o que dava para refazer 0ms
- ✓ tests/unit/editor.test.ts > modelo do editor > corte dentro do corte, sempre em coordenadas da imagem original 0ms
- ✓ tests/unit/editor.test.ts > modelo do editor > margem de leitura para desfoque e pixelização (limitada) 0ms
- ✓ tests/unit/editor.test.ts > modelo do editor > caixa das operações inclui o traço 0ms
- ✓ tests/unit/editor.test.ts > modelo do editor > contorno do texto contrasta com a cor do texto 0ms
  ✓ tests/unit/capture.test.ts > costura em partes > partes de até 16.384 px e até 25 milhões de pixels 2ms
- ✓ tests/unit/capture.test.ts > costura em partes > quais partes um bloco toca e quais já podem fechar 0ms
- ✓ tests/unit/capture.test.ts > costura em partes > px de CSS para px do dispositivo sem frestas entre blocos vizinhos 0ms
- ✓ tests/unit/capture.test.ts > fila do captureVisibleTab > no máximo 2 por segundo: pelo menos 520 ms entre chamadas, uma de cada vez 0ms
+ ✓ tests/unit/capture.test.ts > costura em partes > quais partes um bloco toca e quais já podem fechar 1ms
+ ✓ tests/unit/capture.test.ts > costura em partes > px de CSS para px do dispositivo sem frestas entre blocos vizinhos 1ms
+ ✓ tests/unit/capture.test.ts > fila do captureVisibleTab > no máximo 2 por segundo: pelo menos 520 ms entre chamadas, uma de cada vez 1ms
  ✓ tests/unit/capture.test.ts > fila do captureVisibleTab > um erro numa chamada não trava a fila 1ms
  ✓ tests/unit/capture.test.ts > fila do captureVisibleTab > espera e tenta de novo só nos erros passageiros 0ms
  ✓ tests/unit/capture.test.ts > motivos de falha > erros do chrome.scripting viram motivos claros 1ms
@@ -90,9 +78,22 @@ Node v22.23.5
  ✓ tests/unit/capture.test.ts > janela de captura > tamanho inicial cabe na tela e fica encostado à direita 1ms
  ✓ tests/unit/capture.test.ts > ajustes > padrões da missão 0ms
  ✓ tests/unit/capture.test.ts > ajustes > valores salvos inválidos voltam para limites seguros 0ms
+ ✓ tests/unit/tree.test.ts > árvore de páginas > agrupa pelo primeiro trecho quando há 2 ou mais páginas; o resto fica na raiz 2ms
+ ✓ tests/unit/tree.test.ts > árvore de páginas > subdomínios: raiz e grupos de cada host, o de partida primeiro 0ms
+ ✓ tests/unit/tree.test.ts > árvore de páginas > busca no título e no endereço, sem acento nem maiúscula, com várias palavras 1ms
+ ✓ tests/unit/tree.test.ts > árvore de páginas > caminho para mostrar vem decodificado 0ms
+ ✓ tests/unit/tree.test.ts > árvore de páginas > seleção inicial: tudo se couber; senão, as mais próximas da página de partida 0ms
+ ✓ tests/unit/tree.test.ts > árvore de páginas > o grupo da página de partida vem primeiro; seleção prefere links da página e o mesmo caminho 0ms
+ ✓ tests/unit/tree.test.ts > árvore de páginas > estado do grupo e limites do lote 0ms
+ ✓ tests/unit/editor.test.ts > modelo do editor > retângulo a partir de dois pontos em qualquer direção 2ms
+ ✓ tests/unit/editor.test.ts > modelo do editor > desfazer e refazer; uma operação nova apaga o que dava para refazer 0ms
+ ✓ tests/unit/editor.test.ts > modelo do editor > corte dentro do corte, sempre em coordenadas da imagem original 0ms
+ ✓ tests/unit/editor.test.ts > modelo do editor > margem de leitura para desfoque e pixelização (limitada) 0ms
+ ✓ tests/unit/editor.test.ts > modelo do editor > caixa das operações inclui o traço 0ms
+ ✓ tests/unit/editor.test.ts > modelo do editor > contorno do texto contrasta com a cor do texto 0ms
 
  Test Files  9 passed (9)
-      Tests  86 passed (86)
-   Start at  23:13:13
-   Duration  600ms (tests 44%, import 37%, transform 16%, worker 3%)
+      Tests  87 passed (87)
+   Start at  23:25:10
+   Duration  454ms (tests 56%, import 27%, transform 13%, worker 4%)
 

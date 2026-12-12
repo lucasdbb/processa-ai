@@ -219,6 +219,17 @@ async function startBatchFromDiscover(app) {
       check('NENHUM pedido a /sair, /logout ou /conta/excluir', danger.length === 0, JSON.stringify(danger));
       const priv = site.hits.filter((h) => h.path.startsWith('/privado/segredo'));
       check('robots.txt respeitado no rastreio (/privado/ não lido)', priv.length === 0 && !site.hits.some((h) => h.path === '/privado/area' && h.method === 'GET' && h.host === 'www.teste.local' && false), '');
+      // botão do lote com 0, 1 e 2 páginas (o Chrome não diferencia maiúsculas nos nomes das
+      // mensagens: captureNOne e captureNone já foram a mesma mensagem)
+      const btn = app.locator('.action-bar button.btn-primary');
+      const label = async (re) => L.waitFor(async () => { const x = ((await btn.textContent()) || '').trim(); return re.test(x) ? x : null; }, { timeout: 5000, label: String(re) }).catch(async () => ((await btn.textContent()) || '').trim());
+      await app.getByRole('button', { name: 'Desmarcar todas' }).click();
+      const l0 = await label(/^Escolha as páginas$/);
+      await selectPaths(app, ['/sobre']);
+      const l1 = await label(/^Capturar 1 página$/);
+      await selectPaths(app, ['/sobre', '/fixo']);
+      const l2 = await label(/^Capturar 2 páginas$/);
+      check('botão do lote com 0, 1 e 2 páginas', l0 === 'Escolha as páginas' && l1 === 'Capturar 1 página' && l2 === 'Capturar 2 páginas', `${l0} | ${l1} | ${l2}`);
       discoverApp = app;
     });
 

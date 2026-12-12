@@ -58,6 +58,13 @@ describe('textos (chrome.i18n)', () => {
     for (const k of Object.keys(pt)) if (k.endsWith('One')) expect(pt[k.slice(0, -3)], k).toBeDefined();
   });
 
+  it('nenhum nome repete ignorando maiúsculas (o Chrome não diferencia e a última apaga a outra)', () => {
+    for (const m of [pt, en]) {
+      const low = Object.keys(m).map((k) => k.toLowerCase());
+      expect(low.filter((k, i) => low.indexOf(k) !== i)).toEqual([]);
+    }
+  });
+
   it('nomes de mensagem válidos e limites da Web Store', () => {
     for (const k of Object.keys(pt)) expect(k).toMatch(/^[A-Za-z0-9_@]+$/);
     for (const m of [pt, en]) {

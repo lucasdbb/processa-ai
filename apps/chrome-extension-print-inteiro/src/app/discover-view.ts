@@ -412,7 +412,7 @@ export async function showDiscover(view: HTMLElement, batchId: string) {
     const why = pages.length ? needsNewTab(pages) : null;
     modeText.textContent = !pages.length ? '' : why === 'subdomains' ? t('modeNewTabSubdomains') : why === 'source' ? t('modeNewTabSource') : t('modeOwnTab', [startHost]);
     if (why && state.hasAll) modeText.textContent += ` ${t('modeAllUrlsAlready')}`;
-    captureBtn.textContent = pages.length ? tn('captureN', pages.length, [formatNumber(pages.length)]) : t('captureNone');
+    captureBtn.textContent = pages.length ? tn('captureN', pages.length, [formatNumber(pages.length)]) : t('captureEmpty');
     captureBtn.disabled = !pages.length || lim.over || Boolean(app.run);
     if (app.run) barWarn.textContent = t('anotherRunning');
   }

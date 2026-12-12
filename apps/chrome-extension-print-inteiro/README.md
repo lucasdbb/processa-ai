@@ -130,7 +130,7 @@ Ferramentas externas usadas pelos testes:
 Nos testes daqui, as versões foram Playwright 1.63, Chrome for Testing 153 e Node 22.
 
 As saídas reais estão em `tests/resultados/`. Últimas execuções, todas passando:
-- em 09/12/2026: 86 unitários, 110 verificações de ponta a ponta, 11 do pacote e 38 pares
+- em 09/12/2026: 87 unitários, 111 verificações de ponta a ponta, 11 do pacote e 38 pares
   de cor;
 - em 07/12/2026: 27 casos em sites reais (ver a nota no arquivo sobre a versão do código).
 
