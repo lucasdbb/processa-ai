@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Modo Foco: Política de privacidade / Privacy policy</title>
+  <style>
+    /* Visual da A Nova Advocacia. As fontes vêm da pasta da extensão quando a página é
+       publicada junto com ela; se não houver, ficam as fontes do sistema. */
+    @font-face { font-family: 'Sora'; src: url('../fonts/sora.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+    @font-face { font-family: 'Inter'; src: url('../fonts/inter.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+    :root { color-scheme: dark; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.65;
+      color: #E2E8F0;
+      background-color: #050B11;
+      background-image:
+        radial-gradient(ellipse 70% 50% at 15% 0%, rgba(0, 240, 255, 0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 70% 50% at 90% 100%, rgba(99, 102, 241, 0.10) 0%, transparent 60%);
+      background-attachment: fixed;
+    }
+    main { max-width: 46rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+    .overline {
+      display: flex; align-items: center; gap: 0.6rem; margin: 0 0 1rem;
+      font-family: 'Sora', 'Inter', sans-serif; font-weight: 300; font-size: 0.8rem;
+      letter-spacing: 0.18em; text-transform: uppercase; color: #94A3B8;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #00F0FF; box-shadow: 0 0 10px rgba(0, 240, 255, 0.7); }
+    h1, h2 { font-family: 'Sora', 'Inter', sans-serif; color: #F8FAFC; line-height: 1.2; letter-spacing: -0.01em; }
+    h1 { font-size: 2rem; margin: 0 0 0.5rem; }
+    h1 span { color: #00F0FF; }
+    h2 { font-size: 1.15rem; margin: 2.25rem 0 0.6rem; }
+    p, li { color: #CBD5E1; }
+    strong { color: #F8FAFC; }
+    ul { padding-left: 1.25rem; }
+    li { margin: 0.35rem 0; }
+    code { font-size: 0.9em; color: #00F0FF; background: rgba(0, 240, 255, 0.08); padding: 0.1rem 0.35rem; border-radius: 6px; }
+    a { color: #00F0FF; }
+    a:focus-visible { outline: 2px solid #00F0FF; outline-offset: 2px; border-radius: 4px; }
+    .muted { color: #94A3B8; }
+    .card {
+      margin: 1.75rem 0; padding: 1.1rem 1.25rem; border-radius: 16px;
+      background: rgba(10, 22, 40, 0.6); border: 1px solid rgba(0, 240, 255, 0.18);
+    }
+    .card p { margin: 0; }
+    hr { margin: 3.5rem 0; border: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.35), rgba(99, 102, 241, 0.35), transparent); }
+  </style>
+</head>
+<body>
+<main>
+  <p class="overline"><span class="dot" aria-hidden="true"></span>A Nova Advocacia</p>
+  <h1><span>Modo Foco</span>: Política de privacidade</h1>
+  <p class="muted">Vigente desde 7 de dezembro de 2026 (versão 1.1.0 da extensão).</p>
+
+  <p>O Modo Foco é uma extensão do Google Chrome que bloqueia, pelo tempo que você define, os sites que você escolhe.</p>
+
+  <div class="card">
+    <p><strong>Resumo: nada sai do seu computador.</strong> A extensão não tem servidor e não envia, não vende e não compartilha nenhum dado. Ela não usa análise de uso, rastreamento nem anúncios.</p>
+  </div>
+
+  <h2>O que a extensão usa, só no seu navegador</h2>
+  <ul>
+    <li><strong>Endereço das abas dos sites da sua lista.</strong> Durante o foco, a extensão confere o endereço dessas abas para mandá-las à página de bloqueio. O endereço não é guardado. Abas de outros sites não são lidas: a extensão só tem acesso aos sites que você adicionou.</li>
+    <li><strong>Tentativas de abrir um site bloqueado.</strong> Cada vez que você tenta abrir um site da lista durante o foco, a extensão soma 1 à contagem daquele site, para mostrar quantas tentativas foram bloqueadas. Ela não guarda o endereço completo da página nem o horário de cada tentativa.</li>
+  </ul>
+
+  <h2>O que fica guardado no seu navegador</h2>
+  <p>Em <code>chrome.storage.local</code>, no próprio Chrome:</p>
+  <ul>
+    <li>a lista de sites que você escolheu bloquear;</li>
+    <li>o horário de início e de término do foco em andamento e a contagem de tentativas de cada site nesse foco;</li>
+    <li>o último foco concluído (sites, horários e tentativas), para o resumo que aparece no fim;</li>
+    <li>um histórico dos últimos 100 focos, com início, término, duração, número de sites e número de tentativas, <strong>sem os nomes dos sites</strong>, para mostrar quantos focos você fez hoje;</li>
+    <li>a última duração escolhida.</li>
+  </ul>
+  <p>Em <code>chrome.storage.session</code>, só enquanto o Chrome está aberto: os sites que esperam a sua resposta ao pedido de acesso do Chrome.</p>
+
+  <h2>Por quanto tempo e como apagar</h2>
+  <p>A lista de sites fica até você tirar os sites dela (fora do foco). O histórico guarda no máximo os 100 focos mais recentes. Remover a extensão apaga todos esses dados.</p>
+
+  <h2>Permissões</h2>
+  <p>Quando você adiciona um site à lista, o Chrome pede acesso só àquele site. Esse acesso serve apenas para bloquear o site e levar as abas dele à página de bloqueio durante o foco. A extensão não lê o conteúdo das páginas. O acesso é devolvido quando o site sai da lista.</p>
+
+  <h2>Contato</h2>
+  <p>Dúvidas sobre esta política: pelo endereço de suporte informado na ficha da Chrome Web Store.</p>
+
+  <hr>
+
+  <div lang="en">
+    <p class="overline"><span class="dot" aria-hidden="true"></span>A Nova Advocacia</p>
+    <h1><span>Focus Mode</span>: Privacy policy</h1>
+    <p class="muted">Effective December 7, 2026 (extension version 1.1.0).</p>
+
+    <p>Focus Mode is a Google Chrome extension that blocks the sites you choose, for the time you set.</p>
+
+    <div class="card">
+      <p><strong>In short: nothing leaves your computer.</strong> The extension has no server and does not send, sell or share any data. It has no analytics, tracking or ads.</p>
+    </div>
+
+    <h2>What the extension uses, inside your browser only</h2>
+    <ul>
+      <li><strong>The address of tabs on the sites in your list.</strong> During focus, the extension checks the address of those tabs to send them to the block page. The address is not stored. Tabs on other sites are not read: the extension only has access to the sites you added.</li>
+      <li><strong>Attempts to open a blocked site.</strong> Each time you try to open a site from the list during focus, the extension adds 1 to that site's count, to show how many attempts were blocked. It does not store the full page address or the time of each attempt.</li>
+    </ul>
+
+    <h2>What is stored in your browser</h2>
+    <p>In <code>chrome.storage.local</code>, inside Chrome itself:</p>
+    <ul>
+      <li>the list of sites you chose to block;</li>
+      <li>the start and end time of the current focus session and the attempt count for each site in it;</li>
+      <li>the last finished session (sites, times and attempts), for the summary shown at the end;</li>
+      <li>a history of the last 100 sessions, with start, end, length, number of sites and number of attempts, <strong>without site names</strong>, to show how many sessions you did today;</li>
+      <li>the last duration you picked.</li>
+    </ul>
+    <p>In <code>chrome.storage.session</code>, only while Chrome is open: the sites waiting for your answer to Chrome's access prompt.</p>
+
+    <h2>How long, and how to delete it</h2>
+    <p>The site list stays until you remove sites from it (outside focus). The history keeps at most the 100 most recent sessions. Removing the extension deletes all of this data.</p>
+
+    <h2>Permissions</h2>
+    <p>When you add a site to the list, Chrome asks for access to that site only. That access is used only to block the site and send its tabs to the block page during focus. The extension does not read page content. Access is released when the site leaves the list.</p>
+
+    <h2>Contact</h2>
+    <p>Questions about this policy: use the support address listed on the Chrome Web Store page.</p>
+  </div>
+</main>
+</body>
+</html>

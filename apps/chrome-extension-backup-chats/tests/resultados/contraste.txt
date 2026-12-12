@@ -1,0 +1,47 @@
+$ python3 scripts/contrast.py
+  ok  18.89:1 (mín. 4.5) painel: texto principal
+  ok  17.97:1 (mín. 4.5) painel: texto nos cartões
+  ok  15.26:1 (mín. 4.5) painel: nome das conversas
+  ok  13.32:1 (mín. 4.5) painel: conversa marcada
+  ok   7.33:1 (mín. 4.5) painel: dicas, hora da conversa, conversa bloqueada
+  ok   7.71:1 (mín. 4.5) painel: rodapé
+  ok   6.11:1 (mín. 4.5) painel: texto de exemplo nos campos
+  ok  14.87:1 (mín. 4.5) painel: chips
+  ok  14.72:1 (mín. 4.5) painel: chip marcado
+  ok  13.67:1 (mín. 4.5) painel: aba marcada
+  ok   7.26:1 (mín. 4.5) painel: aba não marcada
+  ok  10.93:1 (mín. 4.5) painel: selo de contagem
+  ok  10.92:1 (mín. 4.5) painel: selo "não lida"
+  ok  12.85:1 (mín. 4.5) painel: selo "arquivada"
+  ok  16.83:1 (mín. 4.5) painel: texto do diagnóstico
+  ok  13.55:1 (mín. 4.5) painel: explicação no diálogo de diagnóstico
+  ok  11.33:1 (mín. 4.5) painel: aviso de pausa
+  ok   9.18:1 (mín. 4.5) painel: mensagens de erro
+  ok  12.34:1 (mín. 4.5) painel: conversa exportada (ícone)
+  ok   9.91:1 (mín. 4.5) painel: conversa com erro (ícone)
+  ok  13.55:1 (mín. 4.5) painel: texto dos diálogos
+  ok   9.62:1 (mín. 4.5) botão principal (ponta ciano)
+  ok   4.59:1 (mín. 4.5) botão principal (ponta roxa)
+  ok   3.20:1 (mín. 3.0) borda dos campos
+  ok   5.35:1 (mín. 3.0) borda do chip/aba marcada
+  ok   8.82:1 (mín. 3.0) caixa de seleção marcada
+  ok   3.03:1 (mín. 3.0) interruptor desligado (borda)
+  ok   8.80:1 (mín. 3.0) anel de foco do teclado
+  ok  10.44:1 (mín. 3.0) barra de progresso
+  ok  16.54:1 (mín. 4.5) HTML: texto da mensagem recebida
+  ok  14.41:1 (mín. 4.5) HTML: texto da mensagem enviada
+  ok   6.75:1 (mín. 4.5) HTML: hora na mensagem recebida
+  ok   5.88:1 (mín. 4.5) HTML: hora na mensagem enviada
+  ok   7.26:1 (mín. 4.5) HTML: separador de dia
+  ok   7.71:1 (mín. 4.5) HTML: avisos e rodapé
+  ok  12.04:1 (mín. 4.5) HTML: aviso de conversa incompleta
+  ok  10.78:1 (mín. 4.5) HTML: link de documento
+  ok  12.29:1 (mín. 4.5) HTML: nome do autor no grupo #00F0FF
+  ok   8.68:1 (mín. 4.5) HTML: nome do autor no grupo #A5B4FC
+  ok  11.35:1 (mín. 4.5) HTML: nome do autor no grupo #6EE7B7
+  ok  12.00:1 (mín. 4.5) HTML: nome do autor no grupo #FCD34D
+  ok   9.54:1 (mín. 4.5) HTML: nome do autor no grupo #F9A8D4
+  ok   9.60:1 (mín. 4.5) HTML: nome do autor no grupo #93C5FD
+  ok  10.26:1 (mín. 4.5) HTML: nome do autor no grupo #FDBA74
+  ok   9.38:1 (mín. 4.5) HTML: nome do autor no grupo #C4B5FD
+Tudo dentro do AA.

@@ -1,0 +1,6 @@
+Checagem de tipos — 2026-12-09T23:25:11Z
+
+> print-inteiro@1.0.0 typecheck
+> tsc --noEmit -p tsconfig.src.json && tsc --noEmit -p tsconfig.json
+
+sem erros

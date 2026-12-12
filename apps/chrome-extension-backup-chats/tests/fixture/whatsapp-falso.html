@@ -1,0 +1,892 @@
+<!doctype html>
+<!--
+  Página falsa que imita a ESTRUTURA do WhatsApp Web (não o visual) para testar o
+  adapter sem conta real. Servida pelo teste em https://web.whatsapp.com/.
+  Todos os nomes, números e mensagens são inventados.
+
+  Imita, conforme o adapter (src/content/adapter.ts):
+    - #app, #pane-side com linhas role="row" desenhadas só perto da tela (virtualização),
+      span[title] com o nome, selo "N mensagens não lidas";
+    - #main com header e título data-testid="conversation-info-header-chat-title";
+    - mensagens role="row" > [data-id], só desenhadas perto da tela (longe ficam vazias);
+    - data-pre-plain-text, .selectable-text / data-testid="selectable-text",
+      data-testid author, quoted-message, msg-meta, tail-out, data-icon de mídias;
+    - mensagens antigas carregadas ao chegar no topo, com espera;
+    - painel "Dados do contato/grupo" e lista "Ver todos" dos membros (role="dialog").
+  Parâmetros: ?estado=qr (sem login), ?quebrar=itens|mensagens|datas (seletor quebrado
+  de propósito), ?vazio=1 (lista vazia).
+  Registra em window.__fixture: conversas abertas, conversas não lidas abertas
+  (não pode acontecer) e se a conversa terminou fechada.
+
+  Também imita os DADOS INTERNOS que o WhatsApp Web guarda na memória, com as mesmas
+  conversas, nas formas conferidas no whatsapp-web.js 1.34.8 e no wa-js 4.8.6 (dez/2026):
+    - window.require('WAWebCollections') → { Chat, Msg, Contact, GroupMetadata };
+    - conversa: id (wid), formattedTitle, unreadCount, archive, pin, t, groupMetadata.participants,
+      msgs (getModelsArray, msgLoadState.noEarlierMsgs/isLoadingEarlierMsgs);
+    - window.require('WAWebChatLoadMessages').loadEarlierMsgs({ chat });
+    - mensagem: id { fromMe, remote, id, $1 } (desde jul/2026, $1 no lugar de _serialized),
+      t, type, subtype, body, caption, author, recipients, quotedMsg, mimetype, filename, size,
+      isViewOnce, mediaData { mediaStage, filehash }, downloadMedia(opções);
+    - InMemoryMediaBlobCache.get(filehash), WAWebLidMigrationUtils.toPn(lid),
+      WAWebUserPrefsMeUser.getMaybeMePnUser(), window.Debug.VERSION.
+  ?sem-dados-internos=1: sem window.require (a extensão lê a tela);
+  ?dados=quebrados: as coleções não existem (idem); ?dados=sem-carregador: sem o carregador
+  de mensagens antigas (a extensão tenta a conversa pela tela).
+  Carregador de mensagens antigas (desde a 1.1.1):
+    ?carga=N: mensagens por carga (padrão 100);
+    ?carregador=lento: a 2.ª carga da página demora 25 s (passa do prazo da ponte) e termina depois;
+    ?carregador=falha: depois da 1.ª carga de cada conversa, as cargas dão erro (como sem internet);
+    ?carregador=sem-fim: depois da 1.ª carga, devolve lista vazia sem dizer que a conversa acabou.
+  Banco local de mensagens (desde a 1.2.0), como no wa-js (msgFindByDirection.ts, MsgKey.ts):
+    WAWebDBMessageFindLocal.msgFindBefore({ anchor, count }) → { messages, status } com as
+    mensagens antes da referência (sem funções nem mediaData, como dados crus do banco);
+    WAWebMsgKey.fromString(id); Msg.get só acha o que está na memória e
+    Msg.getMessagesById([id]) traz o resto.
+    ?banco=sem: sem o banco (a extensão usa o carregador); ?banco=antigo: só msgFindQuery
+    ('before', chave), a forma anterior; ?banco=desc: páginas da mais nova para a mais
+    antiga; ?banco=quebra: a 2.ª consulta da página dá erro.
+  Mídias como no WhatsApp real: a 2.ª imagem da Ana fica guardada sob o filehash do
+  mediaObject (o do mediaData é outro); o áudio fica em "FETCHING" por 1,5 s depois do
+  download antes de aparecer.
+  window.__fixture.maxLoadsRunning: quantas cargas rodaram ao mesmo tempo (tem que ser 1);
+  window.__fixture.addIncoming(título, texto): chega uma mensagem nova na conversa.
+  Funções que escrevem ou marcam (sendSeen, markUnread...) existem como armadilhas: se
+  alguém chamar, fica em window.__fixture.forbidden. Downloads de mídia ficam em
+  window.__fixture.downloads.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Página de teste</title>
+<style>
+  body { margin: 0; font: 14px/1.4 sans-serif; background: #f4f4f4; color: #222; }
+  #app { display: flex; height: 100vh; }
+  #side { width: 300px; display: flex; flex-direction: column; border-right: 1px solid #ccc; background: #fff; }
+  #side .top { height: 56px; display: flex; align-items: center; padding: 0 12px; border-bottom: 1px solid #ddd; }
+  #pane-side { flex: 1; overflow-y: auto; position: relative; }
+  .list-inner { position: relative; }
+  .chat-row { position: absolute; left: 0; right: 0; height: 64px; display: flex; align-items: center; gap: 8px; padding: 0 10px; box-sizing: border-box; border-bottom: 1px solid #eee; cursor: pointer; }
+  .chat-row .name { flex: 1; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .chat-row .when { font-size: 11px; color: #666; }
+  .chat-row .count { background: #555; color: #fff; border-radius: 10px; padding: 0 6px; font-size: 11px; }
+  .chat-row[aria-selected="true"] { background: #e8e8e8; }
+  #slot { flex: 1; display: flex; min-width: 0; }
+  #main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  #main header { height: 56px; display: flex; align-items: center; padding: 0 12px; background: #eee; border-bottom: 1px solid #ddd; }
+  .msg-scroll { flex: 1; overflow-y: auto; position: relative; }
+  .row { box-sizing: border-box; padding: 2px 14px; overflow: hidden; }
+  .msg { max-width: 70%; padding: 4px 8px; border-radius: 6px; background: #fff; border: 1px solid #ddd; height: calc(100% - 4px); box-sizing: border-box; overflow: hidden; }
+  .msg.out { margin-left: auto; background: #dfe; }
+  .divider, .system { text-align: center; color: #555; font-size: 12px; }
+  .media img { display: block; width: 220px; height: 150px; object-fit: cover; }
+  .media img.sticker { width: 120px; height: 120px; }
+  .loading { text-align: center; padding: 8px; color: #666; }
+  #drawer { width: 320px; border-left: 1px solid #ccc; background: #fff; display: flex; flex-direction: column; }
+  #drawer .body { padding: 12px; overflow-y: auto; flex: 1; }
+  .member { padding: 6px 0; border-bottom: 1px solid #eee; display: flex; flex-direction: column; }
+  .dialog { position: fixed; left: 50%; top: 10%; transform: translateX(-50%); width: 360px; height: 70vh; background: #fff; border: 1px solid #999; display: flex; flex-direction: column; z-index: 10; }
+  .dialog .scroll { flex: 1; overflow-y: auto; position: relative; }
+  .dialog .member { position: absolute; left: 0; right: 0; height: 52px; box-sizing: border-box; padding: 4px 10px; }
+  .qr { margin: 80px auto; width: 260px; height: 260px; background: #ddd; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+  'use strict';
+  const params = new URLSearchParams(location.search);
+  const BREAK = params.get('quebrar') || '';
+  const STATE = params.get('estado') || '';
+  const F = (window.__fixture = { opened: [], openedUnread: [], chatOpen: false, clicks: 0, olderLoads: 0 });
+
+  // ─── datas relativas a hoje ───
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const day = (back, h, m) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - back, h, m);
+  const fmtDate = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+  const fmtTime = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const WEEK = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+  function dividerLabel(d) {
+    const diff = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+    if (diff === 0) return 'HOJE';
+    if (diff === 1) return 'ONTEM';
+    if (diff < 7) return WEEK[d.getDay()].toUpperCase();
+    return fmtDate(d);
+  }
+
+  // ─── mídias de teste (geradas aqui, nada baixado) ───
+  function makeBlob(type, color, w, h) {
+    return new Promise((resolve) => {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      g.fillStyle = color; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#fff'; g.fillRect(w / 4, h / 4, w / 2, h / 2);
+      c.toBlob((b) => resolve(b), type, 0.9);
+    });
+  }
+  const MEDIA = {};
+  F.mediaSizes = {};
+
+  // ─── conversas ───
+  let seq = 0;
+  const id = () => `3EB0${(++seq).toString(16).toUpperCase().padStart(16, '0')}`;
+  const CHATS = [];
+  function chat(def) { def.messages = def.messages || []; def.loaded = 0; CHATS.push(def); return def; }
+
+  // 1. contato salvo, formato de nov/2026 (data-id só com o ID), com todos os tipos de mídia
+  const ana = chat({ title: 'Ana Souza', kind: 'individual', phone: '+55 11 98765-4321', when: '14:05' });
+  ana.messages.push(
+    { system: 'As mensagens e as ligações são protegidas com a criptografia de ponta a ponta.', date: day(9, 8, 0) },
+    { date: day(9, 9, 0), fromMe: false, text: 'Bom dia! Tudo certo para a reunião?' },
+    { date: day(9, 9, 2), fromMe: true, text: 'Tudo certo 😀 até amanhã.' },
+    { date: day(3, 10, 0), fromMe: false, text: 'Segue o contrato.' },
+    { date: day(3, 10, 1), fromMe: false, kind: 'document', name: 'contrato-honorarios.pdf' },
+    { date: day(3, 10, 5), fromMe: true, text: 'Recebido, obrigado.', quoted: 'Segue o contrato.' },
+    { date: day(1, 18, 30), fromMe: false, kind: 'image', media: 'img1', caption: 'Foto do documento' },
+    { date: day(1, 18, 31), fromMe: false, kind: 'image', media: 'img2' },
+    { date: day(1, 18, 32), fromMe: false, kind: 'sticker', media: 'sticker1' },
+    { date: day(1, 18, 33), fromMe: true, kind: 'voice' },
+    { date: day(1, 18, 34), fromMe: false, kind: 'video' },
+    { date: day(1, 18, 35), fromMe: false, kind: 'expired' },
+    { date: day(1, 18, 36), fromMe: false, kind: 'image', media: 'revoked' },
+    { date: day(0, 9, 10), fromMe: false, deleted: true },
+    { date: day(0, 9, 12), fromMe: false, text: 'Texto longo: ' + 'cláusula '.repeat(60) + 'FIM DO TEXTO', readMore: true },
+    { date: day(0, 9, 15), fromMe: true, text: 'Combinado <b>sem HTML</b> & "aspas"' },
+    { date: day(0, 14, 5), fromMe: false, text: 'Até logo!' },
+  );
+
+  // 2. contato não salvo (título é o número), formato antigo de data-id e .message-in/.message-out
+  const unsaved = chat({ title: '+55 11 91234-5678', kind: 'individual', phone: '+55 11 91234-5678', when: 'ONTEM', old: true, jid: '5511912345678@c.us' });
+  for (let i = 0; i < 6; i++) unsaved.messages.push({ date: day(1, 11, i), fromMe: i % 2 === 1, text: `Mensagem antiga ${i + 1}` });
+
+  // 3. grupo pequeno, com autores, avisos e mídia em sequência do mesmo autor
+  const familia = chat({ title: 'Família Silva', kind: 'group', when: 'ONTEM', members: [] });
+  familia.messages.push(
+    { system: 'Ana Souza criou o grupo "Família Silva"', date: day(5, 7, 0) },
+    { date: day(5, 7, 1), fromMe: false, author: 'Ana Souza', text: 'Bem-vindos!', showAuthor: true },
+    { date: day(5, 7, 2), fromMe: false, author: 'Ana Souza', kind: 'image', media: 'img3', showAuthor: false },
+    { date: day(5, 7, 3), fromMe: false, author: '~Zé', authorLabel: '+55 21 99999-0000', text: 'Oi gente', showAuthor: true },
+    { system: 'Bruno Lima entrou usando o link de convite deste grupo', date: day(4, 9, 0) },
+    { date: day(4, 9, 1), fromMe: true, text: 'Oi, Bruno!' },
+    { date: day(1, 20, 0), fromMe: false, author: 'Bruno Lima', text: 'Domingo tem almoço?', showAuthor: true },
+    { date: day(1, 20, 1), fromMe: false, author: 'Bruno Lima', text: 'Levo a sobremesa.', showAuthor: false },
+  );
+  familia.members = [
+    { name: 'Você', self: true, admin: true },
+    { name: 'Ana Souza', admin: true },
+    { name: 'Bruno Lima' },
+    { phone: '+55 21 99999-0000', push: '~Zé' },
+    { phone: '+55 11 98765-4321', push: '~Ana' },
+  ];
+
+  // 4. grupo grande: 230 membros (lista completa só em "Ver todos")
+  const condo = chat({ title: 'Condomínio Jardim', kind: 'group', when: 'sexta-feira', members: [] });
+  condo.messages.push({ date: day(4, 8, 0), fromMe: false, author: 'Síndica', text: 'Reunião na quinta.', showAuthor: true });
+  condo.members.push({ name: 'Você', self: true }, { name: 'Síndica', admin: true }, { name: 'Ana Souza' });
+  for (let i = 1; i <= 227; i++) {
+    const n = String(i).padStart(4, '0');
+    condo.members.push(i % 3 === 0 ? { name: `Vizinho Salvo ${n}`, admin: i === 30 } : { phone: `+55 11 9${n}-${n}`, push: `~Morador ${n}` });
+  }
+
+  // 5. conversa grande: 5.200 mensagens ao longo de ~200 dias
+  const big = chat({ title: 'Arquivo Morto', kind: 'individual', when: 'HOJE' });
+  {
+    const total = 5200;
+    for (let i = 0; i < total; i++) {
+      const back = Math.floor((total - 1 - i) / 26);
+      const minute = (i % 26) * 2;
+      big.messages.push({ date: day(back, 9 + Math.floor(minute / 60), minute % 60), fromMe: i % 4 === 0, text: `Mensagem número ${i + 1}` });
+    }
+  }
+
+  // 6. conversa com mensagens não lidas (não pode ser aberta)
+  const naoLido = chat({ title: 'Grupo Não Lido', kind: 'group', when: '15:20', unread: 3, members: [{ name: 'Você', self: true }, { name: 'Alguém', admin: true }], messages: [] });
+  for (let i = 1; i <= 14; i++) naoLido.messages.push({ date: day(2, 9, i), fromMe: i % 5 === 0, author: 'Alguém', text: `conversa antiga ${i}`, showAuthor: i === 1 });
+  naoLido.messages.push({ date: day(0, 15, 20), fromMe: false, author: 'Alguém', text: 'novidade', showAuthor: true });
+
+  // 7. dois contatos com o mesmo nome
+  chat({ title: 'Carlos', kind: 'individual', phone: '+55 31 90000-1111', when: '10/11/2026', messages: [{ date: day(20, 10, 0), fromMe: false, text: 'Sou o Carlos 1' }] });
+  chat({ title: 'Carlos', kind: 'individual', phone: '+55 31 90000-2222', when: '09/11/2026', messages: [{ date: day(21, 10, 0), fromMe: false, text: 'Sou o Carlos 2' }] });
+
+  // 8. nomes que só diferem no acento (o adapter compara sem acento)
+  chat({ title: 'Jose Lima', kind: 'individual', phone: '+55 51 90000-3333', when: '08/11/2026', messages: [{ date: day(22, 10, 0), fromMe: false, text: 'Sou o Jose sem acento' }] });
+  chat({ title: 'José Lima', kind: 'individual', phone: '+55 51 90000-4444', when: '07/11/2026', messages: [{ date: day(23, 10, 0), fromMe: false, text: 'Sou o José com acento' }] });
+
+  // 9. conversas de preenchimento (a lista precisa rolar)
+  for (let i = 1; i <= 34; i++) {
+    chat({ title: `Contato ${String(i).padStart(2, '0')}`, kind: 'individual', phone: `+55 41 9${String(i).padStart(4, '0')}-0000`, when: '01/11/2026', messages: [{ date: day(30 + i, 10, 0), fromMe: false, text: `Olá do contato ${i}` }] });
+  }
+  if (params.get('vazio') === '1') CHATS.length = 0;
+
+  // cada mensagem ganha ID e altura fixa (a altura não muda entre vazia e desenhada)
+  for (const c of CHATS) {
+    for (const m of c.messages) {
+      m.id = c.old ? `${m.fromMe ? 'true' : 'false'}_${c.jid}_${id()}` : id();
+      m.h = m.system ? 30 : m.kind === 'image' ? 190 : m.kind === 'sticker' ? 150 : m.kind === 'video' ? 190 : m.readMore ? 90 : m.quoted ? 78 : 52;
+      if (c.kind === 'group' && m.showAuthor) m.h += 18;
+    }
+  }
+
+  // ─── tela ───
+  const app = document.getElementById('app');
+
+  if (STATE === 'qr') {
+    app.innerHTML = '<div style="margin:auto;text-align:center"><p>Use o celular para ler o QR code</p><div class="qr" data-testid="link-device-qr-code"></div></div>';
+    return;
+  }
+
+  const side = document.createElement('div');
+  side.id = 'side';
+  side.innerHTML = '<div class="top">Conversas</div>';
+  const pane = document.createElement('div');
+  if (BREAK !== 'lista') pane.id = 'pane-side';
+  const inner = document.createElement('div');
+  inner.className = 'list-inner';
+  pane.appendChild(inner);
+  side.appendChild(pane);
+  const slot = document.createElement('div');
+  slot.id = 'slot';
+  app.append(side, slot);
+
+  const ROW_H = 64;
+  inner.style.height = `${CHATS.length * ROW_H}px`;
+  let selected = -1;
+
+  function renderList() {
+    const top = pane.scrollTop;
+    const first = Math.max(0, Math.floor(top / ROW_H) - 3);
+    const last = Math.min(CHATS.length, Math.ceil((top + pane.clientHeight) / ROW_H) + 3);
+    inner.replaceChildren();
+    for (let i = first; i < last; i++) {
+      const c = CHATS[i];
+      const row = document.createElement('div');
+      if (BREAK !== 'itens') row.setAttribute('role', 'row');
+      row.className = 'chat-row';
+      row.style.top = `${i * ROW_H}px`;
+      row.setAttribute('aria-selected', String(i === selected));
+      const cell = document.createElement('div');
+      cell.setAttribute('tabindex', '-1');
+      cell.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%';
+      const avatar = document.createElement('span');
+      if (c.kind === 'group') avatar.setAttribute('data-icon', 'default-group');
+      avatar.textContent = c.kind === 'group' ? '👥' : '🙂';
+      const name = document.createElement(BREAK === 'itens' ? 'div' : 'span');
+      name.className = 'name';
+      if (BREAK !== 'itens') {
+        name.setAttribute('dir', 'auto');
+        name.setAttribute('title', c.title);
+      }
+      name.textContent = c.title;
+      const when = document.createElement('span');
+      when.className = 'when';
+      when.textContent = c.when;
+      cell.append(avatar, name, when);
+      if (c.unread) {
+        const badge = document.createElement('span');
+        badge.className = 'count';
+        badge.setAttribute('aria-label', `${c.unread} mensagens não lidas`);
+        badge.textContent = String(c.unread);
+        cell.append(badge);
+      }
+      row.append(cell);
+      row.addEventListener('mousedown', () => openChat(i));
+      row.addEventListener('click', () => { F.clicks++; openChat(i); });
+      inner.append(row);
+    }
+  }
+  pane.addEventListener('scroll', renderList);
+
+  // ─── conversa aberta ───
+  let main = null;
+  let scroller = null;
+  let current = null;
+  let loading = false;
+
+  function closeChat() {
+    if (main) main.remove();
+    main = null; scroller = null; current = null; selected = -1;
+    F.chatOpen = false;
+    renderList();
+  }
+
+  function openChat(i) {
+    const c = CHATS[i];
+    if (current === c) return;
+    F.opened.push(c.title);
+    if (c.unread) { F.openedUnread.push(c.title); c.unread = 0; }
+    closeDrawer();
+    if (main) main.remove();
+    selected = i;
+    current = c;
+    c.loaded = Math.min(c.messages.length, c.title === 'Arquivo Morto' ? 150 : 400);
+    main = document.createElement('div');
+    main.id = 'main';
+    const header = document.createElement('header');
+    const titleBtn = document.createElement('div');
+    titleBtn.setAttribute('role', 'button');
+    titleBtn.style.cursor = 'pointer';
+    const title = document.createElement('span');
+    title.setAttribute('data-testid', 'conversation-info-header-chat-title');
+    title.setAttribute('dir', 'auto');
+    title.textContent = c.title;
+    titleBtn.append(title);
+    titleBtn.addEventListener('click', () => openDrawer(c));
+    header.append(titleBtn);
+    scroller = document.createElement('div');
+    scroller.className = 'msg-scroll';
+    main.append(header, scroller);
+    slot.prepend(main);
+    F.chatOpen = true;
+    renderList();
+    buildRows();
+    scroller.scrollTop = scroller.scrollHeight;
+    renderMessages();
+    scroller.addEventListener('scroll', onScroll);
+  }
+
+  // linhas da conversa: separadores de dia, avisos e mensagens já "carregadas"
+  let rows = [];
+  function buildRows() {
+    const c = current;
+    const msgs = c.messages.slice(c.messages.length - c.loaded);
+    rows = [];
+    let lastDay = '';
+    if (c.loaded < c.messages.length) rows.push({ loadingSlot: true, h: 34 });
+    for (const m of msgs) {
+      const label = dividerLabel(m.date);
+      if (label !== lastDay && BREAK !== 'datas') {
+        rows.push({ divider: label, h: 30 });
+        lastDay = label;
+      }
+      rows.push(m);
+    }
+    const frag = document.createDocumentFragment();
+    for (const r of rows) {
+      const el = document.createElement('div');
+      el.className = 'row';
+      if (!r.loadingSlot) el.setAttribute('role', 'row');
+      el.style.height = `${r.h}px`;
+      r.el = el;
+      r.drawn = false;
+      if (r.id && BREAK !== 'mensagens') {
+        // mensagem longe da tela: só o contêiner com data-id, vazio
+        const node = document.createElement('div');
+        node.setAttribute('data-id', r.id);
+        node.style.height = '100%';
+        el.append(node);
+      }
+      frag.append(el);
+    }
+    scroller.replaceChildren(frag);
+  }
+
+  function drawRow(r) {
+    if (r.loadingSlot) return;
+    const el = r.el;
+    if (r.divider) {
+      el.innerHTML = `<div class="divider"><span>${r.divider}</span></div>`;
+      return;
+    }
+    if (r.system) {
+      el.innerHTML = `<div class="system"><span>${esc(r.system)}</span></div>`;
+      return;
+    }
+    const c = current;
+    const node = BREAK === 'mensagens' ? el : el.querySelector('[data-id]');
+    const msg = document.createElement('div');
+    msg.className = `msg ${r.fromMe ? 'out' : 'in'}`;
+    if (c.old) msg.classList.add(r.fromMe ? 'message-out' : 'message-in');
+    const parts = [];
+    if (c.kind === 'group' && !r.fromMe && r.showAuthor) parts.push(`<span data-testid="author">${esc(r.authorLabel || r.author)}</span>`);
+    if (r.quoted) parts.push(`<div data-testid="quoted-message"><span>Ana Souza</span><span>${esc(r.quoted)}</span></div>`);
+    const time = fmtTime(r.date);
+    const pre = `[${time}, ${fmtDate(r.date)}] ${r.fromMe ? 'Você' : r.author || c.title}: `;
+    const preAttr = BREAK === 'datas' ? '' : ` data-pre-plain-text="${esc(pre)}"`;
+    if (r.deleted) {
+      parts.push('<span data-icon="recalled"></span><span>Esta mensagem foi apagada</span>');
+    } else if (r.kind === 'image') {
+      const url = MEDIA[r.media] || '';
+      parts.push(`<div class="media"><img src="${url}" alt=""></div>`);
+      if (r.caption) parts.push(`<div class="copyable-text"${preAttr}><span class="selectable-text copyable-text" data-testid="selectable-text"><span>${esc(r.caption)}</span></span></div>`);
+    } else if (r.kind === 'sticker') {
+      parts.push(`<div class="media"><img class="sticker" data-testid="sticker-image" alt="Figurinha" src="${MEDIA[r.media] || ''}"></div>`);
+    } else if (r.kind === 'video') {
+      parts.push(`<div class="media" data-testid="video-thumb"><img src="${MEDIA.thumb}" alt=""><span data-icon="media-play"></span><span>0:34</span></div>`);
+    } else if (r.kind === 'voice') {
+      parts.push('<div><span data-icon="audio-play"></span><span data-testid="ptt-duration">0:12</span></div>');
+    } else if (r.kind === 'document') {
+      parts.push(`<div><span data-icon="document-pdf"></span><span>${esc(r.name)}</span><span>2 páginas · PDF · 180 kB</span></div>`);
+    } else if (r.kind === 'expired') {
+      parts.push('<div><span data-icon="media-image"></span><span>Esta mídia não está mais disponível</span></div>');
+    } else {
+      const text = r.readMore && !r.expanded ? `${r.text.slice(0, 120)}…` : r.text;
+      const more = r.readMore && !r.expanded ? ' <span role="button" class="read-more">Ler mais</span>' : '';
+      parts.push(`<div class="copyable-text"${preAttr}><span class="selectable-text copyable-text" data-testid="selectable-text"><span>${emojify(esc(text))}</span></span>${more}</div>`);
+    }
+    const ticks = r.fromMe ? '<span data-icon="msg-dblcheck"></span>' : '';
+    parts.push(`<div data-testid="msg-meta"${r.fromMe ? ' role="button"' : ''}><span>${BREAK === 'datas' ? '' : time}</span>${ticks}</div>`);
+    if (r.fromMe) parts.push('<span data-testid="tail-out"></span>');
+    msg.innerHTML = parts.join('');
+    const more = msg.querySelector('.read-more');
+    if (more) more.addEventListener('click', () => { r.expanded = true; drawRow(r); });
+    if (BREAK === 'mensagens') {
+      el.replaceChildren(msg);
+    } else {
+      node.replaceChildren(msg);
+    }
+  }
+
+  function clearRow(r) {
+    if (r.loadingSlot || !r.id || BREAK === 'mensagens') return;
+    r.el.querySelector('[data-id]').replaceChildren();
+  }
+
+  // desenha só o que está perto da tela (como a lista virtual do WhatsApp)
+  function renderMessages() {
+    if (!scroller) return;
+    const top = scroller.scrollTop - scroller.clientHeight;
+    const bottom = scroller.scrollTop + scroller.clientHeight * 2;
+    let y = 0;
+    for (const r of rows) {
+      const near = y + r.h >= top && y <= bottom;
+      if (near && !r.drawn) { drawRow(r); r.drawn = true; }
+      else if (!near && r.drawn && r.id) { clearRow(r); r.drawn = false; }
+      y += r.h;
+    }
+  }
+
+  function onScroll() {
+    renderMessages();
+    const c = current;
+    if (!c || loading || scroller.scrollTop > 4 || c.loaded >= c.messages.length) return;
+    loading = true;
+    const spinner = rows[0] && rows[0].loadingSlot ? rows[0].el : null;
+    if (spinner) spinner.innerHTML = '<div class="loading" data-testid="loading-older-messages">Carregando mensagens…</div>';
+    setTimeout(() => {
+      if (current !== c) { loading = false; return; }
+      const before = scroller.scrollHeight;
+      const prevTop = scroller.scrollTop;
+      c.loaded = Math.min(c.messages.length, c.loaded + 400);
+      F.olderLoads++;
+      buildRows();
+      scroller.scrollTop = prevTop + (scroller.scrollHeight - before);
+      loading = false;
+      renderMessages();
+    }, 500);
+  }
+
+  // ─── painéis de dados ───
+  let drawer = null;
+  let dialog = null;
+
+  function closeDialog() { if (dialog) dialog.remove(); dialog = null; }
+  function closeDrawer() { closeDialog(); if (drawer) drawer.remove(); drawer = null; }
+
+  function memberHtml(m) {
+    const name = m.self ? 'Você' : m.name || m.phone;
+    const lines = [`<span dir="auto" title="${esc(name)}">${esc(name)}</span>`];
+    if (m.push) lines.push(`<span>${esc(m.push)}</span>`);
+    if (m.admin) lines.push('<span>Admin do grupo</span>');
+    return lines.join('');
+  }
+
+  function openDrawer(c) {
+    closeDrawer();
+    drawer = document.createElement('section');
+    drawer.id = 'drawer';
+    const head = '<div style="display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid #ddd"><div role="button" aria-label="Fechar" class="close">✕</div><h2 style="font-size:15px;margin:0">' + (c.kind === 'group' ? 'Dados do grupo' : 'Dados do contato') + '</h2></div>';
+    let body = `<div class="body"><div><span dir="auto" title="${esc(c.title)}">${esc(c.title)}</span></div>`;
+    if (c.kind === 'group') {
+      const shown = c.members.slice(0, 10);
+      body += `<div><span>Grupo · ${c.members.length} membros</span></div>`;
+      body += '<div role="button"><span>Mídia, links e docs</span></div>';
+      body += `<div class="members-heading"><span>${c.members.length} membros</span></div>`;
+      body += shown.map((m) => `<div class="member" role="listitem">${memberHtml(m)}</div>`).join('');
+      if (c.members.length > 10) body += `<div role="button" class="view-all"><span>Ver todos (${c.members.length - 10} mais)</span></div>`;
+      body += '<div role="button"><span>Sair do grupo</span></div>';
+    } else {
+      body += `<div><span>${esc(c.phone)}</span></div><div><span>Recado</span><span>Disponível</span></div>`;
+    }
+    body += '</div>';
+    drawer.innerHTML = head + body;
+    drawer.querySelector('.close').addEventListener('click', closeDrawer);
+    const all = drawer.querySelector('.view-all');
+    if (all) {
+      all.addEventListener('mousedown', () => openDialog(c));
+      all.addEventListener('click', () => openDialog(c));
+    }
+    slot.append(drawer);
+  }
+
+  function openDialog(c) {
+    if (dialog) return;
+    dialog = document.createElement('div');
+    dialog.className = 'dialog';
+    dialog.setAttribute('role', 'dialog');
+    dialog.innerHTML = '<div style="display:flex;justify-content:space-between;padding:8px"><strong>Membros</strong><div role="button" aria-label="Fechar" class="close">✕</div></div><div class="scroll"><div class="dlg-inner" style="position:relative"></div></div>';
+    dialog.querySelector('.close').addEventListener('click', closeDialog);
+    const sc = dialog.querySelector('.scroll');
+    const innerDlg = dialog.querySelector('.dlg-inner');
+    const H = 52;
+    innerDlg.style.height = `${c.members.length * H}px`;
+    const draw = () => {
+      const first = Math.max(0, Math.floor(sc.scrollTop / H) - 2);
+      const last = Math.min(c.members.length, Math.ceil((sc.scrollTop + sc.clientHeight) / H) + 2);
+      innerDlg.replaceChildren();
+      for (let i = first; i < last; i++) {
+        const el = document.createElement('div');
+        el.className = 'member';
+        el.setAttribute('role', 'listitem');
+        el.style.top = `${i * H}px`;
+        el.innerHTML = memberHtml(c.members[i]);
+        innerDlg.append(el);
+      }
+    };
+    sc.addEventListener('scroll', draw);
+    document.body.append(dialog);
+    draw();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (dialog) closeDialog();
+    else if (drawer) closeDrawer();
+    else if (main) closeChat();
+  });
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  }
+  function emojify(html) {
+    return html.replace(/😀/g, '<img class="emoji" alt="😀" draggable="false" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">');
+  }
+
+  // ─── dados internos falsos ───
+  const NO_STORE = params.get('sem-dados-internos') === '1';
+  const DATA = params.get('dados') || '';
+  const LOADER = params.get('carregador') || '';
+  const DB = params.get('banco') || '';
+  const LOAD_SIZE = Math.max(1, Number(params.get('carga')) || 100);
+  F.storeLoads = 0;
+  F.loadsRunning = 0;
+  F.maxLoadsRunning = 0;
+  F.dbPages = 0;
+  F.dbRunning = 0;
+  F.maxDbRunning = 0;
+  F.byId = 0;
+  F.downloads = [];
+  F.forbidden = [];
+  F.groupFetches = 0;
+  const digitsOf = (v) => String(v || '').replace(/\D/g, '');
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const wid = (user, server) => ({ user, server, _serialized: `${user}@${server}`, toString() { return `${user}@${server}`; } });
+  const keyOf = (k) => (typeof k === 'string' ? k : k ? k._serialized || k.$1 || (k.user && k.server ? `${k.user}@${k.server}` : '') : '');
+  function collection(models) {
+    return { _models: models, getModelsArray: () => models.slice(), get: (k) => models.find((m) => keyOf(m.id) === keyOf(k)) || null };
+  }
+  const trap = (name) => () => { F.forbidden.push(name); throw new Error(`proibido: ${name}`); };
+  const ME = wid('5511900000000', 'c.us');
+  const LID_TO_PN = new Map();
+  const CONTACTS = [];
+  const PEOPLE = new Map();
+  const MEDIA_CACHE = new Map();
+  function person(key, phone, { saved = true, push = '', lid = '' } = {}) {
+    const w = lid ? wid(lid, 'lid') : wid(digitsOf(phone), 'c.us');
+    if (lid && phone) LID_TO_PN.set(w._serialized, wid(digitsOf(phone), 'c.us'));
+    CONTACTS.push({ id: w, name: saved ? key : undefined, pushname: push || undefined, phoneNumber: lid && phone ? wid(digitsOf(phone), 'c.us') : undefined });
+    PEOPLE.set(key, w);
+    return w;
+  }
+
+  function buildStore(blobs) {
+    person('Você', '+55 11 90000-0000');
+    person('Ana Souza', '+55 11 98765-4321');
+    person('Bruno Lima', '+55 11 95555-0001');
+    person('~Zé', '+55 21 99999-0000', { saved: false, push: 'Zé' });
+    person('Síndica', '+55 11 97777-0000');
+    person('Alguém', '+55 11 96666-0000');
+
+    const chatsModels = [];
+    const msgModels = [];
+    let groupSeq = 0;
+    const storeChats = CHATS.map((c) => ({ c, extra: [] }));
+    // conversa arquivada: não aparece na lista principal da tela, só nos dados
+    // (12 mensagens: mais que as 10 na memória, para precisar do carregador)
+    const archived = { title: 'Arquivada Antiga', kind: 'individual', phone: '+55 48 90000-5555', messages: [
+      ...Array.from({ length: 10 }, (_, i) => ({ id: `ARQ00000000000001${String(i).padStart(2, '0')}`, date: day(401, 9, i), fromMe: i % 2 === 1, text: `Arquivada antiga ${i + 1}` })),
+      { id: 'ARQ0000000000000001', date: day(400, 10, 0), fromMe: false, text: 'Mensagem de uma conversa arquivada' },
+      { id: 'ARQ0000000000000002', date: day(400, 10, 1), fromMe: true, text: 'Resposta arquivada' },
+    ] };
+    storeChats.push({ c: archived, extra: [], archive: true });
+    // mensagem de visualização única (só nos dados): nunca pode ser baixada
+    storeChats[0].extra.push({ id: '3EB0VIEWONCE0000001', date: day(1, 18, 37), fromMe: false, kind: 'image', viewOnce: true });
+    // grupo (só nos dados): pessoa sem contato nem número (identificador privado sem
+    // correspondência) citada num aviso e escrevendo logo depois de outra pessoa
+    const stranger = wid('70000000000001', 'lid');
+    storeChats.find((x) => x.c.title === 'Família Silva').extra.push(
+      { id: '3EB0FAMSTRANGER0001', date: day(5, 7, 4), fromMe: false, authorWid: stranger, text: 'Mensagem de quem não está nos contatos' },
+      { id: '3EB0FAMADDSTRANGER1', date: day(4, 10, 0), gp2: { subtype: 'add', author: 'Ana Souza', recipients: [stranger] } },
+      { id: '3EB0FAMSELFJOIN0001', date: day(4, 10, 1), gp2: { subtype: 'add', author: 'Bruno Lima', recipients: ['Bruno Lima'] } },
+    );
+
+    for (const { c, extra, archive } of storeChats) {
+      let chatWid;
+      if (c.kind === 'group') chatWid = wid(`120363${String(++groupSeq).padStart(12, '0')}`, 'g.us');
+      else if (c.title === 'Carlos' && c.phone && c.phone.endsWith('2222')) {
+        chatWid = wid('123456789012345', 'lid');
+        LID_TO_PN.set(chatWid._serialized, wid(digitsOf(c.phone), 'c.us'));
+      } else chatWid = wid(digitsOf(c.phone || `+55 11 95555-${String(chatsModels.length).padStart(4, '0')}`), 'c.us');
+      if (c.kind !== 'group') {
+        const unsaved = /^\+/.test(c.title);
+        CONTACTS.push({ id: chatWid, name: unsaved ? undefined : c.title, phoneNumber: chatWid.server === 'lid' ? LID_TO_PN.get(chatWid._serialized) : undefined });
+      }
+      const all = [...c.messages, ...extra].sort((a, b) => a.date - b.date).map((m) => toStoreMsg(c, chatWid, m, blobs));
+      msgModels.push(...all);
+      // na memória, só as 10 mais recentes (o resto vem pelo carregador, como no WhatsApp)
+      const loaded = all.slice(Math.max(0, all.length - 10));
+      const msgs = { _models: loaded, getModelsArray: () => loaded.slice(), msgLoadState: { noEarlierMsgs: loaded.length >= all.length, isLoadingEarlierMsgs: false } };
+      const model = {
+        id: chatWid,
+        formattedTitle: c.title,
+        name: c.kind === 'group' || !/^\+/.test(c.title) ? c.title : undefined,
+        unreadCount: c.unread || 0,
+        archive: Boolean(archive),
+        pin: c.title === 'Família Silva' ? 1764000000 : 0,
+        t: all.length ? all[all.length - 1].t : 0,
+        isGroup: c.kind === 'group',
+        msgs,
+        __all: all,
+        __c: c,
+        // armadilhas: funções que marcariam ou mudariam a conversa
+        sendSeen: trap('chat.sendSeen'),
+        markUnread: trap('chat.markUnread'),
+        sendMessage: trap('chat.sendMessage'),
+      };
+      if (c.kind === 'group') {
+        const participants = (c.members || []).map((m, i) => {
+          let w;
+          if (m.self) w = ME;
+          else if (m.name && PEOPLE.has(m.name)) w = PEOPLE.get(m.name);
+          else if (m.name) w = person(m.name, `+55 11 8${String(i).padStart(4, '0')}-${String(i).padStart(4, '0')}`);
+          else if (m.push === '~Ana') w = PEOPLE.get('Ana Souza');
+          else if (i % 10 === 1) w = person(`lid-${i}`, m.phone, { saved: false, push: (m.push || '').replace(/^~/, ''), lid: `9${String(i).padStart(14, '0')}` });
+          else if (i === 7) w = person(`lid-sem-numero-${i}`, '', { saved: false, push: (m.push || '').replace(/^~/, ''), lid: `8${String(i).padStart(14, '0')}` });
+          else w = person(`p-${digitsOf(m.phone)}`, m.phone, { saved: false, push: (m.push || '').replace(/^~/, '') });
+          return { id: w, isAdmin: Boolean(m.admin), isSuperAdmin: false };
+        }).filter((p, i, arr) => arr.findIndex((q) => keyOf(q.id) === keyOf(p.id)) === i);
+        model.groupMetadata = { subject: c.title, participants: collection(participants) };
+      }
+      chatsModels.push(model);
+    }
+
+    const Chat = collection(chatsModels);
+    // como no WhatsApp: Msg.get só acha mensagens carregadas na memória; o resto vem do
+    // banco pelo identificador
+    const inMemory = (k) => {
+      for (const c of chatsModels) {
+        const m = c.msgs._models.find((x) => keyOf(x.id) === keyOf(k));
+        if (m) return m;
+      }
+      return null;
+    };
+    const Msg = {
+      get: (k) => inMemory(k),
+      getModelsArray: () => chatsModels.flatMap((c) => c.msgs._models),
+      getMessagesById: async (ids) => {
+        F.byId++;
+        await wait(30);
+        return { messages: ids.map((k) => msgModels.find((m) => keyOf(m.id) === keyOf(k))).filter(Boolean) };
+      },
+    };
+    // dados crus do banco: sem funções e sem mediaData (o modelo é que cria)
+    const rawOf = (m) => {
+      const raw = {};
+      for (const [k, v] of Object.entries(m)) if (typeof v !== 'function' && k !== 'mediaData' && k !== 'mediaObject') raw[k] = v;
+      return raw;
+    };
+    const dbBefore = async (anchor, count) => {
+      F.dbPages++;
+      F.dbRunning++;
+      F.maxDbRunning = Math.max(F.maxDbRunning, F.dbRunning);
+      try {
+        await wait(40);
+        if (DB === 'quebra' && F.dbPages > 1) throw new Error('banco indisponível');
+        const k = keyOf(anchor);
+        const chat = chatsModels.find((c) => c.__all.some((m) => keyOf(m.id) === k));
+        if (!chat) return { messages: [], status: 404 };
+        const i = chat.__all.findIndex((m) => keyOf(m.id) === k);
+        const page = chat.__all.slice(Math.max(0, i - count), i).map(rawOf);
+        return { messages: DB === 'desc' ? page.reverse() : page, status: 200 };
+      } finally {
+        F.dbRunning--;
+      }
+    };
+    class MsgKey {
+      constructor(o) {
+        Object.assign(this, o);
+      }
+      toString() {
+        return this._serialized;
+      }
+      static fromString(str) {
+        const m = /^(true|false)_(.+?@[a-z.]+)_(.+)$/.exec(String(str));
+        if (!m) throw new Error('MsgKey error: formato');
+        return new MsgKey({ fromMe: m[1] === 'true', remote: m[2], id: m[3], _serialized: String(str) });
+      }
+    }
+    const Contact = collection(CONTACTS);
+    const GroupMetadata = { update: async () => { F.groupFetches++; await wait(50); } };
+    const modules = {
+      WAWebCollections: DATA === 'quebrados' ? null : { Chat, Msg, Contact, GroupMetadata },
+      WAWebChatLoadMessages: DATA === 'sem-carregador' ? null : {
+        loadEarlierMsgs: async (arg) => {
+          const chat = arg && arg.chat ? arg.chat : arg;
+          if (!chat || !chat.msgs) throw new Error('sem conversa');
+          const st = chat.msgs.msgLoadState;
+          if (st.noEarlierMsgs) return [];
+          F.storeLoads++;
+          chat.__loads = (chat.__loads || 0) + 1;
+          F.loadsRunning++;
+          F.maxLoadsRunning = Math.max(F.maxLoadsRunning, F.loadsRunning);
+          st.isLoadingEarlierMsgs = true;
+          try {
+            await wait(120);
+            if (LOADER === 'falha' && chat.__loads > 1) throw new Error('sem internet');
+            if (LOADER === 'sem-fim' && chat.__loads > 1) return [];
+            if (LOADER === 'lento' && F.storeLoads === 2) await wait(25000);
+            const have = chat.msgs._models.length;
+            const all = chat.__all;
+            const take = Math.min(LOAD_SIZE, all.length - have);
+            const added = all.slice(all.length - have - take, all.length - have);
+            chat.msgs._models.unshift(...added);
+            if (chat.msgs._models.length >= all.length) st.noEarlierMsgs = true;
+            return added;
+          } finally {
+            st.isLoadingEarlierMsgs = false;
+            F.loadsRunning--;
+          }
+        },
+      },
+      WAWebDBMessageFindLocal: DB === 'sem' ? null : DB === 'antigo'
+        ? { msgFindQuery: async (dir, key) => (dir === 'before' ? (await dbBefore(key, key.count)).messages : []) }
+        : { msgFindBefore: ({ anchor, count }) => dbBefore(anchor, count), msgFindAfter: async () => ({ messages: [], status: 200 }), msgFindByDirection: ({ anchor, count }) => dbBefore(anchor, count) },
+      WAWebMsgKey: MsgKey,
+      WAWebLidMigrationUtils: { toPn: (w) => LID_TO_PN.get(keyOf(w)) || null },
+      WAWebUserPrefsMeUser: { getMaybeMePnUser: () => ME, getMaybeMeLidUser: () => null },
+      WAWebMediaInMemoryBlobCache: { InMemoryMediaBlobCache: { get: (h) => MEDIA_CACHE.get(h) || null, has: (h) => MEDIA_CACHE.has(h) } },
+      WAWebQuotedMsgModelUtils: { getQuotedMsgObj: (msg) => (msg.quotedMsg ? { ...msg.quotedMsg, id: { fromMe: false } } : null) },
+      // armadilhas: a extensão nunca pode chamar
+      WAWebUpdateUnreadChatAction: { sendSeen: trap('sendSeen'), markUnread: trap('markUnread') },
+      WAWebSendMsgChatAction: { addAndSendMsgToChat: trap('addAndSendMsgToChat') },
+      WAWebDeleteChatAction: { sendDelete: trap('sendDelete') },
+    };
+    window.require = (name) => {
+      if (modules[name]) return modules[name];
+      throw new Error(`Requiring unknown module "${name}"`);
+    };
+    window.Debug = { VERSION: '2.3000.1031980585' };
+    // uma mensagem nova chega (a mais recente da conversa)
+    F.addIncoming = (title, text) => {
+      const chat = chatsModels.find((m) => m.formattedTitle === title);
+      const m = toStoreMsg(chat.__c, chat.id, { id: `3EB0NOVA${Date.now()}`, date: new Date(), fromMe: false, text }, blobs);
+      chat.__all.push(m);
+      chat.msgs._models.push(m);
+      msgModels.push(m);
+      chat.t = m.t;
+      return m.id.$1;
+    };
+    F.storeReady = true;
+  }
+
+  function toStoreMsg(c, chatWid, m, blobs) {
+    const fromMe = Boolean(m.fromMe);
+    const rawId = String(m.id).replace(/^(true|false)_[^_]+_/, '');
+    const key = { fromMe, remote: chatWid, id: rawId, $1: `${fromMe}_${chatWid._serialized}_${rawId}` };
+    const msg = { id: key, t: Math.floor(m.date.getTime() / 1000), type: 'chat', body: '', from: fromMe ? ME : chatWid, to: fromMe ? chatWid : ME, isForwarded: false };
+    if (c.kind === 'group' && !fromMe && m.author) msg.author = PEOPLE.get(m.author) || person(m.author, '+55 11 94444-0000');
+    if (c.kind === 'group' && !fromMe && m.authorWid) msg.author = m.authorWid;
+    if (m.gp2) {
+      const who = (x) => (typeof x === 'string' ? PEOPLE.get(x) : x);
+      return Object.assign(msg, { type: 'gp2', subtype: m.gp2.subtype, author: who(m.gp2.author), recipients: (m.gp2.recipients || []).map(who), isNotification: true });
+    }
+    if (m.system) {
+      if (c.kind === 'group' && /criou o grupo/.test(m.system)) Object.assign(msg, { type: 'gp2', subtype: 'create', author: PEOPLE.get('Ana Souza'), body: c.title, isNotification: true });
+      else if (c.kind === 'group' && /link de convite/.test(m.system)) Object.assign(msg, { type: 'gp2', subtype: 'invite', author: PEOPLE.get('Bruno Lima'), recipients: [PEOPLE.get('Bruno Lima')], isNotification: true });
+      else Object.assign(msg, { type: 'e2e_notification', subtype: 'encrypt', isNotification: true });
+      return msg;
+    }
+    if (m.deleted) return Object.assign(msg, { type: 'revoked' });
+    if (m.quoted) Object.assign(msg, { quotedMsg: { type: 'chat', body: m.quoted }, quotedStanzaID: 'QUOTED0001', quotedParticipant: chatWid });
+    const media = (type, blob, extra = {}) => {
+      const filehash = `hash-${rawId}`;
+      // objectHash: o arquivo fica guardado sob o filehash do mediaObject (o do mediaData é outro)
+      const dataHash = extra.objectHash ? `antigo-${filehash}` : filehash;
+      Object.assign(msg, { type, directPath: '/v/t62.7118-24/fake', filehash: dataHash, mimetype: blob ? blob.type : extra.mimetype || 'application/octet-stream', size: extra.size || (blob ? blob.size : 0), mediaData: { mediaStage: 'INIT', filehash: dataHash }, mediaObject: { filehash } }, extra);
+      delete msg.objectHash;
+      delete msg.slow;
+      if (extra.cached && blob) { MEDIA_CACHE.set(filehash, blob); msg.mediaData.mediaStage = 'RESOLVED'; }
+      msg.downloadMedia = async (opts) => {
+        F.downloads.push({ id: rawId, type, viewOnce: Boolean(msg.isViewOnce), opts });
+        if (msg.isViewOnce) F.forbidden.push('downloadMedia:view-once');
+        await wait(60);
+        if (!blob || extra.gone) { msg.mediaData.mediaStage = 'ERROR_MISSING'; return; }
+        if (extra.slow) {
+          // termina o pedido, mas o arquivo só aparece depois (mediaStage FETCHING)
+          msg.mediaData.mediaStage = 'FETCHING';
+          setTimeout(() => { MEDIA_CACHE.set(filehash, blob); msg.mediaData.mediaStage = 'RESOLVED'; }, 1500);
+          return;
+        }
+        MEDIA_CACHE.set(filehash, blob);
+        msg.mediaData.mediaStage = 'RESOLVED';
+      };
+      return msg;
+    };
+    if (m.viewOnce) return media('image', blobs.img2, { isViewOnce: true });
+    switch (m.kind) {
+      case 'image':
+        if (m.media === 'revoked') return media('image', null, { mimetype: 'image/jpeg', size: 4000, gone: true });
+        return media('image', blobs[m.media], { caption: m.caption || '', cached: m.media === 'img1', objectHash: m.media === 'img2' });
+      case 'sticker':
+        return media('sticker', blobs[m.media], { cached: true });
+      case 'voice':
+        return media('ptt', blobs.voice, { duration: 12, slow: true });
+      case 'video':
+        return media('video', null, { mimetype: 'video/mp4', size: 300 * 1024 * 1024, duration: 34 });
+      case 'document':
+        return media('document', blobs.pdf, { filename: m.name });
+      case 'expired':
+        return media('image', null, { mimetype: 'image/jpeg', size: 5000, gone: true });
+      default:
+        return Object.assign(msg, { type: 'chat', body: m.text });
+    }
+  }
+
+  // prepara as mídias e só então mostra a lista (o WhatsApp também demora a carregar)
+  (async () => {
+    const img1 = await makeBlob('image/jpeg', '#3366cc', 320, 240);
+    const img2 = await makeBlob('image/png', '#cc6633', 200, 200);
+    const img3 = await makeBlob('image/jpeg', '#33aa66', 300, 200);
+    const sticker = await makeBlob('image/webp', '#aa33aa', 160, 160);
+    const revoked = await makeBlob('image/jpeg', '#999999', 100, 100);
+    MEDIA.img1 = URL.createObjectURL(img1);
+    MEDIA.img2 = URL.createObjectURL(img2);
+    MEDIA.img3 = URL.createObjectURL(img3);
+    MEDIA.sticker1 = URL.createObjectURL(sticker);
+    MEDIA.revoked = URL.createObjectURL(revoked);
+    URL.revokeObjectURL(MEDIA.revoked); // mídia que "sumiu": a URL existe, o arquivo não
+    MEDIA.thumb = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs=';
+    F.mediaSizes = { img1: img1.size, img2: img2.size, img3: img3.size, sticker1: sticker.size };
+    const voice = new Blob([new Uint8Array(3210).fill(7)], { type: 'audio/ogg; codecs=opus' });
+    const pdf = new Blob(['%PDF-1.4\n% contrato de teste\n', new Uint8Array(2048).fill(32)], { type: 'application/pdf' });
+    F.mediaSizes.voice = voice.size;
+    F.mediaSizes.pdf = pdf.size;
+    if (!NO_STORE) buildStore({ img1, img2, img3, sticker1: sticker, voice, pdf });
+    renderList();
+    F.ready = true;
+  })();
+})();
+</script>
+</body>
+</html>

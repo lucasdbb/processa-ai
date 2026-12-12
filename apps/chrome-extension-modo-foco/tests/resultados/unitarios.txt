@@ -1,0 +1,123 @@
+$ npm test
+
+> modo-foco@1.1.0 test
+> node --test "tests/*.test.js"
+
+TAP version 13
+# Subtest: normalizeDomain: aceita domínio puro e URL completa
+ok 1 - normalizeDomain: aceita domínio puro e URL completa
+  ---
+  duration_ms: 2.031096
+  type: 'test'
+  ...
+# Subtest: normalizeDomain: www só sai quando sobra um domínio
+ok 2 - normalizeDomain: www só sai quando sobra um domínio
+  ---
+  duration_ms: 0.182028
+  type: 'test'
+  ...
+# Subtest: normalizeDomain: domínio com acento vira punycode
+ok 3 - normalizeDomain: domínio com acento vira punycode
+  ---
+  duration_ms: 0.109176
+  type: 'test'
+  ...
+# Subtest: normalizeDomain: recusa valores inválidos com o motivo
+ok 4 - normalizeDomain: recusa valores inválidos com o motivo
+  ---
+  duration_ms: 0.146317
+  type: 'test'
+  ...
+# Subtest: coveredBy: domínio cobre os subdomínios, e não o contrário
+ok 5 - coveredBy: domínio cobre os subdomínios, e não o contrário
+  ---
+  duration_ms: 0.146829
+  type: 'test'
+  ...
+# Subtest: originPattern e hostOf
+ok 6 - originPattern e hostOf
+  ---
+  duration_ms: 0.117809
+  type: 'test'
+  ...
+# Subtest: validateMinutes: de 1 minuto a 12 horas, só inteiros
+ok 7 - validateMinutes: de 1 minuto a 12 horas, só inteiros
+  ---
+  duration_ms: 0.620952
+  type: 'test'
+  ...
+# Subtest: término absoluto: computeEnd, remainingMs e isActive
+ok 8 - término absoluto: computeEnd, remainingMs e isActive
+  ---
+  duration_ms: 0.119629
+  type: 'test'
+  ...
+# Subtest: relógio atrasado: o foco não termina antes (o término é um horário fixo)
+ok 9 - relógio atrasado: o foco não termina antes (o término é um horário fixo)
+  ---
+  duration_ms: 0.181448
+  type: 'test'
+  ...
+# Subtest: extendEnd: só prolonga, nunca encurta, e no máximo 12 h à frente
+ok 10 - extendEnd: só prolonga, nunca encurta, e no máximo 12 h à frente
+  ---
+  duration_ms: 0.342408
+  type: 'test'
+  ...
+# Subtest: siteChangeError: durante o foco, remover é proibido e adicionar é permitido
+ok 11 - siteChangeError: durante o foco, remover é proibido e adicionar é permitido
+  ---
+  duration_ms: 0.12518
+  type: 'test'
+  ...
+# Subtest: reconcileAction: recria se não passou do término, encerra se passou
+ok 12 - reconcileAction: recria se não passou do término, encerra se passou
+  ---
+  duration_ms: 0.060366
+  type: 'test'
+  ...
+# Subtest: formatCountdown, badgeText e formatDuration
+ok 13 - formatCountdown, badgeText e formatDuration
+  ---
+  duration_ms: 0.108019
+  type: 'test'
+  ...
+# Subtest: formatClock e isNextDay
+ok 14 - formatClock e isNextDay
+  ---
+  duration_ms: 10.162165
+  type: 'test'
+  ...
+# Subtest: remainingFraction: anel de progresso de 1 (início) a 0 (fim)
+ok 15 - remainingFraction: anel de progresso de 1 (início) a 0 (fim)
+  ---
+  duration_ms: 0.124788
+  type: 'test'
+  ...
+# Subtest: availableSuggestions: some o que já está ou está coberto na lista
+ok 16 - availableSuggestions: some o que já está ou está coberto na lista
+  ---
+  duration_ms: 0.18847
+  type: 'test'
+  ...
+# Subtest: recordAttempt: conta por site, só durante o foco e só em site bloqueado
+ok 17 - recordAttempt: conta por site, só durante o foco e só em site bloqueado
+  ---
+  duration_ms: 0.185978
+  type: 'test'
+  ...
+# Subtest: histórico: entrada do foco, limite de tamanho e estatística do dia
+ok 18 - histórico: entrada do foco, limite de tamanho e estatística do dia
+  ---
+  duration_ms: 1.159986
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 59.837875

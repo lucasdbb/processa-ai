@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="extShortName">Backup de Chats</title>
+  <link rel="stylesheet" href="./base.css">
+  <link rel="stylesheet" href="./sidepanel.css">
+</head>
+<body class="panel">
+  <header class="panel-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.2 3.4c-.5.4-1.3 0-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="#020408"/>
+          <path d="M12 6.4v5.2m0 0-2.2-2.2M12 11.6l2.2-2.2" fill="none" stroke="#00F0FF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title" data-i18n="extShortName">Backup de Chats</h1>
+        <p class="brand-sub" data-i18n="brandOverline">A Nova Advocacia</p>
+      </div>
+    </div>
+    <button id="btn-refresh" class="icon-btn" type="button" data-i18n-attr="aria-label:refreshList;title:refreshList" hidden>
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+    </button>
+  </header>
+
+  <!-- Estado da aba do WhatsApp (sem aba, sem login, carregando, interface mudou) -->
+  <section id="state-card" class="card state-card" aria-live="polite" hidden>
+    <h2 id="state-title" class="card-title"></h2>
+    <p id="state-text" class="state-text"></p>
+    <p id="state-detail" class="hint" hidden></p>
+    <button id="state-action" class="btn-primary btn-block" type="button" hidden></button>
+    <button id="state-diag" class="btn-ghost btn-block" type="button" data-i18n="diagButton" hidden></button>
+  </section>
+
+  <!-- Formulário -->
+  <main id="form-view" class="stack" hidden>
+    <div class="tabs" role="tablist" data-i18n-attr="aria-label:tabsLabel">
+      <button id="tab-chats" class="tab" role="tab" type="button" aria-selected="true" aria-controls="panel-chats" data-i18n="tabChats"></button>
+      <button id="tab-contacts" class="tab" role="tab" type="button" aria-selected="false" aria-controls="panel-contacts" tabindex="-1" data-i18n="tabContacts"></button>
+    </div>
+
+    <section class="card list-card" aria-labelledby="list-heading">
+      <div class="title-row">
+        <h2 id="list-heading" class="card-title" data-i18n="listHeading"></h2>
+        <span id="selected-count" class="badge" aria-live="polite"></span>
+      </div>
+      <label for="search" class="visually-hidden" data-i18n="searchLabel"></label>
+      <input id="search" class="input" type="search" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:searchPlaceholder">
+      <label class="check-all">
+        <input id="select-all" type="checkbox">
+        <span data-i18n="selectAll"></span>
+      </label>
+      <p id="list-loading" class="hint loading-line" hidden><span class="spinner" aria-hidden="true"></span><span data-i18n="listLoading"></span></p>
+      <ul id="chat-list" class="chat-list" aria-labelledby="list-heading"></ul>
+      <p id="list-empty" class="hint" hidden></p>
+      <p id="unread-note" class="hint unread-note" hidden></p>
+      <p id="list-source" class="hint source-note" hidden></p>
+    </section>
+
+    <section id="panel-chats" class="card" role="tabpanel" aria-labelledby="tab-chats">
+      <fieldset class="field">
+        <legend class="input-label" data-i18n="periodLabel"></legend>
+        <div class="chip-row" role="radiogroup" data-i18n-attr="aria-label:periodLabel">
+          <button type="button" class="chip" role="radio" data-period="all" aria-checked="true" data-i18n="periodAll"></button>
+          <button type="button" class="chip" role="radio" data-period="range" aria-checked="false" data-i18n="periodRange"></button>
+        </div>
+        <div id="dates" class="dates" hidden>
+          <label><span class="input-label" data-i18n="dateFrom"></span><input id="date-from" class="input" type="date"></label>
+          <label><span class="input-label" data-i18n="dateTo"></span><input id="date-to" class="input" type="date"></label>
+        </div>
+        <p id="date-error" class="form-error" role="alert" hidden></p>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend class="input-label" data-i18n="formatsLabel"></legend>
+        <div class="chip-row" role="group" data-i18n-attr="aria-label:formatsLabel">
+          <button type="button" class="chip" data-format="html" aria-pressed="true">HTML</button>
+          <button type="button" class="chip" data-format="xlsx" aria-pressed="false">XLSX</button>
+          <button type="button" class="chip" data-format="json" aria-pressed="false">JSON</button>
+          <button type="button" class="chip" data-format="md" aria-pressed="false">MD</button>
+        </div>
+        <p class="hint" data-i18n="formatsHint"></p>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend class="input-label" data-i18n="mediaLabel"></legend>
+        <div class="chip-row" role="radiogroup" data-i18n-attr="aria-label:mediaLabel">
+          <button type="button" class="chip" role="radio" data-media="with" aria-checked="true" data-i18n="mediaWith"></button>
+          <button type="button" class="chip" role="radio" data-media="without" aria-checked="false" data-i18n="mediaWithout"></button>
+        </div>
+        <p id="media-hint" class="hint" aria-live="polite"></p>
+      </fieldset>
+    </section>
+
+    <section id="panel-contacts" class="card" role="tabpanel" aria-labelledby="tab-contacts" hidden>
+      <p class="state-text" data-i18n="contactsIntro"></p>
+      <fieldset class="field">
+        <legend class="input-label" data-i18n="formatsLabel"></legend>
+        <div class="chip-row" role="group" data-i18n-attr="aria-label:formatsLabel">
+          <button type="button" class="chip" data-cformat="xlsx" aria-pressed="true">XLSX</button>
+          <button type="button" class="chip" data-cformat="csv" aria-pressed="false">CSV</button>
+          <button type="button" class="chip" data-cformat="json" aria-pressed="false">JSON</button>
+          <button type="button" class="chip" data-cformat="vcf" aria-pressed="false">VCF</button>
+        </div>
+        <p class="hint" data-i18n="contactsHint"></p>
+      </fieldset>
+    </section>
+
+    <section class="card">
+      <div class="field">
+        <label for="pace" class="input-label" data-i18n="paceLabel"></label>
+        <select id="pace" class="input" aria-describedby="pace-hint">
+          <option value="calmo" data-i18n="paceCalm"></option>
+          <option value="normal" data-i18n="paceNormal"></option>
+          <option value="rapido" data-i18n="paceFast"></option>
+        </select>
+        <p id="pace-hint" class="hint"></p>
+      </div>
+    </section>
+
+    <div class="actions-bar">
+      <p id="form-error" class="form-error" role="alert" hidden></p>
+      <button id="btn-export" class="btn-primary btn-block" type="button">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
+        <span id="btn-export-label"></span>
+      </button>
+    </div>
+  </main>
+
+  <!-- Progresso e resultado -->
+  <main id="job-view" class="stack" hidden>
+    <section class="card progress-card" aria-labelledby="job-title">
+      <p class="overline"><span id="job-dot" class="glow-dot" aria-hidden="true"></span><span id="job-overline"></span></p>
+      <h2 id="job-title" class="job-title"></h2>
+      <p id="job-current" class="job-current"></p>
+      <div id="job-bar" class="bar" role="progressbar" aria-valuemin="0" aria-labelledby="job-title"><span id="job-bar-fill"></span></div>
+      <p id="job-remaining" class="hint"></p>
+      <p id="job-paused" class="warning" role="alert" hidden></p>
+      <p id="job-warning" class="warning" role="alert" hidden></p>
+      <p id="job-keep" class="hint" data-i18n="keepTabOpen"></p>
+      <div class="job-actions">
+        <button id="btn-cancel" class="btn-ghost btn-block" type="button" data-i18n="cancelExport"></button>
+        <button id="btn-show" class="btn-primary btn-block" type="button" data-i18n="showFile" hidden></button>
+        <button id="btn-new" class="btn-ghost btn-block" type="button" data-i18n="newExport" hidden></button>
+        <button id="btn-diag" class="btn-ghost btn-block" type="button" data-i18n="diagButton" hidden></button>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="job-list-heading">
+      <h2 id="job-list-heading" class="card-title" data-i18n="jobListHeading"></h2>
+      <ol id="job-chats" class="job-chats"></ol>
+    </section>
+  </main>
+
+  <footer class="panel-footer">
+    <p class="hint" data-i18n="footerPrivacy"></p>
+    <p class="hint" data-i18n="footerDisclaimer"></p>
+    <p id="shortcut" class="hint" hidden></p>
+  </footer>
+
+  <dialog id="notice" class="modal" aria-labelledby="notice-title" aria-describedby="notice-text">
+    <h2 id="notice-title" data-i18n="noticeTitle"></h2>
+    <p id="notice-text" data-i18n="noticeText"></p>
+    <label class="check-all notice-check">
+      <input id="notice-agree" type="checkbox">
+      <span data-i18n="noticeAgree"></span>
+    </label>
+    <div class="actions">
+      <button id="notice-back" type="button" class="btn-ghost" data-i18n="back"></button>
+      <button id="notice-ok" type="button" class="btn-primary" data-i18n="noticeContinue" disabled></button>
+    </div>
+  </dialog>
+
+  <dialog id="confirm-cancel" class="modal" aria-labelledby="cancel-title" aria-describedby="cancel-text">
+    <h2 id="cancel-title" data-i18n="cancelTitle"></h2>
+    <p id="cancel-text" data-i18n="cancelText"></p>
+    <div class="actions">
+      <button id="cancel-back" type="button" class="btn-ghost" data-i18n="keepExporting"></button>
+      <button id="cancel-ok" type="button" class="btn-primary" data-i18n="cancelExport"></button>
+    </div>
+  </dialog>
+
+  <dialog id="diag" class="modal diag-modal" aria-labelledby="diag-title" aria-describedby="diag-text">
+    <h2 id="diag-title" data-i18n="diagTitle"></h2>
+    <p id="diag-text" data-i18n="diagText"></p>
+    <label for="diag-output" class="visually-hidden" data-i18n="diagTitle"></label>
+    <textarea id="diag-output" class="input diag-output" readonly spellcheck="false" rows="10"></textarea>
+    <p id="diag-status" class="hint" role="status" aria-live="polite"></p>
+    <div class="actions">
+      <button id="diag-close" type="button" class="btn-ghost" data-i18n="close"></button>
+      <button id="diag-copy" type="button" class="btn-primary" data-i18n="diagCopy"></button>
+    </div>
+  </dialog>
+
+  <p id="live" class="visually-hidden" role="status" aria-live="polite"></p>
+  <script type="module" src="./sidepanel.ts"></script>
+</body>
+</html>

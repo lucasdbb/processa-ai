@@ -1,0 +1,133 @@
+Testes de ponta a ponta: 111 de 111 passaram
+Chrome: /usr/bin/google-chrome
+Data: 2026-12-09T23:28:58.288Z
+
+## captura: cabeçalho fixo
+[ok]     capturada
+[ok]     altura = página inteira (5120 px) — 5120
+[ok]     cabeçalho fixo no topo — 255,0,255
+[ok]     subtítulo sticky no lugar natural — 255,255,0
+[ok]     cabeçalho fixo NÃO se repete no 2º bloco — 0,170,0
+[ok]     barra fixa de baixo NÃO aparece no 1º bloco — 255,0,0
+[ok]     barra fixa de baixo no fim — 0,255,255
+[ok]     faixas no lugar (faixa 2 azul em y=1500) — 0,0,255
+## captura: imagens preguiçosas
+[ok]     capturada
+[ok]     imagem com loading="lazy" carregou — 0,200,0
+[ok]     imagem carregada por JavaScript carregou — 0,200,0
+## captura: página muito alta (40.000 px)
+[ok]     capturada
+[ok]     altura total 40.000 px — 40000
+[ok]     dividida em partes de até 16.384 px — 16384+16384+7232
+[ok]     faixa 0 (vermelha) no topo — 255,0,0
+[ok]     faixa 17 na parte 2 (verde) — 0,170,0
+[ok]     faixa 39 (cinza) no fim — 85,85,85
+## captura: rolagem interna
+[ok]     capturada
+[ok]     detectou a área com rolagem interna — area-interna
+[ok]     altura = barra + conteúdo interno (60 + 4000) — 4060
+[ok]     barra do app no topo — 34,34,34
+[ok]     faixa 0 do conteúdo interno — 255,0,0
+[ok]     faixa 9 do conteúdo interno no fim — 0,170,0
+## captura: página mais larga que a janela
+[ok]     capturada
+[ok]     largura total 2.600 px (em colunas) — 2600 2600
+[ok]     coluna 1 vermelha, 2 verde, 3 azul — [[255,0,0],[0,170,0],[0,0,255]]
+## captura: banner de cookies
+[ok]     capturada
+[ok]     clicou em "Recusar" — cookie:recusar
+[ok]     banner laranja não aparece no fim — 255,170,0
+## captura: iframe
+[ok]     capturada (o iframe entra como aparece na tela)
+## captura: página do Chrome
+[ok]     não trava: resultado aberto
+[ok]     falha explicada (sem acesso) ou só a parte visível — ok   so-visivel
+## subpáginas: busca
+[ok]     início capturado com links — 25
+[ok]     links da página — 25
+[ok]     sitemap índice + sitemap comum
+[ok]     sitemap .gz (posts 1 a 3)
+[ok]     rastreio leve (post 4 achado no /blog/)
+[ok]     âncora e utm deduplicados (/fixo e /produtos/mesa uma vez)
+[ok]     links perigosos fora da lista
+[ok]     arquivos fora da lista
+[ok]     outro site e subdomínio fora (opção desligada)
+[ok]     resumo conta os links de ação ignorados — 25 páginas encontradas3 links de ação (sair, excluir, cancelar, carrinho…) ficaram de fora e nunca são abertos1 arquivo (PDF, ZIP, imagem, documento) ficou de f
+[ok]     NENHUM pedido a /sair, /logout ou /conta/excluir — []
+[ok]     robots.txt respeitado no rastreio (/privado/ não lido)
+[ok]     botão do lote com 0, 1 e 2 páginas — Escolha as páginas | Capturar 1 página | Capturar 2 páginas
+## lote A1: motivos de falha e devolução da aba
+[ok]     modo aba própria anunciado — A aba de www.teste.local:38453 vai para uma janela de captura e volta para o lugar no fim.
+[ok]     lote terminou — done
+[ok]     /fixo capturada
+[ok]     /blog/post-1 capturada
+[ok]     /conta: falhou, pede login — login /login
+[ok]     /nao-existe: falhou, erro 404 — http 404
+[ok]     /externo: falhou, outro site — other-site redirect
+[ok]     /arquivo: falhou, não é página — not-html application/pdf
+[ok]     /lenta: falhou, tempo esgotado (30 s) — timeout 30
+[ok]     a aba nunca navegou para outro site (conferência prévia) — []
+[ok]     aba voltou para o mesmo grupo de abas — 96651636 -> 96651636
+[ok]     aba do usuário voltou à janela e posição de antes — {"antes":{"id":594790278,"windowId":594790258,"index":17,"url":"http://www.teste.local:38453/"},"depois":{"windowId":594790258,"index":17,"url":"http://www.teste.local:38453/","groupId":96651636,"wins":["normal"]}}
+[ok]     aba voltou ao endereço de antes — http://www.teste.local:38453/
+[ok]     janela de captura fechada — normal
+[ok]     contexto do lote apagado
+[ok]     ainda nenhum pedido a links perigosos
+## exportação: ZIP e PDF
+[ok]     nome do ZIP com site e data — www.teste.local-38453_2026-12-09_23-26.zip
+[ok]     uma imagem por página capturada + index.csv — 04-fixo.png 07-blog-post-1.png index.csv
+[ok]     nomes a partir do caminho, com o nº do lote (NN-fixo.png, NN-blog-post-1.png) — 04-fixo.png 07-blog-post-1.png index.csv
+[ok]     ZIP íntegro (unzip -t)
+[ok]     index.csv com cabeçalho nº;título;URL;data — nº;título;URL;data;situação;arquivos
+[ok]     nº do arquivo = nº da linha no index.csv — 4;Página com cabeçalho fixo;http://www.teste.local:38453/fixo;09/12/2026, 23:26;capturada;04-fixo.png
+[ok]     index.csv com as 7 páginas (falhas com o motivo) — 8
+[ok]     PDF abre no pdfinfo: sumário + 2 páginas capturadas — Pages:           3
+[ok]     sumário com títulos, páginas e falhas
+[ok]     cabeçalho com URL e data da captura
+[ok]     marcadores (bookmarks) das páginas — Sumário | 04. Página com cabeçalho fixo | 07. Post 1
+[ok]     sumário clicável leva às páginas certas — 1,2
+## lote A1: cancelar no meio
+[ok]     lote marcado como cancelado — cancelled
+[ok]     página já capturada continua disponível — ok
+[ok]     página em captura e a seguinte ficam "cancelada" — cancelled cancelled
+[ok]     janela de captura fechada e contexto limpo — {"ctx":[],"popups":0}
+[ok]     exporta o que foi capturado antes de cancelar — 01-sobre.png index.csv
+## lote A1: pausar e continuar; largura de celular
+[ok]     pausado: nada novo é capturado — 1
+[ok]     continuou e terminou — ok,ok
+[ok]     largura de celular (390 px de CSS) — 390
+[ok]     imagem na escala da janela (390 × escala) — 1280 3.282051282051282
+[ok]     celular: cabeçalho fixo só no topo — [[255,0,255],[0,170,0]]
+## página da extensão fechada no meio do lote (o service worker arruma)
+[ok]     janela de captura fechada e contexto limpo — {"url":"http://www.teste.local:38453/","windowId":594790258,"popups":0,"ctx":0}
+[ok]     aba do usuário de volta ao lugar — {"url":"http://www.teste.local:38453/","windowId":594790258,"popups":0,"ctx":0}
+[ok]     lote marcado como cancelado; o que foi capturado fica — cancelled ok,failed,failed
+## lote A1: página sai do site por JavaScript (pede permissão; "Parar o lote")
+[ok]     lote pausa e explica por que precisa do acesso —  O Chrome retirou o acesso da extensão à aba, o que acontece quando ela sai de www.teste.local:38453 (neste lote ou antes dele). Para continuar, libere o acesso
+[ok]     página que saiu: "levou para outro site" — other-site 
+[ok]     o resto do lote fica cancelado — cancelled cancelled
+[ok]     aba do usuário voltou ao endereço e à janela de antes — {"url":"http://www.teste.local:38453/","windowId":594790258,"popups":0}
+[ok]     lote novo na mesma aba pede o acesso de novo
+[ok]     parar: lote novo cancelado, página com "o Chrome não deixou capturar" — cancelled no-access
+## editor: desenhar, desfocar, cortar, desfazer, salvar
+[ok]     captura para editar
+[ok]     revisão nova salva (original guardada) — 1
+[ok]     corte aplicado (altura menor) — 888 -> 461
+[ok]     retângulo vermelho desenhado — [[255,0,0],[255,0,0],[239,68,68],[239,68,68],[239,68,68],[239,68,68]]
+[ok]     original restaurada — 0 888
+## interface em inglês e busca só com os links da página
+[ok]     página inicial em inglês — Full-page screenshots of a page and its site
+[ok]     captura só com o activeTab (sem permissão de site)
+[ok]     botões em inglês
+[ok]     lista com os links da página — 18
+[ok]     nenhum pedido ao site (nem robots.txt, nem sitemap)
+[ok]     avisa que usou só os links da página — 18 pages found2 action links (log out, delete, cancel, cart…) were left out and are never opened1 file (PDF, ZIP, image,
+## lote A2: subdomínios
+[ok]     subdomínio entra na lista — blog.teste.local:38453/ blog.teste.local:38453/post outro.teste.local:38453/
+[ok]     outros subdomínios do mesmo domínio também entram (outro.teste.local)
+[ok]     modo aba nova anunciado (subdomínios) — Há páginas de subdomínios: a captura usa uma aba nova e o Chrome vai pedir acesso a todos os sites durante o lote. A extensão devolve esse acesso no fim. (Esse acesso já está liberado.)
+[ok]     lote terminou — done
+[ok]     página do subdomínio capturada — http://www.teste.local:38453/fixo ok  | http://blog.teste.local:38453/post ok 
+[ok]     página do domínio principal capturada
+[ok]     <all_urls> que já vinha concedido continua (não é removido) — <all_urls>
+[ok]     janela de captura fechada — 0

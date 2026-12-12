@@ -1,0 +1,40 @@
+ok  18.89:1 (mín. 4.5) texto principal
+ok  17.97:1 (mín. 4.5) texto nos cartões
+ok  15.26:1 (mín. 4.5) texto secundário forte (lead, passos)
+ok   7.33:1 (mín. 4.5) dicas, endereços, datas nos cartões
+ok   7.71:1 (mín. 4.5) dicas e metadados no fundo
+ok   5.94:1 (mín. 4.5) texto de exemplo nos campos
+ok  14.17:1 (mín. 4.5) aviso de privacidade
+ok  11.74:1 (mín. 4.5) aviso de permissão no lote
+ok   9.36:1 (mín. 4.5) mensagens de erro
+ok  14.03:1 (mín. 4.5) links
+ok  13.35:1 (mín. 4.5) links nos cartões
+ok   7.51:1 (mín. 4.5) chips de origem na árvore
+ok   6.80:1 (mín. 4.5) contagem do grupo
+ok  16.67:1 (mín. 4.5) nome do grupo
+ok  17.35:1 (mín. 4.5) barra de captura
+ok  12.59:1 (mín. 4.5) aviso de limite na barra
+ok  12.34:1 (mín. 4.5) situação "capturada"
+ok   9.91:1 (mín. 4.5) situação "falhou"
+ok  13.35:1 (mín. 4.5) situação "capturando"
+ok  14.84:1 (mín. 4.5) botões de ferramenta do editor
+ok  12.65:1 (mín. 4.5) ferramenta marcada
+ok  15.37:1 (mín. 4.5) botão secundário
+ok  15.26:1 (mín. 4.5) botão discreto
+ok   9.91:1 (mín. 4.5) botão de apagar/cancelar
+ok  16.87:1 (mín. 4.5) título no histórico
+ok   6.89:1 (mín. 4.5) detalhes no histórico
+ok  16.03:1 (mín. 4.5) menu do topo
+ok   9.62:1 (mín. 4.5) botão principal (ponta ciano)
+ok   6.38:1 (mín. 4.5) botão principal (meio, onde fica o texto)
+ok   4.59:1 (mín. 4.5) botão principal (ponta roxa)
+ok   3.20:1 (mín. 3.0) borda dos campos
+ok   4.07:1 (mín. 3.0) borda do botão secundário
+ok   3.86:1 (mín. 3.0) borda dos botões discretos e ferramentas
+ok  12.98:1 (mín. 3.0) borda da ferramenta marcada
+ok   5.00:1 (mín. 3.0) borda do botão de apagar
+ok  10.93:1 (mín. 3.0) anel de foco do teclado
+ok  10.02:1 (mín. 3.0) barra de progresso
+ok  13.35:1 (mín. 3.0) caixa de seleção e opção marcadas (accent-color)
+
+38 de 38 combinações passam

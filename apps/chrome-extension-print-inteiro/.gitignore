@@ -1,0 +1,4 @@
+node_modules/
+dist/
+pacote/
+tests/e2e/.tmp/

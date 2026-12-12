@@ -1,0 +1,705 @@
+{
+  "extName": {
+    "message": "Chat Backup for WA: chats and contacts"
+  },
+  "extShortName": {
+    "message": "Chat Backup"
+  },
+  "extDescription": {
+    "message": "Batch-export WhatsApp Web chats, media and contacts to your computer. Everything stays local; nothing is sent."
+  },
+  "actionTitle": {
+    "message": "Chat Backup for WA"
+  },
+  "commandOpen": {
+    "message": "Open Chat Backup"
+  },
+  "brandOverline": {
+    "message": "A Nova Advocacia"
+  },
+  "bannerReading": {
+    "message": "Chat Backup: reading chat $COUNT$ of $TOTAL$. Keep this tab open and visible.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "bannerPaused": {
+    "message": "Chat Backup paused: come back to this tab to continue."
+  },
+  "state_no_tab_title": {
+    "message": "Open WhatsApp Web"
+  },
+  "state_no_tab_text": {
+    "message": "The export reads chats from the WhatsApp Web tab in this window."
+  },
+  "state_reload_title": {
+    "message": "Reload the WhatsApp Web tab"
+  },
+  "state_reload_text": {
+    "message": "The extension was installed or updated with the tab already open. Reload the tab so it can read your chats."
+  },
+  "state_logged_out_title": {
+    "message": "Log in to WhatsApp Web"
+  },
+  "state_logged_out_text": {
+    "message": "Scan the QR code with your phone. Your chat list will then show up here."
+  },
+  "state_loading_title": {
+    "message": "Loading WhatsApp Web…"
+  },
+  "state_loading_text": {
+    "message": "As soon as your chats show up in the tab, the list will show up here."
+  },
+  "state_interface_changed_title": {
+    "message": "WhatsApp Web has changed"
+  },
+  "state_interface_changed_text": {
+    "message": "This version of the extension no longer recognizes the WhatsApp Web screen or data. To avoid an incomplete backup, exporting is off until the extension is updated. Use \"Copy diagnostics\" to send what changed."
+  },
+  "state_busy_title": {
+    "message": "Export in progress"
+  },
+  "state_busy_text": {
+    "message": "Wait for the current export to finish."
+  },
+  "stateDetail": {
+    "message": "Part not recognized: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "openWhatsApp": {
+    "message": "Open WhatsApp Web"
+  },
+  "reloadTab": {
+    "message": "Reload the tab"
+  },
+  "refreshList": {
+    "message": "Refresh the chat list"
+  },
+  "tabsLabel": {
+    "message": "What to export"
+  },
+  "tabChats": {
+    "message": "Chats"
+  },
+  "tabContacts": {
+    "message": "Contacts"
+  },
+  "listHeading": {
+    "message": "WhatsApp Web chats"
+  },
+  "searchLabel": {
+    "message": "Search chats"
+  },
+  "searchPlaceholder": {
+    "message": "Search chats"
+  },
+  "selectAll": {
+    "message": "Select all"
+  },
+  "selectedCount": {
+    "message": "$COUNT$ of $TOTAL$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "listLoading": {
+    "message": "Reading the chat list…"
+  },
+  "listLoaded": {
+    "message": "$COUNT$ chats in the list.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "listEmpty": {
+    "message": "No chats found in the WhatsApp Web list."
+  },
+  "listError": {
+    "message": "Couldn't read the list. Try refreshing."
+  },
+  "searchEmpty": {
+    "message": "No chat with that name."
+  },
+  "kindGroup": {
+    "message": "group"
+  },
+  "unreadBadge": {
+    "message": "unread"
+  },
+  "unreadNoteOne": {
+    "message": "1 chat has unread messages and is locked: opening it would mark the messages as read on your WhatsApp. Read it in WhatsApp and refresh the list."
+  },
+  "unreadNote": {
+    "message": "$COUNT$ chats have unread messages and are locked: opening them would mark the messages as read on your WhatsApp. Read them in WhatsApp and refresh the list.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "unreadStoreNoteOne": {
+    "message": "1 chat has unread messages. It is read without being opened and stays unread."
+  },
+  "unreadStoreNote": {
+    "message": "$COUNT$ chats have unread messages. They are read without being opened and stay unread.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "archivedBadge": {
+    "message": "archived"
+  },
+  "yesterday": {
+    "message": "Yesterday"
+  },
+  "sourceStore": {
+    "message": "Reading from WhatsApp Web data: chats are not opened and nothing is marked as read."
+  },
+  "sourceDom": {
+    "message": "Reading from the screen (fallback mode): each chat is opened during the export."
+  },
+  "periodLabel": {
+    "message": "Period"
+  },
+  "periodAll": {
+    "message": "Everything"
+  },
+  "periodRange": {
+    "message": "Pick dates"
+  },
+  "dateFrom": {
+    "message": "From"
+  },
+  "dateTo": {
+    "message": "To"
+  },
+  "dateNeedOne": {
+    "message": "Pick at least one of the dates."
+  },
+  "dateOrder": {
+    "message": "The start date is after the end date."
+  },
+  "formatsLabel": {
+    "message": "Formats"
+  },
+  "formatsHint": {
+    "message": "HTML opens in the browser with a chat look; XLSX in Excel; JSON in other programs; MD (Markdown) in text and note editors or an AI. You can pick more than one."
+  },
+  "mediaLabel": {
+    "message": "Media"
+  },
+  "mediaWith": {
+    "message": "With media"
+  },
+  "mediaWithout": {
+    "message": "Text only (fast)"
+  },
+  "mediaWithHint": {
+    "message": "The whole text comes first; then photos, stickers, videos, audio and documents, one file at a time, through WhatsApp Web itself. Takes longer. Anything unavailable is listed in the report."
+  },
+  "mediaWithoutHint": {
+    "message": "Only the messages, much faster. Each media item shows up in its place in the chat as \"not included\"."
+  },
+  "contactsIntro": {
+    "message": "Exports the number of the individual chats and the members of the groups checked in the list. Repeated numbers become a single contact."
+  },
+  "contactsHint": {
+    "message": "Fields: name, phone, source chat, type (individual or group) and group role. The VCF goes straight into your address book."
+  },
+  "paceLabel": {
+    "message": "Reading pace"
+  },
+  "paceCalm": {
+    "message": "Calm"
+  },
+  "paceNormal": {
+    "message": "Normal"
+  },
+  "paceFast": {
+    "message": "Fast"
+  },
+  "paceHint": {
+    "message": "Pauses between each load of older messages and each media file, like a person: at most $COUNT$ loads of older messages per minute.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "exportChatsOne": {
+    "message": "Export 1 chat"
+  },
+  "exportChatsMany": {
+    "message": "Export $COUNT$ chats",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "exportContactsOne": {
+    "message": "Export contacts from 1 chat"
+  },
+  "exportContactsMany": {
+    "message": "Export contacts from $COUNT$ chats",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "startError_busy": {
+    "message": "An export is already running."
+  },
+  "startError_invalid": {
+    "message": "Pick at least one chat and one format."
+  },
+  "startError_no_tab": {
+    "message": "The WhatsApp Web tab was not found."
+  },
+  "startError_offscreen": {
+    "message": "Couldn't prepare the file. Try again."
+  },
+  "startError_content_script": {
+    "message": "The WhatsApp Web tab didn't respond. Reload it and try again."
+  },
+  "startError_unknown": {
+    "message": "Couldn't start the export. Try again."
+  },
+  "jobOverlineChats": {
+    "message": "Exporting chats"
+  },
+  "jobOverlineContacts": {
+    "message": "Exporting contacts"
+  },
+  "jobTitleStarting": {
+    "message": "Getting ready…"
+  },
+  "jobTitleProgress": {
+    "message": "Chat $COUNT$ of $TOTAL$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "phaseStarting": {
+    "message": "Opening the first chat…"
+  },
+  "phaseFinishing": {
+    "message": "Building the .zip file…"
+  },
+  "phaseOpen": {
+    "message": "$NAME$: opening the chat",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "phaseReading": {
+    "message": "$NAME$: $COUNT$ items read",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "phaseOlder": {
+    "message": "$NAME$: loading older messages ($COUNT$ read)",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "phaseInfo": {
+    "message": "$NAME$: reading the contact's or group's info",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "phaseMembers": {
+    "message": "$NAME$: $COUNT$ members read",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "phasePausedShort": {
+    "message": "$NAME$: paused",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "phaseMedia": {
+    "message": "$NAME$: downloading media ($COUNT$)",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "phaseMediaOf": {
+    "message": "$NAME$: downloading media ($COUNT$ of $TOTAL$)",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      },
+      "total": {
+        "content": "$3"
+      }
+    }
+  },
+  "phaseHistory": {
+    "message": "$NAME$: reading the history ($COUNT$ read)",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "remainingOne": {
+    "message": "1 chat left"
+  },
+  "remainingMany": {
+    "message": "$COUNT$ chats left",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "jobPaused": {
+    "message": "Paused: the WhatsApp Web tab is hidden. Go back to it (Chrome slows down hidden tabs)."
+  },
+  "keepTabOpen": {
+    "message": "Keep the WhatsApp Web tab open and visible and don't use it until the end. This panel can be closed: the export keeps going."
+  },
+  "cancelExport": {
+    "message": "Cancel export"
+  },
+  "cancelTitle": {
+    "message": "Cancel the export?"
+  },
+  "cancelText": {
+    "message": "Reading stops now and what has been read is saved in the .zip, with the chat in progress marked as incomplete."
+  },
+  "keepExporting": {
+    "message": "Keep exporting"
+  },
+  "jobListHeading": {
+    "message": "Chats"
+  },
+  "detailPending": {
+    "message": "queued"
+  },
+  "detailReading": {
+    "message": "reading now"
+  },
+  "detailMessagesOne": {
+    "message": "1 message"
+  },
+  "detailMessagesMany": {
+    "message": "$COUNT$ messages",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "detailMediaOne": {
+    "message": "1 media file saved"
+  },
+  "detailMediaMany": {
+    "message": "$COUNT$ media files saved",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "detailMissingOne": {
+    "message": "1 media file not saved"
+  },
+  "detailMissingMany": {
+    "message": "$COUNT$ media files not saved",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "detailPartial": {
+    "message": "incomplete: $COUNT$ messages saved",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "detailPartialContacts": {
+    "message": "incomplete: $COUNT$ contacts",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "detailContactsOne": {
+    "message": "1 contact"
+  },
+  "detailContactsMany": {
+    "message": "$COUNT$ contacts",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_unread": {
+    "message": "skipped: has unread messages"
+  },
+  "reason_not_found": {
+    "message": "not found in the list"
+  },
+  "reason_not_opened": {
+    "message": "the chat didn't open"
+  },
+  "reason_interface_changed": {
+    "message": "the WhatsApp Web interface changed"
+  },
+  "reason_cancelled": {
+    "message": "cancelled"
+  },
+  "reason_tab_closed": {
+    "message": "the tab was closed"
+  },
+  "reason_hidden": {
+    "message": "the tab was hidden"
+  },
+  "reason_stuck": {
+    "message": "incomplete: WhatsApp Web didn't finish loading older messages"
+  },
+  "reason_limit": {
+    "message": "incomplete: reading safety limit"
+  },
+  "reason_error": {
+    "message": "unexpected error"
+  },
+  "reason_became_unread": {
+    "message": "skipped: got a new message during the export"
+  },
+  "reason_store_failed": {
+    "message": "not read: WhatsApp Web data failed, and this chat can't be read from the screen (archived or with a repeated name)"
+  },
+  "reason_unconfirmed": {
+    "message": "incomplete: WhatsApp Web didn't confirm the start of the chat (see the report)"
+  },
+  "reason_read_failed": {
+    "message": "incomplete: some messages couldn't be read"
+  },
+  "untitledChat": {
+    "message": "Unnamed chat"
+  },
+  "jobEnd_done_overline": {
+    "message": "Done"
+  },
+  "jobEnd_done_title": {
+    "message": "Export complete"
+  },
+  "jobEnd_cancelled_overline": {
+    "message": "Cancelled"
+  },
+  "jobEnd_cancelled_title": {
+    "message": "Export cancelled: what was read is saved"
+  },
+  "jobEnd_tab_closed_overline": {
+    "message": "Interrupted"
+  },
+  "jobEnd_tab_closed_title": {
+    "message": "The WhatsApp Web tab was closed: what was read is saved"
+  },
+  "jobEnd_interface_changed_overline": {
+    "message": "Interrupted"
+  },
+  "jobEnd_interface_changed_title": {
+    "message": "WhatsApp Web changed: the export stopped"
+  },
+  "jobEnd_error_overline": {
+    "message": "Interrupted"
+  },
+  "jobEnd_error_title": {
+    "message": "The export stopped on an error: what was read is saved"
+  },
+  "jobEnd_empty_overline": {
+    "message": "Nothing exported"
+  },
+  "jobEnd_empty_title": {
+    "message": "No chat was exported"
+  },
+  "jobEnd_empty_contacts_title": {
+    "message": "No contact was exported"
+  },
+  "jobEmptyText": {
+    "message": "No file was downloaded. See the reason for each chat below. If it looks like a bug, use \"Copy diagnostics\"."
+  },
+  "jobEnd_failed_overline": {
+    "message": "Failed"
+  },
+  "jobEnd_failed_title": {
+    "message": "Couldn't build the file"
+  },
+  "interfaceChangedText": {
+    "message": "Part of the screen was not recognized ($DETAIL$). Chats completed before that are in the .zip; no half-read chat was exported as complete. Update the extension and try again.",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "interfaceChangedEmptyText": {
+    "message": "Part of the screen was not recognized ($DETAIL$). No half-read chat was exported as complete, and no file was downloaded. Update the extension and try again; \"Copy diagnostics\" helps fix it.",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "outputSaving": {
+    "message": "saving…"
+  },
+  "outputSaved": {
+    "message": "saved to Downloads"
+  },
+  "outputFailed": {
+    "message": "not saved ($ERROR$)",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "jobFailedText": {
+    "message": "Detail: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "jobSummary": {
+    "message": "$COUNT$ of $TOTAL$ chats fully exported. See report.txt inside the .zip.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "showFile": {
+    "message": "Show the file"
+  },
+  "newExport": {
+    "message": "New export"
+  },
+  "diagButton": {
+    "message": "Copy diagnostics"
+  },
+  "diagTitle": {
+    "message": "Diagnostics"
+  },
+  "diagText": {
+    "message": "Only page structure, versions and counts: no names, numbers or messages. Send this text to whoever maintains the extension."
+  },
+  "diagCopy": {
+    "message": "Copy"
+  },
+  "diagCopied": {
+    "message": "Diagnostics copied."
+  },
+  "diagCopyFailed": {
+    "message": "Couldn't copy automatically: select the text and copy it."
+  },
+  "diagLoading": {
+    "message": "Reading…"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "noticeTitle": {
+    "message": "Use contacts responsibly"
+  },
+  "noticeText": {
+    "message": "The exported numbers are other people's personal data. Store and use them respecting each person's privacy and data protection laws such as Brazil's LGPD. Don't use the list for mass messaging or contact without consent."
+  },
+  "noticeAgree": {
+    "message": "I understand and will use this data responsibly."
+  },
+  "noticeContinue": {
+    "message": "Agree and continue"
+  },
+  "back": {
+    "message": "Back"
+  },
+  "footerPrivacy": {
+    "message": "Everything is processed on your computer. No chat, contact or media is sent anywhere."
+  },
+  "footerDisclaimer": {
+    "message": "Independent extension, not affiliated with WhatsApp or Meta."
+  },
+  "footerShortcut": {
+    "message": "Shortcut: $KEYS$",
+    "placeholders": {
+      "keys": {
+        "content": "$1"
+      }
+    }
+  }
+}

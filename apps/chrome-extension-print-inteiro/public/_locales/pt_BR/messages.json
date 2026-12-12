@@ -1,0 +1,1335 @@
+{
+  "extName": {
+    "message": "Print Inteiro: página e site em PNG e PDF",
+    "description": "Nome na Chrome Web Store (até 75 caracteres)."
+  },
+  "extShortName": {
+    "message": "Print Inteiro",
+    "description": "Nome curto."
+  },
+  "extDescription": {
+    "message": "Capture a página inteira, com rolagem, e as subpáginas do site em lote. Salve em PNG, JPEG, ZIP ou PDF e edite. Tudo local.",
+    "description": "Resumo da ficha (até 132 caracteres)."
+  },
+  "actionTitle": {
+    "message": "Print Inteiro: capturar a página inteira"
+  },
+  "commandCapture": {
+    "message": "Capturar a página inteira"
+  },
+  "skipToContent": {
+    "message": "Pular para o conteúdo"
+  },
+  "navLabel": {
+    "message": "Navegação"
+  },
+  "navHome": {
+    "message": "Capturas"
+  },
+  "notFound": {
+    "message": "Captura não encontrada. Ela pode ter sido apagada."
+  },
+  "errorTitle": {
+    "message": "Algo deu errado"
+  },
+  "errorText": {
+    "message": "Não deu para abrir esta tela."
+  },
+  "backHome": {
+    "message": "Voltar para as capturas"
+  },
+  "untitled": {
+    "message": "Sem título"
+  },
+  "privacyWarning": {
+    "message": "As capturas ficam só neste computador. Elas podem mostrar dados da sua conta (nome, e-mail, pedidos): revise antes de compartilhar."
+  },
+  "durSeconds": {
+    "message": "$P1$ s",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "durMinutes": {
+    "message": "$P1$ min",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "durHours": {
+    "message": "$P1$ h $P2$ min",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "homeTitle": {
+    "message": "Print da página inteira e das subpáginas do site"
+  },
+  "homeLead": {
+    "message": "Capture a página toda, do topo ao rodapé, e depois, se quiser, outras páginas do mesmo site de uma vez."
+  },
+  "homeStep1": {
+    "message": "Abra a página e clique no ícone do Print Inteiro (ou use o atalho)."
+  },
+  "homeStep2": {
+    "message": "Baixe em PNG, JPEG ou PDF, ou abra no editor para cortar, desfocar e marcar."
+  },
+  "homeStep3": {
+    "message": "Para capturar o site, use \"Capturar subpáginas\", escolha as páginas e exporte em ZIP ou PDF."
+  },
+  "homeShortcut": {
+    "message": "Atalho:"
+  },
+  "homeNoShortcut": {
+    "message": "Sem atalho de teclado definido."
+  },
+  "homeChangeShortcut": {
+    "message": "Mudar atalho"
+  },
+  "defaultsTitle": {
+    "message": "Ao clicar no ícone"
+  },
+  "defaultsText": {
+    "message": "Valem para a captura da página atual. O lote do site tem os próprios ajustes."
+  },
+  "optHideFixed": {
+    "message": "Esconder cabeçalhos e barras fixas repetidos"
+  },
+  "optCloseCookies": {
+    "message": "Tentar fechar o banner de cookies"
+  },
+  "optCloseCookiesHint": {
+    "message": "A extensão clica em \"recusar\", \"fechar\" ou, se só houver essa opção, \"aceitar\" no banner que reconhecer. Aceitar vale como se você tivesse aceitado os cookies daquele site."
+  },
+  "savedDefaults": {
+    "message": "Ajuste salvo."
+  },
+  "historyTitle": {
+    "message": "Capturas guardadas"
+  },
+  "historyEmpty": {
+    "message": "Nenhuma captura ainda. Clique no ícone da extensão numa página para começar."
+  },
+  "storageUsed": {
+    "message": "Ocupando $P1$ neste computador.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "deleteAll": {
+    "message": "Apagar tudo"
+  },
+  "delete": {
+    "message": "Apagar"
+  },
+  "deleteBatchAria": {
+    "message": "Apagar $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirmDeleteBatch": {
+    "message": "Apagar esta captura deste computador? Não dá para desfazer."
+  },
+  "confirmDeleteAll": {
+    "message": "Apagar todas as capturas deste computador? Não dá para desfazer."
+  },
+  "deleted": {
+    "message": "Apagado."
+  },
+  "kindSingle": {
+    "message": "página"
+  },
+  "kindSite": {
+    "message": "lote de $P1$ páginas",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kindSiteOne": {
+    "message": "lote de 1 página"
+  },
+  "okCount": {
+    "message": "capturadas: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "stateInterrupted": {
+    "message": "interrompido"
+  },
+  "stateCancelled": {
+    "message": "cancelado"
+  },
+  "resultOverline": {
+    "message": "Captura da página"
+  },
+  "resultFailed": {
+    "message": "Não deu para capturar esta página:"
+  },
+  "resultNoAccessHint": {
+    "message": "O Chrome não deixa extensões capturarem algumas páginas (as do próprio Chrome e a Chrome Web Store)."
+  },
+  "resultRetryHint": {
+    "message": "Volte para a página e clique no ícone de novo."
+  },
+  "capturedAt": {
+    "message": "Capturada em $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sizePx": {
+    "message": "$P1$ × $P2$ px",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "partsCount": {
+    "message": "$P1$ partes",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "downloadPng": {
+    "message": "Baixar PNG"
+  },
+  "downloadJpeg": {
+    "message": "Baixar JPEG"
+  },
+  "downloadPdf": {
+    "message": "Baixar PDF"
+  },
+  "downloadZip": {
+    "message": "Baixar ZIP"
+  },
+  "downloadStarted": {
+    "message": "Download iniciado."
+  },
+  "preparing": {
+    "message": "Preparando…"
+  },
+  "exportError": {
+    "message": "Não deu para gerar o arquivo:"
+  },
+  "edit": {
+    "message": "Editar"
+  },
+  "siteCtaTitle": {
+    "message": "Capturar mais páginas deste site"
+  },
+  "siteCtaText": {
+    "message": "Encontre as subpáginas de $P1$ (links, mapa do site e rastreio leve) e capture as que escolher.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "captureSubpages": {
+    "message": "Capturar subpáginas"
+  },
+  "previewLabel": {
+    "message": "Prévia da captura"
+  },
+  "previewAlt": {
+    "message": "Captura da página inteira: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "previewAltPart": {
+    "message": "Captura da página inteira: $P1$, parte $P2$ de $P3$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "noteVisibleOnly": {
+    "message": "O Chrome não deixa extensões rolarem esta página: só a parte visível foi capturada."
+  },
+  "notePdfVisible": {
+    "message": "PDF aberto no leitor do Chrome: só a parte visível foi capturada. Para o documento inteiro, baixe o PDF original."
+  },
+  "noteTruncatedHeight": {
+    "message": "A página continuava crescendo (rolagem infinita ou muito longa): a captura parou no limite."
+  },
+  "noteTruncatedWidth": {
+    "message": "A página é mais larga que 4 telas: o lado direito ficou de fora."
+  },
+  "noteInnerScroll": {
+    "message": "A página rola por dentro de uma área: essa área foi capturada inteira; o que fica ao lado dela aparece só na primeira tela."
+  },
+  "noteCookieNotFound": {
+    "message": "Nenhum banner de cookies reconhecido."
+  },
+  "noteCookieClicked": {
+    "message": "Banner de cookies fechado ($P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteRedirected": {
+    "message": "A página levou para $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fail_timeout": {
+    "message": "tempo esgotado ao carregar"
+  },
+  "fail_http": {
+    "message": "erro do site"
+  },
+  "fail_login": {
+    "message": "pede login"
+  },
+  "fail_other_site": {
+    "message": "levou para outro site"
+  },
+  "fail_not_html": {
+    "message": "não é uma página (arquivo)"
+  },
+  "fail_blocked": {
+    "message": "não abriu (sem conexão ou bloqueada)"
+  },
+  "fail_no_access": {
+    "message": "o Chrome não deixou capturar"
+  },
+  "fail_capture": {
+    "message": "erro na captura"
+  },
+  "fail_cancelled": {
+    "message": "cancelada"
+  },
+  "fail_closed": {
+    "message": "a janela de captura foi fechada"
+  },
+  "discoverOverline": {
+    "message": "Subpáginas do site"
+  },
+  "discoverTitle": {
+    "message": "Subpáginas de $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "discoverLead": {
+    "message": "Encontre as páginas do mesmo site, escolha quais capturar e ajuste o lote."
+  },
+  "backToCapture": {
+    "message": "Voltar para a captura"
+  },
+  "findTitle": {
+    "message": "Buscar páginas"
+  },
+  "depthLabel": {
+    "message": "Profundidade do rastreio"
+  },
+  "depthPageOnly": {
+    "message": "1: só os links desta página"
+  },
+  "depthLevels": {
+    "message": "$P1$ níveis de links",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "subdomainsLabel": {
+    "message": "Incluir subdomínios (ex.: blog.site.com)"
+  },
+  "subdomainsHint": {
+    "message": "Com subdomínios, a captura usa uma aba nova e o Chrome pede acesso a todos os sites durante o lote (devolvido no fim)."
+  },
+  "permSiteExplain": {
+    "message": "Para ler o mapa do site (sitemap) e seguir os links, o Chrome vai pedir acesso a $P1$, e só a esse site. Sem isso, a lista usa só os links desta página. A busca nunca usa sua sessão (cookies) e não abre links de ação, como \"sair\" ou \"excluir\".",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "permSiteGranted": {
+    "message": "Acesso a $P1$ liberado: dá para ler o sitemap e seguir os links.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "findSubpages": {
+    "message": "Buscar subpáginas"
+  },
+  "useLinksOnly": {
+    "message": "Usar só os links desta página"
+  },
+  "stop": {
+    "message": "Parar"
+  },
+  "discoverStarting": {
+    "message": "Começando…"
+  },
+  "discoverFound": {
+    "message": "$P1$ páginas na lista…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "discoverFoundOne": {
+    "message": "1 página na lista…"
+  },
+  "discoverSitemap": {
+    "message": "Lendo o mapa do site (sitemaps lidos: $P1$; páginas: $P2$)…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "discoverCrawl": {
+    "message": "Seguindo links (páginas lidas: $P1$; na lista: $P2$)…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "discoverDone": {
+    "message": "Pronto: $P1$ páginas encontradas.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "discoverDoneOne": {
+    "message": "Pronto: 1 página encontrada."
+  },
+  "discoverError": {
+    "message": "A busca parou com um erro:"
+  },
+  "pagesTitle": {
+    "message": "Páginas encontradas"
+  },
+  "pagesFound": {
+    "message": "$P1$ páginas encontradas",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "pagesFoundOne": {
+    "message": "1 página encontrada"
+  },
+  "excludedDanger": {
+    "message": "$P1$ links de ação (sair, excluir, cancelar, carrinho…) ficaram de fora e nunca são abertos",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "excludedDangerOne": {
+    "message": "1 link de ação (sair, excluir, cancelar, carrinho…) ficou de fora e nunca é aberto"
+  },
+  "excludedFile": {
+    "message": "$P1$ arquivos (PDF, ZIP, imagens, documentos) ficaram de fora",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "excludedFileOne": {
+    "message": "1 arquivo (PDF, ZIP, imagem, documento) ficou de fora"
+  },
+  "excludedExternal": {
+    "message": "$P1$ links para outros sites ficaram de fora",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "excludedExternalOne": {
+    "message": "1 link para outro site ficou de fora"
+  },
+  "excludedScheme": {
+    "message": "$P1$ links que não são páginas (e-mail, telefone, javascript) ficaram de fora",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "excludedSchemeOne": {
+    "message": "1 link que não é página (e-mail, telefone, javascript) ficou de fora"
+  },
+  "dangerSamplesTitle": {
+    "message": "Ver exemplos de links de ação ignorados"
+  },
+  "sitemapsRead": {
+    "message": "Sitemaps lidos: $P1$ · páginas rastreadas: $P2$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "crawledOnly": {
+    "message": "Sem sitemap · páginas rastreadas: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteNoPermission": {
+    "message": "Sem acesso ao site: a lista tem só os links da página capturada."
+  },
+  "noteRobotsBlockedOne": {
+    "message": "1 página não foi lida no rastreio porque o robots.txt do site pede para robôs não entrarem nela (ela continua na lista, se encontrada)."
+  },
+  "noteRobotsBlocked": {
+    "message": "$P1$ páginas não foram lidas no rastreio porque o robots.txt do site pede para robôs não entrarem nelas (elas continuam na lista, se encontradas).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteRobotsUnavailable": {
+    "message": "O robots.txt do site não respondeu: por educação, o rastreio foi pulado (sitemap e links continuam valendo)."
+  },
+  "noteCrawlLimit": {
+    "message": "O rastreio parou no limite de páginas lidas."
+  },
+  "notePageLimit": {
+    "message": "A lista parou no limite de 2.000 páginas."
+  },
+  "noteSitemapLimit": {
+    "message": "Há mais arquivos de sitemap do que o limite de leitura."
+  },
+  "noteDiscoveryStopped": {
+    "message": "Busca interrompida: a lista tem o que foi encontrado até ali."
+  },
+  "noteSitemapOther": {
+    "message": "Um sitemap está em outro endereço ($P1$) e não foi lido.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteSitemapGzBad": {
+    "message": "Um sitemap compactado (.gz) estava corrompido e foi pulado."
+  },
+  "searchLabel": {
+    "message": "Buscar na lista"
+  },
+  "searchPlaceholder": {
+    "message": "Buscar por título ou endereço"
+  },
+  "searchEmpty": {
+    "message": "Nenhuma página com essa busca."
+  },
+  "noPages": {
+    "message": "Nenhuma página encontrada."
+  },
+  "selectVisible": {
+    "message": "Marcar todas as visíveis"
+  },
+  "selectNone": {
+    "message": "Desmarcar todas"
+  },
+  "selectedCount": {
+    "message": "$P1$ selecionadas",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "selectedCountOne": {
+    "message": "1 selecionada"
+  },
+  "selectedNone": {
+    "message": "Nenhuma página selecionada"
+  },
+  "groupRoot": {
+    "message": "Páginas do site"
+  },
+  "groupCount": {
+    "message": "($P1$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toggleGroup": {
+    "message": "Mostrar ou esconder $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "srcPage": {
+    "message": "link"
+  },
+  "srcSitemap": {
+    "message": "sitemap"
+  },
+  "srcCrawl": {
+    "message": "rastreio"
+  },
+  "settingsTitle": {
+    "message": "Ajustes do lote"
+  },
+  "formatLegend": {
+    "message": "Formato"
+  },
+  "formatPng": {
+    "message": "PNG (sem perda)"
+  },
+  "formatJpeg": {
+    "message": "JPEG (menor)"
+  },
+  "formatPdf": {
+    "message": "PDF (um arquivo)"
+  },
+  "formatHint": {
+    "message": "Depois de capturar, dá para baixar em ZIP e em PDF de qualquer jeito."
+  },
+  "jpegQuality": {
+    "message": "Qualidade do JPEG"
+  },
+  "widthLegend": {
+    "message": "Largura da janela"
+  },
+  "widthDesktop": {
+    "message": "Computador ($P1$ px)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "widthTablet": {
+    "message": "Tablet ($P1$ px)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "widthMobile": {
+    "message": "Celular ($P1$ px)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "widthHint": {
+    "message": "Muda a largura da página (layout responsivo). O site não é avisado de que é um celular: menus que dependem disso podem aparecer como no computador."
+  },
+  "waitLabel": {
+    "message": "Espera extra em cada página"
+  },
+  "secondsUnit": {
+    "message": "segundos"
+  },
+  "waitShort": {
+    "message": "espera $P1$ s",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "limitLabel": {
+    "message": "Limite de páginas do lote"
+  },
+  "limitHint": {
+    "message": "até $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "estimate": {
+    "message": "cerca de $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "overLimit": {
+    "message": "Passa do limite do lote ($P1$). Desmarque algumas ou aumente o limite (até $P2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "bigBatch": {
+    "message": "Lote com mais de $P1$ páginas: vai demorar e ocupar bastante espaço no computador.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "keepFirst": {
+    "message": "Ficar com as $P1$ primeiras",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "modeOwnTab": {
+    "message": "A aba de $P1$ vai para uma janela de captura e volta para o lugar no fim.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "modeNewTabSubdomains": {
+    "message": "Há páginas de subdomínios: a captura usa uma aba nova e o Chrome vai pedir acesso a todos os sites durante o lote. A extensão devolve esse acesso no fim."
+  },
+  "modeNewTabSource": {
+    "message": "A aba de onde você começou fechou ou mudou de site: a captura usa uma aba nova e o Chrome vai pedir acesso a todos os sites durante o lote. A extensão devolve esse acesso no fim."
+  },
+  "modeAllUrlsAlready": {
+    "message": "(Esse acesso já está liberado.)"
+  },
+  "captureN": {
+    "message": "Capturar $P1$ páginas",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "captureNOne": {
+    "message": "Capturar 1 página"
+  },
+  "captureEmpty": {
+    "message": "Escolha as páginas"
+  },
+  "anotherRunning": {
+    "message": "Já há um lote em andamento: espere terminar."
+  },
+  "allUrlsDenied": {
+    "message": "Sem o acesso, não dá para capturar estas páginas. Tire as páginas de subdomínios ou tente de novo e permita."
+  },
+  "siteBatchTitle": {
+    "message": "Lote de $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "batchOverline": {
+    "message": "Lote do site"
+  },
+  "batchTitle": {
+    "message": "Capturas de $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "backToSubpages": {
+    "message": "Voltar para a lista de subpáginas"
+  },
+  "runTitle": {
+    "message": "Capturando"
+  },
+  "runProgressLabel": {
+    "message": "Andamento do lote"
+  },
+  "runCounts": {
+    "message": "Capturadas: $P1$ · falharam: $P2$ · faltam: $P3$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "runCountsShort": {
+    "message": "$P1$ de $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "eta": {
+    "message": "cerca de $P1$ para terminar",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "runKeepVisible": {
+    "message": "Deixe a janela de captura visível (pode ficar ao lado desta). Se ela for coberta ou minimizada, o lote espera."
+  },
+  "phaseStarting": {
+    "message": "Abrindo a janela de captura…"
+  },
+  "phaseChecking": {
+    "message": "Página $P1$ de $P2$: conferindo o endereço…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "phaseLoading": {
+    "message": "Página $P1$ de $P2$: carregando…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "phaseCapturing": {
+    "message": "Página $P1$ de $P2$: capturando…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "phaseCapturingBlocks": {
+    "message": "Página $P1$ de $P2$: capturando a tela $P3$ de $P4$…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      },
+      "p4": {
+        "content": "$4"
+      }
+    }
+  },
+  "phaseWaiting": {
+    "message": "Intervalo entre páginas…"
+  },
+  "phasePausing": {
+    "message": "Pausando: a página atual termina e o lote para."
+  },
+  "phasePaused": {
+    "message": "Pausado. O lote continua de onde parou."
+  },
+  "phaseHidden": {
+    "message": "A janela de captura ficou escondida: deixe-a visível para continuar."
+  },
+  "phaseNeedPermission": {
+    "message": "O lote precisa do seu clique para continuar."
+  },
+  "phaseFinishing": {
+    "message": "Terminando e devolvendo a aba…"
+  },
+  "runFatal": {
+    "message": "O lote parou: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "pause": {
+    "message": "Pausar"
+  },
+  "resume": {
+    "message": "Continuar"
+  },
+  "cancel": {
+    "message": "Cancelar"
+  },
+  "cancelling": {
+    "message": "Cancelando: as páginas já capturadas ficam disponíveis."
+  },
+  "confirmCancel": {
+    "message": "Cancelar o lote? As páginas já capturadas ficam disponíveis."
+  },
+  "showCaptureWindow": {
+    "message": "Mostrar a janela de captura"
+  },
+  "lostAccessText": {
+    "message": "O Chrome retirou o acesso da extensão à aba, o que acontece quando ela sai de $P1$ (neste lote ou antes dele). Para continuar, libere o acesso a todos os sites durante a captura, ou pare o lote e clique de novo no ícone da extensão na página.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "allUrlsExplain": {
+    "message": "A extensão usa esse acesso só para abrir e capturar as páginas que você escolheu, e devolve no fim do lote."
+  },
+  "grantAndContinue": {
+    "message": "Liberar e continuar"
+  },
+  "stopBatch": {
+    "message": "Parar o lote"
+  },
+  "exportTitle": {
+    "message": "Exportar"
+  },
+  "zipImagesLegend": {
+    "message": "Imagens do ZIP"
+  },
+  "exportHint": {
+    "message": "O ZIP tem uma imagem por página (páginas muito altas viram partes) e o index.csv com número, título, endereço e data. O PDF tem sumário clicável, uma página por captura e marcadores."
+  },
+  "exportProgress": {
+    "message": "Montando o ZIP: $P1$ de $P2$…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "exportPdfProgress": {
+    "message": "Montando o PDF: imagem $P1$ de $P2$…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "exportDoneVolumes": {
+    "message": "O lote passou de 3,9 GB e foi dividido em $P1$ arquivos ZIP.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "retryFailed": {
+    "message": "Tentar de novo as que falharam ($P1$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reviewTitle": {
+    "message": "Revisão"
+  },
+  "reviewLabel": {
+    "message": "Páginas do lote"
+  },
+  "reviewSummary": {
+    "message": "Páginas: $P1$ · capturadas: $P2$ · falharam: $P3$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "statusOk": {
+    "message": "capturada"
+  },
+  "statusPending": {
+    "message": "na fila"
+  },
+  "statusCapturing": {
+    "message": "capturando…"
+  },
+  "openEditor": {
+    "message": "Abrir"
+  },
+  "openEditorAria": {
+    "message": "Abrir $P1$ no editor",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "recapture": {
+    "message": "Recapturar"
+  },
+  "tryAgain": {
+    "message": "Tentar de novo"
+  },
+  "recaptureAria": {
+    "message": "Capturar de novo: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "remove": {
+    "message": "Remover"
+  },
+  "removeAria": {
+    "message": "Remover do lote: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirmRemove": {
+    "message": "Remover \"$P1$\" do lote?",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "removed": {
+    "message": "Removida do lote."
+  },
+  "csvN": {
+    "message": "nº"
+  },
+  "csvTitle": {
+    "message": "título"
+  },
+  "csvUrl": {
+    "message": "URL"
+  },
+  "csvDate": {
+    "message": "data"
+  },
+  "csvStatus": {
+    "message": "situação"
+  },
+  "csvFiles": {
+    "message": "arquivos"
+  },
+  "pdfDocTitle": {
+    "message": "Capturas de $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "pdfToc": {
+    "message": "Sumário"
+  },
+  "pdfTocMore": {
+    "message": "Sumário (continuação)"
+  },
+  "pdfCount": {
+    "message": "páginas capturadas: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "pdfFailedCount": {
+    "message": "não capturadas: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "pdfCaptured": {
+    "message": "Capturada em $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "pdfPart": {
+    "message": "parte $P1$ de $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "pdfPage": {
+    "message": "p. $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "editorTitle": {
+    "message": "Editor"
+  },
+  "editorToolbar": {
+    "message": "Ferramentas do editor"
+  },
+  "toolsLabel": {
+    "message": "Ferramenta"
+  },
+  "tool_crop": {
+    "message": "Cortar"
+  },
+  "tool_blur": {
+    "message": "Desfocar"
+  },
+  "tool_pixelate": {
+    "message": "Pixelar"
+  },
+  "tool_arrow": {
+    "message": "Seta"
+  },
+  "tool_rect": {
+    "message": "Retângulo"
+  },
+  "tool_ellipse": {
+    "message": "Elipse"
+  },
+  "tool_line": {
+    "message": "Linha"
+  },
+  "tool_text": {
+    "message": "Texto"
+  },
+  "colorLabel": {
+    "message": "Cor"
+  },
+  "colorCustom": {
+    "message": "Outra cor"
+  },
+  "color_ef4444": {
+    "message": "Vermelho"
+  },
+  "color_f59e0b": {
+    "message": "Laranja"
+  },
+  "color_22c55e": {
+    "message": "Verde"
+  },
+  "color_06b6d4": {
+    "message": "Ciano"
+  },
+  "color_6366f1": {
+    "message": "Roxo"
+  },
+  "color_111827": {
+    "message": "Preto"
+  },
+  "color_ffffff": {
+    "message": "Branco"
+  },
+  "thicknessLabel": {
+    "message": "Espessura"
+  },
+  "thin": {
+    "message": "Fina"
+  },
+  "medium": {
+    "message": "Média"
+  },
+  "thick": {
+    "message": "Grossa"
+  },
+  "undo": {
+    "message": "Desfazer"
+  },
+  "redo": {
+    "message": "Refazer"
+  },
+  "zoomLabel": {
+    "message": "Zoom"
+  },
+  "zoomFit": {
+    "message": "Ajustar à largura"
+  },
+  "restoreOriginal": {
+    "message": "Voltar à original"
+  },
+  "confirmRestore": {
+    "message": "Voltar à captura original? As edições salvas desta página serão descartadas."
+  },
+  "restored": {
+    "message": "Captura original restaurada."
+  },
+  "downloadEdited": {
+    "message": "Baixar"
+  },
+  "saveToBatch": {
+    "message": "Salvar"
+  },
+  "savedEdit": {
+    "message": "Edição salva."
+  },
+  "close": {
+    "message": "Fechar"
+  },
+  "confirmDiscard": {
+    "message": "Sair sem salvar as edições?"
+  },
+  "stageLabel": {
+    "message": "Imagem em edição: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "textInputLabel": {
+    "message": "Texto da anotação"
+  },
+  "editorHelp": {
+    "message": "Arraste sobre a imagem para desenhar. Pelo teclado: Tab até a imagem, setas movem o cursor (Shift anda mais), Enter marca o começo e o fim, Esc cancela. Atalhos: C cortar, B desfocar, P pixelar, A seta, R retângulo, E elipse, L linha, T texto, Ctrl+Z desfazer, Ctrl+Shift+Z refazer."
+  },
+  "editorReady": {
+    "message": "Imagem de $P1$ × $P2$ px.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "editorError": {
+    "message": "Erro no editor:"
+  },
+  "toolSelected": {
+    "message": "Ferramenta: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "opAdded": {
+    "message": "$P1$ aplicado.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "firstPointSet": {
+    "message": "Primeiro ponto marcado. Mova o cursor e aperte Enter de novo."
+  },
+  "cropTooSmall": {
+    "message": "Área de corte pequena demais."
+  },
+  "renderingPart": {
+    "message": "Gerando a parte $P1$ de $P2$…",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  }
+}

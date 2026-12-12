@@ -1,0 +1,25 @@
+{
+  "name": "backup-chats",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Extensão do Chrome que exporta em lote, para o computador, conversas, mídias e contatos do WhatsApp Web. Este arquivo serve para o build e os testes; não vai no pacote da Web Store.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "node tests/e2e/run-e2e.cjs",
+    "test:pacote": "node tests/e2e/run-pacote.cjs",
+    "package": "sh scripts/build-zip.sh"
+  },
+  "dependencies": {
+    "fflate": "0.8.3",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,496 @@
+{
+  "extName": {
+    "message": "Focus Mode: block sites for a set time"
+  },
+  "extShortName": {
+    "message": "Focus Mode"
+  },
+  "extDescription": {
+    "message": "Block distracting sites for a set time. Once started, focus can't be cancelled, only extended."
+  },
+  "actionTitle": {
+    "message": "Focus Mode"
+  },
+  "sitesHeading": {
+    "message": "Blocked sites"
+  },
+  "siteInputLabel": {
+    "message": "Site to block"
+  },
+  "siteInputPlaceholder": {
+    "message": "e.g. instagram.com"
+  },
+  "addButton": {
+    "message": "Add"
+  },
+  "removeSiteLabel": {
+    "message": "Remove $SITE$",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "lockedSiteLabel": {
+    "message": "locked until focus ends"
+  },
+  "emptyList": {
+    "message": "No sites on the list yet."
+  },
+  "subdomainNote": {
+    "message": "You can paste a full address. Blocking a domain also blocks its subdomains."
+  },
+  "durationHeading": {
+    "message": "Duration"
+  },
+  "presetMinutes": {
+    "message": "$MIN$ min",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
+  },
+  "customLabel": {
+    "message": "Minutes"
+  },
+  "customHint": {
+    "message": "From 1 minute to 12 hours (720 minutes)."
+  },
+  "startButton": {
+    "message": "Start focus"
+  },
+  "startNeedsSites": {
+    "message": "Add at least one site to start."
+  },
+  "confirmStartTitle": {
+    "message": "Start focus?"
+  },
+  "confirmStartOne": {
+    "message": "$SITES$ will be blocked until $TIME$. This can't be cancelled. Start?",
+    "placeholders": {
+      "sites": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "confirmStartMany": {
+    "message": "$SITES$ will be blocked until $TIME$. This can't be cancelled. Start?",
+    "placeholders": {
+      "sites": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "confirmBack": {
+    "message": "Not now"
+  },
+  "confirmStart": {
+    "message": "Start"
+  },
+  "timeTomorrow": {
+    "message": "tomorrow at $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "focusHeading": {
+    "message": "Focus in progress"
+  },
+  "timerLabel": {
+    "message": "Time left"
+  },
+  "focusUntil": {
+    "message": "Blocked until $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "focusLockedNote": {
+    "message": "You can't cancel, pause or shorten it."
+  },
+  "extendHeading": {
+    "message": "Extend"
+  },
+  "extendButton": {
+    "message": "+$MIN$ min",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
+  },
+  "extendButtonLabel": {
+    "message": "Extend by $MIN$ minutes",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirmExtendTitle": {
+    "message": "Extend focus?"
+  },
+  "confirmExtendText": {
+    "message": "The block will last until $TIME$. This can't be undone.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirmExtend": {
+    "message": "Extend"
+  },
+  "revokedWarning": {
+    "message": "You removed access to $SITES$ in chrome://extensions, so Chrome stopped blocking it. Remove and add the site again after focus ends.",
+    "placeholders": {
+      "sites": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusAdded": {
+    "message": "$SITE$ added to the list.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusRemoved": {
+    "message": "$SITE$ removed from the list.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusStarted": {
+    "message": "Focus started until $TIME$.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusExtended": {
+    "message": "Focus extended until $TIME$.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "errEmpty": {
+    "message": "Type a site address."
+  },
+  "errInvalid": {
+    "message": "“$INPUT$” is not a valid site address. Example: instagram.com",
+    "placeholders": {
+      "input": {
+        "content": "$1"
+      }
+    }
+  },
+  "errScheme": {
+    "message": "Use a website address (http or https)."
+  },
+  "errIp": {
+    "message": "Use the site name, not an IP address."
+  },
+  "errDuplicate": {
+    "message": "$SITE$ is already on the list.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "errCovered": {
+    "message": "Already blocked by $SITE$, which includes subdomains.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "errTooMany": {
+    "message": "The list holds up to $MAX$ sites.",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      }
+    }
+  },
+  "errPermission": {
+    "message": "Without access to $SITE$, the extension can't block it.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "errMinutesInvalid": {
+    "message": "Type a whole number of minutes."
+  },
+  "errMinutesRange": {
+    "message": "Choose from 1 to 720 minutes (12 hours)."
+  },
+  "errLocked": {
+    "message": "Sites can't be removed during focus."
+  },
+  "errActive": {
+    "message": "A focus session is already running."
+  },
+  "errTooLong": {
+    "message": "Focus can last at most 12 hours from now."
+  },
+  "errInactive": {
+    "message": "Focus has already ended."
+  },
+  "errGeneric": {
+    "message": "Something went wrong. Please try again."
+  },
+  "footerLimits": {
+    "message": "Doesn't apply in incognito or with the extension disabled."
+  },
+  "blockedPageTitle": {
+    "message": "Site blocked · Focus Mode"
+  },
+  "blockedHeading": {
+    "message": "$SITE$ is blocked",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "blockedHeadingGeneric": {
+    "message": "This site is blocked"
+  },
+  "blockedUntil": {
+    "message": "Available again at $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "blockedUntilTomorrow": {
+    "message": "Available again tomorrow at $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "blockedEncourage": {
+    "message": "You chose this focus time. Get back to what matters."
+  },
+  "blockedLimits": {
+    "message": "Limits: the block does not apply in incognito, in other browsers, or if the extension is disabled in chrome://extensions. Moving the computer clock forward ends focus early."
+  },
+  "endingText": {
+    "message": "Ending focus…"
+  },
+  "doneHeading": {
+    "message": "Focus complete"
+  },
+  "doneText": {
+    "message": "The block is over. Well done!"
+  },
+  "doneOpenSite": {
+    "message": "Open $SITE$",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "notifyDoneTitle": {
+    "message": "Focus complete"
+  },
+  "notifyDoneMessage": {
+    "message": "Your blocked sites are open again. Well done!"
+  },
+  "brandOverline": {
+    "message": "A Nova Advocacia"
+  },
+  "brandSub": {
+    "message": "Site blocker"
+  },
+  "statsTodayOne": {
+    "message": "Today: $COUNT$ session · $DURATION$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "statsTodayMany": {
+    "message": "Today: $COUNT$ sessions · $DURATION$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "summaryTitle": {
+    "message": "Focus complete"
+  },
+  "summaryText": {
+    "message": "$DURATION$ · ended at $TIME$.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "summaryAttemptsNone": {
+    "message": "No attempts to open the blocked sites."
+  },
+  "summaryAttemptsOne": {
+    "message": "$COUNT$ attempt blocked.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryAttemptsMany": {
+    "message": "$COUNT$ attempts blocked.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryDismiss": {
+    "message": "Close summary"
+  },
+  "suggestionsLabel": {
+    "message": "Suggestions"
+  },
+  "suggestionAddLabel": {
+    "message": "Add $SITE$ to the list",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "endPreview": {
+    "message": "$DURATION$ · ends at $TIME$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "endPreviewTomorrow": {
+    "message": "$DURATION$ · ends tomorrow at $TIME$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "startedAt": {
+    "message": "Started at $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "attemptsOne": {
+    "message": "$COUNT$ attempt blocked this session",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "attemptsMany": {
+    "message": "$COUNT$ attempts blocked this session",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "blockedAttempts": {
+    "message": "You've tried to open $SITE$ $COUNT$ times this session.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "blockedTabTitle": {
+    "message": "$TIME$ · blocked",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "blockedTip1": {
+    "message": "Take a breath. The urge to open this site fades in a few seconds."
+  },
+  "blockedTip2": {
+    "message": "Remembered something important? Write it down and handle it after focus ends."
+  },
+  "blockedTip3": {
+    "message": "Go back to the task you chose. It is worth more than this tab."
+  },
+  "blockedTip4": {
+    "message": "Close this tab and keep going."
+  },
+  "blockedTip5": {
+    "message": "Every attempt you resist counts. Keep going."
+  },
+  "blockedTip6": {
+    "message": "This focus time was your choice. Keep the promise you made to yourself."
+  },
+  "commandOpen": {
+    "message": "Open Focus Mode"
+  },
+  "footerShortcut": {
+    "message": "Shortcut: $KEYS$",
+    "placeholders": {
+      "keys": {
+        "content": "$1"
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "print-inteiro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Print Inteiro: captura da página inteira e das subpáginas do site, em PNG, JPEG, ZIP ou PDF, com editor. Extensão do Chrome (MV3).",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.src.json && tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "node tests/e2e/run-e2e.cjs",
+    "test:pacote": "node tests/e2e/run-pacote.cjs",
+    "test:sites": "node tests/e2e/run-sites.cjs",
+    "package": "sh scripts/build-zip.sh",
+    "messages": "python3 scripts/messages.py",
+    "icons": "python3 scripts/icons.py",
+    "contrast": "python3 scripts/contrast.py",
+    "store-images": "node scripts/store-images.cjs"
+  },
+  "dependencies": {
+    "fflate": "0.8.3"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "@types/node": "22.20.7",
+    "pdfjs-dist": "6.5.438",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,101 @@
+/* Página de bloqueio — Modo Foco (molde ANA, tela cheia) */
+
+body.blocked-page {
+  min-height: 100vh;
+  background-attachment: fixed;
+}
+
+.stage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6rem;
+  padding: 2.5rem 1rem;
+  text-align: center;
+}
+
+.stage > .overline { gap: 0.6rem; margin: 0; }
+
+.view {
+  display: grid;
+  justify-items: center;
+  gap: 1.1rem;
+  max-width: 40rem;
+}
+
+.ring-hero {
+  width: min(72vw, 320px);
+  height: min(72vw, 320px);
+}
+.ring-hero::before {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 240, 255, 0.08) 0%, transparent 70%);
+}
+.ring-hero .timer { font-size: clamp(2.8rem, 9vw, 4.4rem); }
+.ring-hero .until {
+  margin-top: 0.55rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-gray-100);
+}
+
+.headline {
+  font-size: clamp(1.4rem, 3.6vw, 2.05rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.headline .site {
+  background: var(--gradient-neural-90);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.tip {
+  max-width: 30rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--color-gray-300);
+}
+
+.done-check {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--gradient-neural);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--glow-cyan-md);
+  animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.done-check svg {
+  width: 42px;
+  height: 42px;
+  fill: none;
+  stroke: var(--color-bg-void);
+  stroke-width: 2.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.limits {
+  max-width: 36rem;
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid transparent;
+  border-image: var(--gradient-divider) 1;
+  font-size: 0.75rem;
+  line-height: 1.6;
+}

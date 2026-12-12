@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="historyTitle">Histórico de contagens</title>
+    <link rel="stylesheet" href="estilo.css" />
+  </head>
+  <body>
+    <main>
+      <h1 data-i18n="historyTitle"></h1>
+      <p data-i18n="historyIntro"></p>
+      <p id="vazio" data-i18n="historyEmpty" hidden></p>
+      <table id="tabela" hidden>
+        <caption id="legenda"></caption>
+        <thead>
+          <tr>
+            <th scope="col" data-i18n="colPage"></th>
+            <th scope="col" class="numero" data-i18n="colWords"></th>
+            <th scope="col" data-i18n="colDate"></th>
+          </tr>
+        </thead>
+        <tbody id="linhas"></tbody>
+      </table>
+      <p><button type="button" id="limpar" class="botao" data-i18n="clearHistory"></button></p>
+      <p id="aviso" role="status" aria-live="polite"></p>
+      <p class="privacidade" data-i18n="privacyNote"></p>
+    </main>
+    <script type="module" src="historico.js"></script>
+  </body>
+</html>

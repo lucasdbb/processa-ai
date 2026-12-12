@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title data-i18n="extShortName">Modo Foco</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body class="popup">
+  <header class="popup-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <rect x="10" y="1.6" width="4" height="2.6" rx="1" fill="#020408"/>
+          <circle cx="12" cy="13.2" r="9" fill="#020408"/>
+          <circle cx="12" cy="13.2" r="5" fill="none" stroke="#00F0FF" stroke-width="1.9"/>
+          <circle cx="12" cy="13.2" r="1.9" fill="#00F0FF"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title" data-i18n="extShortName">Modo Foco</h1>
+        <p class="brand-sub" data-i18n="brandOverline">A Nova Advocacia</p>
+      </div>
+    </div>
+    <p id="stats-today" class="badge badge-purple stats" hidden></p>
+  </header>
+
+  <main class="stack">
+    <!-- Resumo do último foco (some ao fechar ou ao iniciar outro) -->
+    <section id="summary" class="card summary" aria-labelledby="summary-title" hidden>
+      <div class="done-check" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19.5 7"/></svg>
+      </div>
+      <div class="summary-text">
+        <h2 id="summary-title" data-i18n="summaryTitle"></h2>
+        <p id="summary-line"></p>
+        <p id="summary-attempts" class="hint"></p>
+      </div>
+      <button id="summary-close" class="icon-btn" type="button" data-i18n-attr="aria-label:summaryDismiss;title:summaryDismiss">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </section>
+
+    <!-- Durante o foco: contagem, término, tentativas e prolongar.
+         Não há cancelar, pausar nem encurtar. -->
+    <section id="focus-view" class="card focus-card" aria-labelledby="focus-heading" hidden>
+      <h2 id="focus-heading" class="focus-heading"><span class="glow-dot" aria-hidden="true"></span><span data-i18n="focusHeading"></span></h2>
+      <div class="ring ring-popup">
+        <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="ring-gradient" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#00F0FF"/>
+              <stop offset="100%" stop-color="#6366F1"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-track" cx="60" cy="60" r="52" stroke-width="7"/>
+          <circle id="ring-progress" class="ring-progress" cx="60" cy="60" r="52" stroke-width="7"/>
+        </svg>
+        <div class="ring-center">
+          <p id="timer" class="timer" role="timer" data-i18n-attr="aria-label:timerLabel">00:00</p>
+        </div>
+      </div>
+      <p class="focus-times"><span id="until" class="until"></span><span class="sep" aria-hidden="true">·</span><span id="started" class="hint"></span></p>
+      <p id="attempts" class="badge badge-purple" hidden></p>
+      <p class="hint locked-note" data-i18n="focusLockedNote"></p>
+      <p id="revoked" class="warning" role="alert" hidden></p>
+      <div id="extend-view" class="extend" role="group" aria-labelledby="extend-heading">
+        <div class="chip-row">
+          <h3 id="extend-heading" class="mini-label" data-i18n="extendHeading"></h3>
+          <button type="button" class="chip" data-extend="15"></button>
+          <button type="button" class="chip" data-extend="30"></button>
+          <button type="button" class="chip" data-extend="60"></button>
+        </div>
+        <p id="extend-error" class="form-error" role="alert" hidden></p>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="sites-heading">
+      <h2 id="sites-heading" class="card-title" data-i18n="sitesHeading"></h2>
+      <form id="add-form" class="add-form" novalidate>
+        <label for="site-input" class="visually-hidden" data-i18n="siteInputLabel"></label>
+        <div class="row">
+          <input id="site-input" class="input" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+                 autocapitalize="off" aria-describedby="site-error site-hint"
+                 data-i18n-attr="placeholder:siteInputPlaceholder">
+          <button type="submit" class="btn-ghost" data-i18n="addButton"></button>
+        </div>
+        <p id="site-error" class="form-error" role="alert" hidden></p>
+      </form>
+      <div id="suggestions" class="suggestions" role="group" aria-labelledby="suggestions-label">
+        <span id="suggestions-label" class="mini-label" data-i18n="suggestionsLabel"></span>
+        <span id="suggestion-chips" class="suggestion-chips"></span>
+      </div>
+      <ul id="site-list" class="site-list" aria-labelledby="sites-heading"></ul>
+      <p id="site-hint" class="hint" data-i18n="subdomainNote"></p>
+    </section>
+
+    <!-- Fora do foco: duração e início -->
+    <section id="start-view" class="card" aria-labelledby="duration-heading">
+      <div class="title-row">
+        <h2 id="duration-heading" class="card-title" data-i18n="durationHeading"></h2>
+        <p id="minutes-hint" class="hint" data-i18n="customHint"></p>
+      </div>
+      <div class="chip-row presets" role="group" aria-labelledby="duration-heading">
+        <button type="button" class="chip" data-minutes="25" aria-pressed="false"></button>
+        <button type="button" class="chip" data-minutes="50" aria-pressed="false"></button>
+        <button type="button" class="chip" data-minutes="90" aria-pressed="false"></button>
+        <span class="custom-minutes">
+          <label for="minutes" class="visually-hidden" data-i18n="customLabel"></label>
+          <input id="minutes" class="input" type="number" min="1" max="720" step="1" inputmode="numeric"
+                 aria-describedby="end-preview minutes-error minutes-hint">
+          <span class="suffix" aria-hidden="true">min</span>
+        </span>
+      </div>
+      <p id="end-preview" class="end-preview"></p>
+      <p id="minutes-error" class="form-error" role="alert" hidden></p>
+      <button id="btn-start" class="btn-primary btn-block" type="button" aria-describedby="start-hint">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2h4"/></svg>
+        <span data-i18n="startButton"></span>
+      </button>
+      <p id="start-hint" class="hint center" data-i18n="startNeedsSites" hidden></p>
+    </section>
+  </main>
+
+  <footer class="popup-footer">
+    <p class="hint" data-i18n="footerLimits"></p>
+    <p id="shortcut" class="hint shortcut" hidden></p>
+  </footer>
+
+  <dialog id="confirm" class="modal" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <div class="actions">
+      <button id="confirm-back" type="button" class="btn-ghost" data-i18n="confirmBack"></button>
+      <button id="confirm-ok" type="button" class="btn-primary"></button>
+    </div>
+  </dialog>
+
+  <p id="status" class="visually-hidden" role="status" aria-live="polite"></p>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
